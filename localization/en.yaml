@@ -270,7 +270,9 @@ events:
       "Ignore the others... Would you like a taste of our power?"'
   cursed_tome:
     stop_detail: "Lose {hp} HP. Leave."
-    take_detail: "Lose {hp} HP. Obtain a random book relic."
+    take_detail: "Lose {hp} HP. Reveal a random book reward."
+    claim_book: "Claim {book}"
+    skip_book_detail: "Leave the reward behind."
     continue_detail: "Lose {hp} HP. Continue reading."
     title: Cursed Tome
     continue: Continue

@@ -288,6 +288,13 @@ def _get_registry_potion(characters: Optional[List[str]] = None,
     return selected_potion_cls() if selected_potion_cls else None
 
 
+def roll_standard_relic_tier() -> RarityType:
+    """Roll the ordinary 50/33/17 relic tier once."""
+    rng = cast(StreamRandom, get_rng("relic"))
+    roll = rng.random_int(0, 99)
+    return RarityType.COMMON if roll < 50 else RarityType.UNCOMMON if roll < 83 else RarityType.RARE
+
+
 def get_random_relic(characters=None, rarities=None, exclude=None, *, from_end=False):
     from engine.game_state import game_state
     from relics.pools import TIERS
@@ -297,8 +304,7 @@ def get_random_relic(characters=None, rarities=None, exclude=None, *, from_end=F
         return _get_registry_relic(characters, rarities, exclude)
     rng = cast(StreamRandom, get_rng("relic"))
     if set(tiers) == {RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE}:
-        roll = rng.random_int(0, 99)
-        tier = RarityType.COMMON if roll < 50 else RarityType.UNCOMMON if roll < 83 else RarityType.RARE
+        tier = roll_standard_relic_tier()
     else:
         tier = tiers[0] if len(tiers) == 1 else rng.choice(tiers)
     if tier == RarityType.BOSS:

@@ -260,7 +260,9 @@ events:
       “别管那两个家伙……总之，你想不想尝试一下我们的 力量 呢？”'
   cursed_tome:
     stop_detail: "失去 {hp} 点生命。离开。"
-    take_detail: "失去 {hp} 点生命。获得一件随机书籍遗物。"
+    take_detail: "失去 {hp} 点生命。揭示一件随机书籍遗物奖励。"
+    claim_book: "领取{book}"
+    skip_book_detail: "放弃奖励并离开。"
     continue_detail: "失去 {hp} 点生命。继续阅读。"
     title: 诅咒书本
     continue: 继续

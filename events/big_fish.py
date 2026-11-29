@@ -7,11 +7,10 @@ from actions.base import LambdaAction
 from actions.card import AddCardAction
 from actions.combat import HealAction, ModifyMaxHpAction
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddRandomRelicAction
+from actions.reward import AddScreenlessRelicAction
 from events.event_pool import register_event
 from localization import LocalStr
 from utils.option import Option
-from utils.types import RarityType
 from cards.colorless.regret import Regret
 
 
@@ -72,9 +71,7 @@ class BigFishEvent(Event):
             name=LocalStr("events.big_fish.option3"),
             detail=LocalStr('events.big_fish.box_detail'),
             actions=[
-                AddRandomRelicAction(
-                    rarities=[RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]
-                ),
+                AddScreenlessRelicAction(),
                 AddCardAction(card=Regret()),
                 LambdaAction(lambda: self.end_event()),
             ]

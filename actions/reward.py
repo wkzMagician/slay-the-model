@@ -7,7 +7,7 @@ from actions.base import Action, LambdaAction
 from localization import LocalStr, t
 from utils.option import Option
 from utils.registry import register, get_registered_instance
-from utils.random import get_random_relic, get_random_potion
+from utils.random import get_random_relic, get_random_potion, roll_standard_relic_tier
 from utils.types import RarityType
 
 # Use TYPE_CHECKING to avoid circular import
@@ -128,6 +128,25 @@ class AddRandomRelicAction(Action):
             if relic:
                 _handle_obtained_relic(relic)
             
+@register("action")
+class AddScreenlessRelicAction(Action):
+    """Award a relic using the event rule for rewards without a selection screen."""
+
+    EXCLUDED = frozenset({"BottledFlame", "BottledLightning", "BottledTornado", "Whetstone"})
+
+    def execute(self) -> None:
+        from engine.game_state import game_state
+
+        if game_state.player is None:
+            return
+        tier = roll_standard_relic_tier()
+        relic = game_state.relic_pools.draw(tier)
+        while relic.idstr in self.EXCLUDED:
+            # Reopen the same tier at the front after rejecting an eligible relic.
+            relic = game_state.relic_pools.draw(tier)
+        _handle_obtained_relic(relic)
+
+
 @register("action")
 class AddEliteRelicAction(Action):
     """Grant an elite relic with the normal 50/33/17 tier distribution."""
