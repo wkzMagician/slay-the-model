@@ -6,13 +6,17 @@ from typing import cast
 
 import pytest
 
-from actions.card import ChooseAddRandomCardAction
+from actions.card import ChooseAddRandomCardAction, TransformCardAction
 from actions.display import InputRequestAction
+from engine.card_pools import current_pools, definitions, original_id
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, current_streams
 from localization import ConcatLocalStr, LocalStr
 from player.player_factory import create_player
+from relics.global_relics.common import Omamori
+from relics.global_relics.uncommon import FrozenEgg, MoltenEgg, ToxicEgg
 from rooms.neo import NeoRewardRoom
+from utils.types import RarityType
 
 REFERENCE = json.loads(gzip.decompress(
     (Path(__file__).with_name("fixtures") / "neow_menu_protocol_reference.json.gz").read_bytes()
@@ -130,3 +134,129 @@ def test_basic_menu_uses_no_advanced_draws(monkeypatch):
         "blessing.max_hp_option", "blessing.neow_option",
     ]
     assert current_streams().neow_rng.export_state() == before
+
+
+@pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])
+@pytest.mark.parametrize("row", [row for row in REFERENCE["seeded"] if row["types"][0] == "ONE_RANDOM_RARE_CARD"])
+def test_neow_single_rare_uses_one_current_pool_draw_after_menu(role, row, monkeypatch):
+    player = game_state.player = create_player(role)
+    player.relics.extend([FrozenEgg(), MoltenEgg(), ToxicEgg()])
+    original_deck = list(player.deck)
+    streams = current_streams()
+    monkeypatch.setattr(streams, "seed", int(row["seed"]))
+    game_state.run_history["reached_exordium_boss"] = True
+    card_before = streams["card"].export_state()
+    reference = StreamRandom(int(row["seed"]))
+    reference.restore_state(row["state"])
+    pool = current_pools().current[(role, "RARE")]
+    expected_id = pool[reference.random_int(len(pool) - 1)]
+    expected = definitions()[expected_id].make_card()
+    expected.upgrade()
+
+    def select(request):
+        assert_menu(request, row)
+        assert streams.neow_rng.counter == 5
+        assert streams["card"].export_state() == card_before
+        assert list(player.deck) == original_deck
+        return [0]
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    room = NeoRewardRoom()
+    room.enter()
+
+    assert room.should_leave
+    assert len(player.deck) == len(original_deck) + 1
+    assert original_id(player.deck[-1]) == expected_id
+    assert player.deck[-1].upgrade_level == expected.upgrade_level
+    assert streams.neow_rng.export_state() == reference.export_state()
+    assert streams["card"].export_state() == card_before
+
+
+@pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])
+@pytest.mark.parametrize("warded", [False, True])
+@pytest.mark.parametrize("seed", [2, 11, 12, 36, 46])
+def test_neow_curse_uses_ordered_pool_after_benefit_is_prepared(role, warded, seed, monkeypatch):
+    player = game_state.player = create_player(role)
+    ward = Omamori()
+    if warded:
+        player.relics.append(ward)
+    original_deck = list(player.deck)
+    initial_gold, initial_max_hp = player.gold, player.max_hp
+    streams = current_streams()
+    monkeypatch.setattr(streams, "seed", seed)
+    streams["card"].seed(seed)
+    game_state.run_history["reached_exordium_boss"] = True
+    row = next(row for row in REFERENCE["seeded"] if int(row["seed"]) == seed)
+    benefit = row["types"][2]
+    assert row["drawback"] == "CURSE"
+    neow_reference = StreamRandom(seed)
+    neow_reference.restore_state(row["state"])
+    card_reference = StreamRandom(seed)
+    options = []
+    if benefit in {"RANDOM_COLORLESS_2", "THREE_RARE_CARDS"}:
+        colorless = benefit == "RANDOM_COLORLESS_2"
+        ids = current_pools().candidates(
+            ["colorless" if colorless else role], [RarityType.RARE],
+            pool_kind="sorted" if colorless else "current",
+        )
+        source = card_reference if colorless else neow_reference
+        for _ in range(3):
+            neow_reference.random_boolean(0.33)
+            selected = ids[source.random_int(len(ids) - 1)]
+            while selected in options:
+                selected = ids[source.random_int(len(ids) - 1)]
+            options.append(selected)
+
+    # CardLibrary.getCurse iterates these ten entries in this order.
+    curses = ("Regret", "Injury", "Shame", "Parasite", "Normality",
+              "Doubt", "Writhe", "Pain", "Decay", "Clumsy")
+    curse_id = curses[card_reference.random_int(len(curses) - 1)]
+    requests = []
+    original_draw = streams["card"].random_int
+    draw_count = 0
+
+    def draw(start, end=None):
+        nonlocal draw_count
+        draw_count += 1
+        if draw_count == card_reference.counter:
+            if benefit == "TWO_FIFTY_GOLD":
+                assert player.gold == initial_gold + 250
+            elif benefit == "TWENTY_PERCENT_HP_BONUS":
+                assert player.max_hp > initial_max_hp
+            else:
+                prompt = game_state.action_queue.queue[0]
+                assert isinstance(prompt, InputRequestAction)
+        return original_draw(start, end)
+
+    def select(request):
+        requests.append(request)
+        if len(requests) == 1:
+            assert_menu(request, row)
+            assert streams.neow_rng.counter == 5 and streams["card"].counter == 0
+            assert list(player.deck) == original_deck
+            return [2]
+
+        assert streams.neow_rng.export_state() == neow_reference.export_state()
+        assert streams["card"].export_state() == card_reference.export_state()
+        assert [original_id(card) for card in player.deck if card not in original_deck] == (
+            [] if warded else [curse_id]
+        )
+        if benefit == "TRANSFORM_TWO_CARDS":
+            offered = [cast(TransformCardAction, option.actions[0]).card for option in request.options]
+            assert offered == original_deck
+            return [0, 1]
+        assert [original_id(option.actions[0].card) for option in request.options] == options
+        return []
+
+    monkeypatch.setattr(streams["card"], "random_int", draw)
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    room = NeoRewardRoom()
+    room.enter()
+
+    assert room.should_leave and len(requests) == (2 if options or benefit == "TRANSFORM_TWO_CARDS" else 1)
+    assert [original_id(card) for card in player.deck if original_id(card) in curses] == (
+        [] if warded else [curse_id]
+    )
+    assert streams.neow_rng.export_state() == neow_reference.export_state()
+    assert streams["card"].export_state() == card_reference.export_state()
+    assert ward.curses_to_negate == (1 if warded else 2)

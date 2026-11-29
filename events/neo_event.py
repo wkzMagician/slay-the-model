@@ -1,20 +1,23 @@
 """
 Neo blessing event.
 """
-from engine.random_streams import StreamRandom, current_streams
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.card_pools import CURSE_TRANSFORM_IDS, definitions
+from engine.random_streams import StreamRandom, current_streams, get_rng
+from engine.runtime_api import add_action, add_actions, set_terminal_state
 from utils.result_types import GameTerminalState
 from events.event_pool import register_event
-from actions.card import ChooseAddRandomCardAction, ChooseRemoveCardAction, ChooseTransformCardAction, ChooseUpgradeCardAction, AddRandomCardAction
+from actions.base import Action, LambdaAction
+from actions.card import AddCardAction, ChooseAddRandomCardAction, ChooseRemoveCardAction, ChooseTransformCardAction, ChooseUpgradeCardAction
 from actions.display import DisplayTextAction, InputRequestAction
-from actions.reward import AddGoldAction, AddRandomPotionAction, AddRandomRelicAction, AddRelicAction, AddRelicByNameAction, LoseGoldAction, LoseRelicAction
+from actions.reward import AddGoldAction, AddRandomPotionAction, AddRandomRelicAction, AddRelicByNameAction, LoseGoldAction, LoseRelicAction
 from actions.combat import ModifyMaxHpAction, LoseHPAction
 from engine.game_state import game_state
 from engine.game_stats import game_stats
 from events.base_event import Event
 from localization import LocalStr
 from utils.option import Option
-from utils.types import CardType, RarityType
+from utils.random import get_random_card
+from utils.types import RarityType
 
 
 @register_event(
@@ -79,6 +82,20 @@ class NeoEvent(Event):
                 options=options
             )
         )
+
+    def _grant_random_rare_card(self) -> None:
+        card = get_random_card(
+            namespaces=[game_state.player.namespace], rarities=[RarityType.RARE],
+            rng=get_rng("neow"), pool_kind="current",
+        )
+        if card is not None:
+            add_action(AddCardAction(card, dest_pile="deck"), to_front=True)
+
+    def _activate_cursed_blessing(self, benefit: Action) -> None:
+        # Open the benefit or build its selection before the curse enters the deck.
+        benefit.execute()
+        curse_id = get_rng("card").choice(CURSE_TRANSFORM_IDS)
+        add_action(AddCardAction(definitions()[curse_id].make_card(), dest_pile="deck"), to_front=True)
     
     def _show_four_blessings(self):
         """Build the advanced blessing menu from its dedicated stream."""
@@ -97,7 +114,7 @@ class NeoEvent(Event):
             ),
             Option(
                 name=LocalStr("blessing.random_rare_card_option"),
-                actions=[AddRandomCardAction(pile="deck", namespace=game_state.player.character, rarity=RarityType.RARE)]
+                actions=[LambdaAction(self._grant_random_rare_card)]
             ),
             Option(
                 name=LocalStr("blessing.remove_card_option"),
@@ -156,7 +173,7 @@ class NeoEvent(Event):
             ),
             Option(
                 name=LocalStr("blessing.obtain_curse_option"),
-                actions=[AddRandomCardAction(pile="deck", card_type=CardType.CURSE, rarity=None)]
+                actions=[]
             ),
             Option(
                 name=LocalStr("blessing.take_damage_option", amount=damage_taken),
@@ -200,11 +217,12 @@ class NeoEvent(Event):
         card_blessing = rng.choice(card_blessings)
         non_card_blessing = rng.choice(non_card_blessings)
         disadvantage_blessing = rng.choice(disadvantage_blessings)
+        drawback_key = getattr(disadvantage_blessing.name, "key", "")
         excluded_benefit = {
             "blessing.lose_max_hp_option": "blessing.big_max_hp_option",
             "blessing.lose_all_gold_option": "blessing.gain_250_gold_option",
             "blessing.obtain_curse_option": "blessing.remove_two_cards_option",
-        }.get(getattr(disadvantage_blessing.name, "key", ""))
+        }.get(drawback_key)
         advantage_blessing = rng.choice([
             option for option in advantage_blessings
             if getattr(option.name, "key", "") != excluded_benefit
@@ -212,10 +230,15 @@ class NeoEvent(Event):
         # The single exchange candidate advances the stream during menu generation.
         rng.randint(0, 0)
 
-        # Mixed blessing (disadvantage + advantage)
+        mixed_actions: list[Action]
+        if drawback_key == "blessing.obtain_curse_option":
+            benefit, = advantage_blessing.actions
+            mixed_actions = [LambdaAction(self._activate_cursed_blessing, args=[benefit])]
+        else:
+            mixed_actions = disadvantage_blessing.actions + advantage_blessing.actions
         mixed_blessing = Option(
             name=disadvantage_blessing.name + advantage_blessing.name,
-            actions=disadvantage_blessing.actions + advantage_blessing.actions
+            actions=mixed_actions
         )
         
         # Relic blessing
