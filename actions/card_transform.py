@@ -13,6 +13,23 @@ if TYPE_CHECKING:
 
 from actions.card_lifecycle import AddCardAction, RemoveCardAction
 
+
+def queue_random_cards_in_draw_pile(count: int, card_type: CardType) -> None:
+    """Select the cards now and let the queued actions choose insertion positions."""
+    from engine.game_state import game_state
+
+    namespace = game_state.player.namespace
+    actions = []
+    for _ in range(count):
+        card = get_random_card(namespaces=[namespace], card_types=[card_type], pool_kind="combat")
+        if card is None:
+            continue
+        if card._cost > 0:
+            card.cost = 0
+        actions.append(AddCardAction(card, dest_pile="draw_pile", position=PilePosType.RANDOM))
+    add_actions(actions)
+
+
 @register("action")
 class TransformCardAction(Action):
     """Choose a card to transform from pile
