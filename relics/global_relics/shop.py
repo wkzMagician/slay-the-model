@@ -6,7 +6,7 @@ from engine.random_streams import StreamRandom, get_rng
 from engine.runtime_api import add_action, add_actions
 from typing import List, cast
 from actions.base import Action, LambdaAction
-from actions.card import ChooseCopyCardAction, ChooseObtainCardAction, DrawCardsAction
+from actions.card import ChooseAddRandomCardAction, ChooseCopyCardAction, ChooseObtainCardAction, DrawCardsAction
 from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDamageAction, ApplyPowerAction, ModifyMaxHpAction
 from relics.base import Relic
 from utils.types import RarityType, CardType
@@ -253,20 +253,8 @@ class Toolbox(Relic):
         super().__init__()
         self.rarity = RarityType.SHOP
     
-    def on_combat_start(self, floor: int):
-        """Add 1 random Colorless card to hand at start of combat"""
-        from actions.card import AddRandomCardAction
-        from engine.game_state import game_state
-        # Add a random colorless card to hand with 0 cost for the turn
-        from engine.game_state import game_state
-        add_actions(
-        [AddRandomCardAction(
-            pile='hand', 
-            namespace='colorless',
-            cost_until_end_of_turn=0
-        )]
-        )
-        return
+    def on_combat_start_pre_draw(self, floor: int):
+        add_action(ChooseAddRandomCardAction(namespace="colorless", must_select=True))
 
 
 @register("relic")
