@@ -21,7 +21,9 @@ class GremlinLeader(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(140, 148)) # todo: 145-155 a8
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(145, 155) if game_state.ascension >= 8 else (140, 148))
         
         # Register intentions
         self.add_intention(Encourage(self))

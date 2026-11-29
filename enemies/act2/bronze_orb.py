@@ -17,7 +17,12 @@ class BronzeOrb(Enemy):
     select_intention_after_enemy_turn = True
 
     def __init__(self):
-        super().__init__(hp_range=(52, 58), is_minion=True) # todo: 54-60 a7
+        from engine.game_state import game_state
+
+        # The original constructor consumes a provisional HP roll before setHp.
+        get_rng("monster_hp").randint(52, 58)
+        hp_range = (54, 60) if game_state.ascension >= 9 else (52, 58)
+        super().__init__(hp_range=hp_range, is_minion=True)
         self.add_intention(Steal(self))
         self.add_intention(SupportBeam(self))
         self.add_intention(Beam(self))

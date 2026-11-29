@@ -24,8 +24,10 @@ class BlueSlaver(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
+        from engine.game_state import game_state
+
         super().__init__(
-            hp_range=(46, 50) # todo: 48-52 a7
+            hp_range=(48, 52) if game_state.ascension >= 7 else (46, 50)
         )
         
         # Register intentions
@@ -51,8 +53,10 @@ class RedSlaver(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
+        from engine.game_state import game_state
+
         super().__init__(
-            hp_range=(46, 50) # todo: 48-52 a7
+            hp_range=(48, 52) if game_state.ascension >= 7 else (46, 50)
         )
         
         # Register intentions

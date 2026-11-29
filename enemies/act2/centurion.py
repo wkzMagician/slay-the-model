@@ -17,8 +17,10 @@ class Centurion(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
+        from engine.game_state import game_state
+
         super().__init__(
-            hp_range=(76, 80) # todo: 78-83 a7
+            hp_range=(78, 83) if game_state.ascension >= 7 else (76, 80)
         )
         
         # Register intentions

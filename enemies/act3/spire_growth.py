@@ -20,7 +20,9 @@ class SpireGrowth(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(170, 170)) # todo: 190 a7
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(190, 190) if game_state.ascension >= 7 else (170, 170))
         
         # Register intentions
         self.add_intention(Constrict(self))

@@ -21,7 +21,9 @@ class GiantHead(Enemy):
     select_intention_after_enemy_turn = True
 
     def __init__(self):
-        super().__init__(hp_range=(500, 500)) # todo: 520 a8
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(520, 520) if game_state.ascension >= 8 else (500, 500))
         
         # Register intentions
         self.add_intention(CountIntention(self))

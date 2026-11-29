@@ -20,7 +20,9 @@ class Spiker(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(42, 56)) # todo: 44-60 a7
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(44, 60) if game_state.ascension >= 7 else (42, 56))
         
         # Register intentions
         self.add_intention(SpikeAttack(self))

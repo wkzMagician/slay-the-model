@@ -63,8 +63,12 @@ class SneakyGremlin(Enemy):
     enemy_type = EnemyType.NORMAL
     roll_fixed_opening_intention = True
     
-    def __init__(self, hp_range: tuple[int, int] = (10, 14)):
-        super().__init__(hp_range) # todo: 11-15 a7
+    def __init__(self, hp_range: tuple[int, int] | None = None):
+        from engine.game_state import game_state
+
+        if hp_range is None:
+            hp_range = (11, 15) if game_state.ascension >= 7 else (10, 14)
+        super().__init__(hp_range)
         self.add_intention(SneakyGremlinStabIntention(self))
     
     def determine_next_intention(self, current_floor: int = 1):

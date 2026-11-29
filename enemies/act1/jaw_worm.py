@@ -26,8 +26,10 @@ class JawWorm(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self, is_hard: bool = False):
+        from engine.game_state import game_state
+
         super().__init__(
-            hp_range=(40, 44) # todo: 42-46 a7
+            hp_range=(42, 46) if game_state.ascension >= 7 else (40, 44)
         )
         self.is_hard = is_hard
         

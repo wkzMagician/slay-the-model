@@ -13,7 +13,9 @@ class Exploder(Enemy):
     select_intention_after_enemy_turn = True
 
     def __init__(self):
-        super().__init__(hp_range=(30, 30)) # todo: 30-35 a7
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(30, 35) if game_state.ascension >= 7 else (30, 30))
         self.add_intention(Attack(self))
         self.add_intention(Explode(self))
         self._turn_count = 0
