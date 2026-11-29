@@ -9,7 +9,7 @@ from events.base_event import Event
 from events.event_pool import register_event
 from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddGoldAction, AddRandomRelicAction
+from actions.reward import AddGoldAction, AddScreenlessRelicAction
 from actions.card import ChooseRemoveCardAction, AddCardAction
 from actions.combat import HealAction, LoseHPAction
 from localization import LocalStr
@@ -47,7 +47,6 @@ class WheelOfChange(Event):
         ])
 
     def _spin(self, gold_amount: int, hp_loss_percent: float) -> None:
-        excluded_relics = ["BottledFlame", "BottledLightning", "BottledTornado", "Whetstone"]
         outcomes = [
             self._build_result_actions(
                 "events.wheel_of_change.result_gold",
@@ -56,7 +55,7 @@ class WheelOfChange(Event):
             ),
             self._build_result_actions(
                 "events.wheel_of_change.result_relic",
-                AddRandomRelicAction(exclude_relics=excluded_relics),
+                AddScreenlessRelicAction(),
             ),
             self._build_result_actions(
                 "events.wheel_of_change.result_heal",

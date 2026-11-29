@@ -9,13 +9,12 @@ from engine.runtime_api import add_action, add_actions
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddGoldAction, AddRandomRelicAction, AddRelicAction
+from actions.reward import AddGoldAction, AddScreenlessRelicAction, AddRelicAction
 from actions.combat import StartFightAction
 from actions.base import Action, LambdaAction
 from localization import LocalStr
 from utils.option import Option
 from utils.random import get_random_relic
-from utils.types import RarityType
 from engine.game_state import game_state
 
 
@@ -60,9 +59,7 @@ class DeadAdventurer(Event):
         if reward == "gold":
             return AddGoldAction(amount=30, source=source)
         if reward == "relic":
-            return AddRandomRelicAction(
-                rarities=[RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]
-            )
+            return AddScreenlessRelicAction()
         return DisplayTextAction(text_key="events.dead_adventurer.nothing")
 
     def _search(self) -> None:

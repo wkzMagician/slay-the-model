@@ -7,7 +7,7 @@ from actions.base import LambdaAction
 from actions.card import AddRandomCardAction
 from actions.combat import LoseHPAction, StartFightAction
 from actions.display import InputRequestAction
-from actions.reward import AddGoldAction, AddRandomRelicAction, AddRelicAction
+from actions.reward import AddGoldAction, AddScreenlessRelicAction, AddRelicAction
 from engine.game_state import game_state
 from events.dead_adventurer import DeadAdventurer
 from events.scrap_ooze import ScrapOoze
@@ -152,7 +152,7 @@ def test_scrap_ooze_loses_hp_and_then_rolls(monkeypatch):
     )
     hp_loss = next(action for action in reach.actions if isinstance(action, LoseHPAction))
     assert hp_loss.amount == 3
-    assert not any(isinstance(action, AddRandomRelicAction) for action in reach.actions)
+    assert not any(isinstance(action, AddScreenlessRelicAction) for action in reach.actions)
 
     for action in reach.actions:
         action.execute()
@@ -164,7 +164,7 @@ def test_scrap_ooze_loses_hp_and_then_rolls(monkeypatch):
     relic_index = next(
         index
         for index, action in enumerate(queue)
-        if isinstance(action, AddRandomRelicAction)
+        if isinstance(action, AddScreenlessRelicAction)
     )
     end = queue[relic_index + 1]
     assert isinstance(end, LambdaAction)

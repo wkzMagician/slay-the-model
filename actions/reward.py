@@ -132,19 +132,12 @@ class AddRandomRelicAction(Action):
 class AddScreenlessRelicAction(Action):
     """Award a relic using the event rule for rewards without a selection screen."""
 
-    EXCLUDED = frozenset({"BottledFlame", "BottledLightning", "BottledTornado", "Whetstone"})
-
     def execute(self) -> None:
         from engine.game_state import game_state
 
         if game_state.player is None:
             return
-        tier = roll_standard_relic_tier()
-        relic = game_state.relic_pools.draw(tier)
-        while relic.idstr in self.EXCLUDED:
-            # Reopen the same tier at the front after rejecting an eligible relic.
-            relic = game_state.relic_pools.draw(tier)
-        _handle_obtained_relic(relic)
+        _handle_obtained_relic(game_state.relic_pools.draw_screenless(roll_standard_relic_tier()))
 
 
 @register("action")

@@ -8,7 +8,7 @@ from engine.runtime_api import add_actions
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddRandomRelicAction
+from actions.reward import AddScreenlessRelicAction
 from actions.base import LambdaAction
 from actions.combat import LoseHPAction
 from localization import LocalStr
@@ -36,7 +36,7 @@ class ScrapOoze(Event):
         if get_rng("misc").randint(0, 99) >= 99 - relic_chance:
             self.relic_obtained = True
             add_actions([
-                AddRandomRelicAction(),
+                AddScreenlessRelicAction(),
                 LambdaAction(self.end_event),
             ])
             return

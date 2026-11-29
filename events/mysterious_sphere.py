@@ -61,10 +61,7 @@ class MysteriousSphere(Event):
 
     def _fight(self) -> None:
         gold = AddGoldAction(amount=get_rng("misc").randint(*self._gold_range()), source="event_combat")
-        pool = game_state.relic_pools
-        relic = pool.draw(RarityType.RARE)
-        while relic.idstr in {"BottledFlame", "BottledLightning", "BottledTornado", "Whetstone"}:
-            relic = pool.draw(RarityType.RARE)
+        relic = game_state.relic_pools.draw_screenless(RarityType.RARE)
         add_action(StartFightAction(
             enemies=self.orb_walkers,
             victory_actions=[

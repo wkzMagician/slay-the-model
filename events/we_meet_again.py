@@ -2,7 +2,7 @@
 from actions.base import Action, LambdaAction
 from actions.card import RemoveCardAction
 from actions.display import DisplayTextAction, InputRequestAction
-from actions.reward import AddRandomRelicAction, LoseGoldAction, LosePotionAction
+from actions.reward import AddScreenlessRelicAction, LoseGoldAction, LosePotionAction
 from engine.card_pools import original_rarity
 from engine.game_state import game_state
 from engine.random_streams import get_rng
@@ -98,4 +98,4 @@ class WeMeetAgain(Event):
             self.trigger()
             return
         self._exchange_done = True
-        add_actions([payment, AddRandomRelicAction(), LambdaAction(self.end_event)], to_front=True)
+        add_actions([payment, AddScreenlessRelicAction(), LambdaAction(self.end_event)], to_front=True)

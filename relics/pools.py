@@ -9,6 +9,7 @@ from utils.types import RarityType
 
 TIERS = ("COMMON", "UNCOMMON", "RARE", "SHOP", "BOSS")
 FALLBACK = {"COMMON": "UNCOMMON", "UNCOMMON": "RARE", "SHOP": "UNCOMMON"}
+SCREENLESS_EXCLUDED = frozenset({"BottledFlame", "BottledLightning", "BottledTornado", "Whetstone"})
 
 
 @lru_cache(maxsize=1)
@@ -78,3 +79,10 @@ class RelicPools:
             # Original returnRandomRelicKey delegates rejected candidates to
             # returnEndRandomRelicKey; rejected entries have already been removed.
             use_end = name != "BOSS"
+
+    def draw_screenless(self, tier: RarityType):
+        """Consume rejected rewards and retry the same tier from the front."""
+        relic = self.draw(tier)
+        while relic.idstr in SCREENLESS_EXCLUDED:
+            relic = self.draw(tier)
+        return relic

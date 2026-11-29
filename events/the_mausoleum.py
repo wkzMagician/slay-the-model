@@ -11,7 +11,7 @@ from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.base import Action, LambdaAction
 from actions.card_lifecycle import AddCardAction, try_block_curse_with_omamori
-from actions.reward import AddRandomRelicAction
+from actions.reward import AddScreenlessRelicAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
@@ -44,7 +44,7 @@ class TheMausoleum(Event):
 
     def _open_coffin(self) -> None:
         cursed = cast(StreamRandom, get_rng("misc")).random_boolean()
-        actions: list[Action] = [AddRandomRelicAction()]
+        actions: list[Action] = [AddScreenlessRelicAction()]
         if cursed or game_state.ascension >= 15:
             curse = Writhe()
             if not try_block_curse_with_omamori(game_state.player, curse):
