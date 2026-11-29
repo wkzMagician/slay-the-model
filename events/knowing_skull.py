@@ -1,9 +1,10 @@
 """Knowing Skull: independent, repeatable HP costs for each reward."""
 from actions.base import LambdaAction
-from actions.card import AddRandomCardAction
+from actions.card import AddCardAction
 from actions.combat import LoseHPAction
 from actions.display import DisplayTextAction, InputRequestAction
 from actions.reward import AddGoldAction, AddPotionAction
+from engine.card_generation import shuffled_uncommon_colorless_card
 from engine.game_state import game_state
 from engine.runtime_api import add_actions
 from events.base_event import Event
@@ -11,7 +12,6 @@ from events.event_pool import register_event
 from localization import LocalStr
 from utils.option import Option
 from utils.random import get_random_potion
-from utils.types import RarityType
 
 
 @register_event(category='special', event_id='knowing_skull', acts=[2], weight=100)
@@ -84,7 +84,7 @@ class KnowingSkull(Event):
         if choice == 'gold':
             reward = AddGoldAction(amount=90)
         else:
-            reward = AddRandomCardAction(pile='deck', namespace='colorless', rarity=RarityType.UNCOMMON)
+            reward = AddCardAction(shuffled_uncommon_colorless_card(), dest_pile='deck')
         add_actions([
             reward,
             LambdaAction(self._increment_cost, args=[choice]),

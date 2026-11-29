@@ -1,5 +1,5 @@
 """Original selection protocols for special menus and permanent transforms."""
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from engine.card_pools import (
     CURSE_TRANSFORM_IDS, NAMESPACES, current_pools, definitions, java_id_key, original_id,
@@ -7,6 +7,21 @@ from engine.card_pools import (
 from engine.card_rewards import MAX_DUPLICATE_ATTEMPTS, roll_rarity
 from engine.random_streams import StreamRandom, get_rng
 from utils.types import CardType, RarityType
+
+if TYPE_CHECKING:
+    from cards.base import Card
+
+
+def shuffled_uncommon_colorless_card() -> "Card":
+    """Shuffle the current colorless pool in place, then take its first uncommon."""
+    colorless = current_pools().current[("colorless", None)]
+    get_rng("shuffle").shuffle(colorless)
+    records = definitions()
+    selected = next(
+        (card_id for card_id in colorless if records[card_id].rarity == "UNCOMMON"),
+        "Swift Strike",
+    )
+    return records[selected].make_card()
 
 
 def _pick_distinct(ids, seen, rng):

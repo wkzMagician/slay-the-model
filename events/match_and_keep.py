@@ -15,7 +15,8 @@ from utils.registry import register
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
-from engine.card_pools import CURSE_TRANSFORM_IDS, current_pools, definitions
+from engine.card_generation import shuffled_uncommon_colorless_card
+from engine.card_pools import CURSE_TRANSFORM_IDS, definitions
 from engine.card_previews import preview_deck_card
 from cards.base import Card
 from utils.random import get_random_card
@@ -47,13 +48,7 @@ def _generate_card_pairs() -> List[Tuple[Card, Card]]:
 
     high_ascension = game_state.ascension >= 15
     if not high_ascension:
-        colorless = current_pools().current[("colorless", None)]
-        get_rng("shuffle").shuffle(colorless)
-        colorless_id = next(
-            (card_id for card_id in colorless if catalog[card_id].rarity == "UNCOMMON"),
-            "Swift Strike",
-        )
-        cards.append(catalog[colorless_id].make_card())
+        cards.append(shuffled_uncommon_colorless_card())
 
     for _ in range(2 if high_ascension else 1):
         curse_id = CURSE_TRANSFORM_IDS[rng.randint(0, len(CURSE_TRANSFORM_IDS) - 1)]

@@ -6,13 +6,13 @@ import pytest
 
 from actions.combat import StartFightAction
 from actions.display import InputRequestAction
-from cards.colorless.finesse import Finesse
 from cards.ironclad.bash import Bash
 from cards.ironclad.defend import Defend
 from cards.ironclad.strike import Strike
 from enemies.act1.slime_boss import SlimeBoss
 from enemies.act1.the_guardian import TheGuardian
 from enemies.act1.the_hexaghost import TheHexaghost
+from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_state import game_state
 from events.knowing_skull import KnowingSkull
@@ -21,9 +21,11 @@ from localization import resolve_text, set_language
 from potions.global_potions import EnergyPotion
 from relics.global_relics.boss import Sozu
 from relics.global_relics.rare import BirdFacedUrn
+from relics.global_relics.uncommon import MoltenEgg
 from tests.test_combat_utils import create_test_helper
+from utils.compatible_random import JavaRandom48
 from utils.result_types import GameTerminalState
-from utils.types import CombatType, RarityType
+from utils.types import CombatType
 
 
 @pytest.fixture
@@ -155,11 +157,6 @@ def test_skull_mixed_choices_pay_and_increment_independently(
         return [next(choices)]
     monkeypatch.setattr(game_state, '_resolve_debug_selection', select)
     monkeypatch.setattr('events.knowing_skull.get_random_potion', lambda **kwargs: EnergyPotion())
-    card_calls = []
-    def draw_card(**kwargs):
-        card_calls.append(kwargs)
-        return Finesse()
-    monkeypatch.setattr('actions.card_transform.get_random_card', draw_card)
     initial_gold = player.gold
     event = KnowingSkull()
     event.trigger()
@@ -170,10 +167,70 @@ def test_skull_mixed_choices_pay_and_increment_independently(
     assert player.gold == initial_gold + gold_gain
     assert len(player.potions) == potions and len(player.deck) == cards
     assert not player.card_manager.get_pile('hand')
-    assert all(call['namespaces'] == ['colorless'] and call['rarities'] == [RarityType.UNCOMMON] for call in card_calls)
     assert event.event_ended and game_state.action_queue.is_empty()
     fresh = KnowingSkull()
     assert (fresh.potion_cost, fresh.gold_cost, fresh.card_cost) == (6, 6, 6)
+
+
+@pytest.mark.parametrize("seed", range(16))
+def test_skull_card_purchases_reshuffle_current_colorless_pool_in_place(player, monkeypatch, seed):
+    pools = current_pools()
+    key = ("colorless", None)
+    pool = pools.current[key]
+    source = pools.source[key].copy()
+    expected_order = pool.copy()
+    catalog = definitions()
+    expected_cards = []
+    shuffle = game_state.random_streams["shuffle"]
+    shuffle.seed(seed)
+    reference = StreamRandom(seed)
+    card_rng = game_state.random_streams["card"]
+    before_card = card_rng.export_state()
+    event = KnowingSkull()
+
+    def select(request):
+        assert pools.current[key] is pool
+        assert pool == expected_order and pools.source[key] == source
+        assert [original_id(card) for card in player.deck] == expected_cards
+        assert shuffle.export_state() == reference.export_state()
+        assert card_rng.export_state() == before_card
+        purchases = len(expected_cards)
+        assert player.hp == (100, 94, 87)[purchases]
+        assert request.options[2].actions[0].amount == 6 + purchases
+        if purchases == 2:
+            return [3]
+        JavaRandom48(reference.random_long()).shuffle(expected_order)
+        expected_cards.append(next(card_id for card_id in expected_order if catalog[card_id].rarity == "UNCOMMON"))
+        return [2]
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    event.trigger()
+    assert game_state.drive_actions() is None and event.event_ended
+    assert len(player.deck) == 2 and player.deck[0] is not player.deck[1]
+    assert shuffle.random_long() == reference.random_long()
+    assert card_rng.export_state() == before_card
+
+
+@pytest.mark.parametrize("initial", [[], ["Apotheosis", "HandOfGreed"], ["Swift Strike"]])
+def test_skull_card_purchases_consume_shuffle_and_apply_egg_with_no_alternative(player, monkeypatch, initial):
+    player.relics.append(MoltenEgg())
+    pool = current_pools().current[("colorless", None)]
+    pool[:] = initial
+    shuffle = game_state.random_streams["shuffle"]
+    shuffle.seed(4)
+    reference = StreamRandom(4)
+    expected_order = initial.copy()
+    for _ in range(2):
+        JavaRandom48(reference.random_long()).shuffle(expected_order)
+
+    choices = iter([2, 2, 3])
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda request: [next(choices)])
+    event = KnowingSkull()
+    event.trigger()
+    assert game_state.drive_actions() is None and event.event_ended
+    assert [original_id(card) for card in player.deck] == ["Swift Strike", "Swift Strike"]
+    assert all(card.upgrade_level == 1 for card in player.deck)
+    assert pool == expected_order and shuffle.export_state() == reference.export_state()
 
 
 @pytest.mark.parametrize('choice', [0, 1, 2, 3])
@@ -182,6 +239,10 @@ def test_skull_lethal_payment_stops_before_reward_or_next_menu(player, monkeypat
     player.hp = hp
     potion_rng = game_state.random_streams["potion"]
     before_potion = potion_rng.export_state()
+    shuffle = game_state.random_streams["shuffle"]
+    before_shuffle = shuffle.export_state()
+    pool = current_pools().current[("colorless", None)]
+    before_pool = pool.copy()
     monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [choice])
     event = KnowingSkull()
     initial_gold = player.gold
@@ -190,6 +251,7 @@ def test_skull_lethal_payment_stops_before_reward_or_next_menu(player, monkeypat
     assert player.is_dead() and event.event_ended
     assert player.gold == initial_gold and not player.deck and not player.potions
     assert potion_rng.export_state() == before_potion
+    assert shuffle.export_state() == before_shuffle and pool == before_pool
     assert (event.potion_cost, event.gold_cost, event.card_cost) == (6, 6, 6)
     assert game_state.pending_input_request is None and game_state.action_queue.is_empty()
 
