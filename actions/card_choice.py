@@ -8,6 +8,7 @@ from utils.types import CardType, PilePosType, RarityType
 from utils.random import get_card_reward_options
 from engine.random_streams import get_rng
 from engine.card_generation import fixed_choices, foreign_choices, library_choices, neow_choices
+from engine.card_rewards import card_reward_count
 if TYPE_CHECKING:
     from cards.base import Card
 
@@ -914,6 +915,24 @@ class ChooseObtainCardAction(Action):
             must_select = not self.can_skip,
         )
         add_action(select_action, to_front=True)
+
+
+class EventCombatCardRewardAction(Action):
+    """Offer the standard card reward for a victory inside an event room."""
+
+    def execute(self) -> None:
+        from engine.game_state import game_state
+
+        player = game_state.player
+        if player is None:
+            return
+        # Event rooms use ordinary rarity and get one reward regardless of elite triggers.
+        ChooseObtainCardAction(
+            total=card_reward_count(),
+            namespace=player.namespace,
+            use_rolling_offset=True,
+            allow_upgraded=True,
+        ).execute()
 
 
 @register("action")

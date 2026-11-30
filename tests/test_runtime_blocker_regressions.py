@@ -7,12 +7,15 @@ from typing import cast
 
 import pytest
 
-from actions.combat import EndTurnAction, PlayCardAction, UsePotionAction
+from actions.card import AddCardAction
+from actions.combat import EndTurnAction, ModifyMaxHpAction, PlayCardAction, UsePotionAction
 from actions.display import InputRequestAction, MenuAction
+from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_flow import GameFlow
 from engine.input_protocol import InputRequest
 from engine.game_state import game_state as state
+from engine.random_streams import StreamRandom
 from events.dead_adventurer import DeadAdventurer
 from events.hypnotizing_mushrooms import HypnotizingColoredMushrooms
 from events.mind_bloom import MindBloom
@@ -22,8 +25,11 @@ from map.encounter_pool import EncounterPool
 from map.map_manager import MapManager
 from potions.global_potions import SmokeBomb
 from relics.base import Relic
+from relics.global_relics.boss import BustedCrown
 from relics.global_relics.event import OddMushroom
+from relics.global_relics.rare import PrayerWheel
 from relics.global_relics.special import BlueKey, RedKey, GreenKey
+from relics.global_relics.uncommon import MoltenEgg, QuestionCard, SingingBowl, WhiteBeastStatue
 from rooms.combat import CombatRoom
 from rooms.event import EventRoom
 from rooms.victory import VictoryRoom
@@ -114,11 +120,12 @@ def test_real_exhausted_event_pool_advances_to_room_selection():
 
 
 @pytest.mark.parametrize('ascension', [0, 15])
-@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_escape', 'dead_escape',
+@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
                                   'colosseum_first_escape', 'colosseum_first_death', 'colosseum_second_escape',
                                   'colosseum_second_win', 'colosseum_second_death', 'colosseum_cowardice',
                                   'sphere_win', 'sphere_escape', 'mind_win', 'mind_escape',
-                                  'mind_death', 'dead_win', 'dead_death', 'dead_no_relic_escape'])
+                                  'mind_death', 'dead_win', 'dead_lagavulin_win', 'dead_sentries_win',
+                                  'dead_death', 'dead_no_relic_escape'])
 def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, mode):
     state.ascension = ascension
     state.config.auto_select = False
@@ -127,10 +134,28 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     state.player.potions.clear()
     wins = mode.endswith('_win') or mode == 'colosseum_cowardice'
     dies = mode.endswith('_death')
+    event_card_reward = mode.startswith(('mushroom', 'dead', 'colosseum'))
+    if event_card_reward:
+        state.player.relics.append(PrayerWheel())
+    size = 3
+    if mode == 'mushroom_statue_win':
+        state.player.relics.extend([WhiteBeastStatue(), QuestionCard(), MoltenEgg()])
+        size = 4
+    elif mode == 'dead_lagavulin_win':
+        state.player.relics.append(BustedCrown())
+        size = 1
+    elif mode == 'dead_sentries_win':
+        state.player.relics.append(SingingBowl())
     if mode.startswith('mushroom'):
         event = HypnotizingColoredMushrooms()
     elif mode.startswith('dead'):
         event = DeadAdventurer()
+        if mode.endswith('_win'):
+            event.elite_type = {
+                'dead_win': 'gremlin_nob',
+                'dead_lagavulin_win': 'lagavulin',
+                'dead_sentries_win': 'sentries',
+            }[mode]
         # Isolate the encounter branch; enemies, combat and potion remain real.
         monkeypatch.setattr(event, '_get_elite_chance', lambda: 100)
         if mode == 'dead_no_relic_escape':
@@ -163,6 +188,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         "UNCOMMON": ["Kunai", "Shuriken"],
         "RARE": ["BirdFacedUrn", "Calipers"],
     }
+    if mode == 'colosseum_second_win':
+        initial_pools["UNCOMMON"] = ["QuestionCard", "Shuriken"]
     state.relic_pools.remaining.update({tier: keys.copy() for tier, keys in initial_pools.items()})
     reserved = []
     relic_stream = state.random_streams["relic"]
@@ -172,13 +199,27 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     mushroom_menus = []
     outcomes = []
     start_combat = Combat.start
+    streams = state.random_streams
+    card_state = streams["card"].export_state()
+    random_state = streams["card_random"].export_state()
+    rarity_offset = state.card_rarity_offset
+    card_menus = []
+    claim = mode not in ('mushroom_statue_win', 'dead_sentries_win')
+    added_reward = []
 
     def observe_result(combat):
+        nonlocal card_state, random_state, rarity_offset
+        if event_card_reward:
+            assert streams["card"].export_state() == card_state
         result = start_combat(combat)
         outcomes.append(result)
+        card_state = streams["card"].export_state()
+        random_state = streams["card_random"].export_state()
+        rarity_offset = state.card_rarity_offset
         return result
 
     def choose(req):
+        nonlocal card_state
         requests.append(req)
         assert len(requests) < 90
         combat = state.current_combat
@@ -220,6 +261,46 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
             if index is None:
                 index = next(i for i, o in enumerate(req.options) if o.enabled)
         else:
+            if event_card_reward and getattr(req.title, 'key', None) == 'ui.choose_random_card_to_add':
+                assert outcomes[-1] == GameTerminalState.COMBAT_WIN
+                assert streams["card_random"].export_state() == random_state
+                assert len(state.player.relics) == before[2]
+                cards = [a.card for option in req.options for a in option.actions if isinstance(a, AddCardAction)]
+                card_menus.append(cards)
+                assert len(cards) == size
+                reference = StreamRandom(0)
+                reference.restore_state(card_state)
+                offset = rarity_offset
+                picked = []
+                for _ in range(size):
+                    roll = reference.random_int(99) + offset
+                    rarity = 'RARE' if roll < 3 else 'UNCOMMON' if roll < 40 else 'COMMON'
+                    if rarity == 'RARE':
+                        offset = 5
+                    elif rarity == 'COMMON':
+                        offset = max(-40, offset - 1)
+                    pool = current_pools().current[(state.player.namespace, rarity)]
+                    card_id = pool[reference.random_int(len(pool) - 1)]
+                    while card_id in picked:
+                        card_id = pool[reference.random_int(len(pool) - 1)]
+                    picked.append(card_id)
+                assert [original_id(card) for card in cards] == picked
+                chance = (0.0, 0.25)[state.current_act - 1] / (2 if ascension >= 12 else 1)
+                for actual, card_id in zip(cards, picked, strict=True):
+                    expected = definitions()[card_id].make_card()
+                    if (definitions()[card_id].rarity != 'RARE' and reference.random_boolean(chance)
+                            or mode == 'mushroom_statue_win' and expected.card_type is CardType.ATTACK):
+                        expected.upgrade()
+                    assert actual.upgrade_level == expected.upgrade_level
+                assert state.card_rarity_offset == offset
+                assert streams["card"].export_state() == reference.export_state()
+                card_state = reference.export_state()
+                if mode == 'dead_sentries_win':
+                    assert isinstance(req.options[-1].actions[0], ModifyMaxHpAction)
+                    return state._build_submission(req.options, [len(req.options) - 1])
+                if claim:
+                    added_reward.append(cards[0])
+                return state._build_submission(req.options, [0] if claim else [])
             if isinstance(event, HypnotizingColoredMushrooms):
                 mushroom_menus.append((len(req.options), hp_rng.counter - initial_hp_counter))
             index = 1 if mode == 'colosseum_cowardice' and combats else 0
@@ -240,13 +321,19 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert flow.flow_phase == 'select_room'
         assert flow.current_room is None
     second_fight = mode.startswith('colosseum_second')
+    if event_card_reward:
+        assert len(card_menus) == int(mode.endswith('_win'))
+        assert streams["card"].export_state() == card_state
+        assert streams["card_random"].export_state() == random_state
+        assert len(state.player.deck) == before[1] + len(added_reward)
+        assert all(card in state.player.deck for card in added_reward)
     assert len(combats) == (2 if second_fight else 1)
     if second_fight:
         assert outcomes[0] == GameTerminalState.COMBAT_WIN
-        assert reserved == [[], ["Kunai", "BirdFacedUrn"]]
+        assert reserved == [[], [initial_pools["UNCOMMON"][0], "BirdFacedUrn"]]
     elif mode.startswith(('sphere', 'mind')):
         assert reserved == [["BirdFacedUrn"]]
-    elif mode in ('dead_win', 'dead_escape', 'dead_death'):
+    elif mode.startswith('dead') and mode != 'dead_no_relic_escape':
         assert len(reserved[0]) == 1
     else:
         assert reserved == [[]]
@@ -257,7 +344,7 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert mushroom_menus == [(2, 0), (1, 3)]
     if mode.startswith('sphere'):
         assert initial_enemies[0] == ['OrbWalker'] * 2
-    if mode == 'mushroom_win':
+    if mode.startswith('mushroom') and wins:
         assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == 1
     elif mode == 'sphere_win':
         assert 45 <= state.player.gold - before[0] <= 55
@@ -265,10 +352,10 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert len(state.player.relics) == before[2] + 1
         relic = state.player.relics[-1]
         assert isinstance(relic, Relic) and relic.rarity == RarityType.RARE
-    elif mode in ('mind_win', 'dead_win', 'colosseum_second_win'):
+    elif mode == 'mind_win' or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
         acquired = state.player.relics[before[2]:]
         ids = [relic.idstr for relic in acquired if isinstance(relic, Relic)]
-        assert ids == (["BirdFacedUrn", "Kunai"] if second_fight else reserved[-1])
+        assert ids == (["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1])
         if second_fight:
             assert state.player.gold == before[0] + 100
     elif mode == 'colosseum_cowardice':
@@ -279,6 +366,28 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert all(e.hp > 0 for e in combats[-1].enemies)
         if isinstance(event, TheColosseum):
             assert event.first_fight_done == second_fight
+
+
+@pytest.mark.parametrize("mushroom", [False, True])
+def test_event_options_without_combat_do_not_generate_card_rewards(monkeypatch, mushroom):
+    state.config.auto_select = False
+    if mushroom:
+        event = HypnotizingColoredMushrooms()
+        choices = iter([1])
+    else:
+        event = DeadAdventurer()
+        monkeypatch.setattr(event, "_get_elite_chance", lambda: 0)
+        choices = iter([0, 1])
+    before = state.random_streams["card"].export_state()
+    room = EventRoom()
+    room.selected_event = event
+    state.current_room = room
+
+    monkeypatch.setattr(state, "_resolve_debug_selection", lambda request: [next(choices)])
+    room.enter()
+    assert state.drive_actions() is None and room.should_leave
+    assert state.random_streams["card"].export_state() == before
+    assert state.current_combat is None
 
 
 @pytest.mark.parametrize('act', [1, 2, 3, 4])

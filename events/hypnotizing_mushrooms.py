@@ -9,6 +9,7 @@ from events.event_pool import register_event
 from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
+from actions.card_choice import EventCombatCardRewardAction
 from actions.reward import AddRelicAction
 from actions.combat import HealAction, StartFightAction
 from enemies.act1.fungi_beast import FungiBeast
@@ -74,6 +75,7 @@ class HypnotizingColoredMushrooms(Event):
                     enemies=enemies,
                     escape_actions=[LambdaAction(self.end_event)],
                     victory_actions=[
+                        EventCombatCardRewardAction(),
                         AddRelicAction(relic=OddMushroom()),
                         LambdaAction(self.end_event),
                     ],

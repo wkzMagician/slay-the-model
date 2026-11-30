@@ -8,6 +8,7 @@ from engine.runtime_api import add_action, add_actions
 
 from events.base_event import Event
 from events.event_pool import register_event
+from actions.card_choice import EventCombatCardRewardAction
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.reward import AddGoldAction, AddScreenlessRelicAction, AddRelicAction
 from actions.combat import StartFightAction
@@ -90,7 +91,7 @@ class DeadAdventurer(Event):
 
     def _fight(self, enemies: list, gold: AddGoldAction) -> None:
         self._count_search()
-        victory_rewards: list[Action] = [gold]
+        victory_rewards: list[Action] = [EventCombatCardRewardAction(), gold]
         for reward in self.rewards:
             if reward == "gold":
                 victory_rewards.append(self._reward_action(reward, source="event_combat"))

@@ -32,8 +32,7 @@ def upgrade_chance(act, ascension):
     return (0.0, 0.25, 0.5)[max(1, min(3, act)) - 1] / (2 if ascension >= 12 else 1)
 
 
-def colorless_reward_cards() -> list["Card"]:
-    """Prepare one independent colorless reward from the current pools."""
+def card_reward_count(encounter_type: str = "normal") -> int:
     from engine.game_state import game_state
 
     relics = game_state.player.relics
@@ -41,7 +40,16 @@ def colorless_reward_cards() -> list["Card"]:
     for relic in relics:
         modify_count = getattr(relic, "modify_card_reward_count", None)
         if modify_count is not None:
-            total = modify_count(total, "normal")
+            total = modify_count(total, encounter_type)
+    return total
+
+
+def colorless_reward_cards() -> list["Card"]:
+    """Prepare one independent colorless reward from the current pools."""
+    from engine.game_state import game_state
+
+    relics = game_state.player.relics
+    total = card_reward_count()
 
     pool = current_pools()
     rare = pool.candidates(["colorless"], [RarityType.RARE], pool_kind="sorted")

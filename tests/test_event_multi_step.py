@@ -4,7 +4,7 @@ from engine.random_streams import get_rng, StreamRandom
 from typing import cast
 
 from actions.base import LambdaAction
-from actions.card import AddRandomCardAction
+from actions.card_choice import EventCombatCardRewardAction
 from actions.combat import LoseHPAction, StartFightAction
 from actions.display import InputRequestAction
 from actions.reward import AddGoldAction, AddScreenlessRelicAction, AddRelicAction
@@ -67,7 +67,7 @@ def test_colosseum_fights_slavers_then_offers_victory_or_cowardice():
     assert [type(enemy).__name__ for enemy in second.enemies] == ["Taskmaster", "GremlinNob"]
     rewards = second.victory_actions
     assert any(isinstance(action, AddGoldAction) and action.amount == 100 for action in rewards)
-    assert any(isinstance(action, AddRandomCardAction) for action in rewards)
+    assert sum(isinstance(action, EventCombatCardRewardAction) for action in rewards) == 1
     relics = [action.relic for action in rewards if isinstance(action, AddRelicAction)]
     assert [relic.rarity for relic in relics] == [RarityType.RARE, RarityType.UNCOMMON]
     assert all(relic not in game_state.player.relics for relic in relics)

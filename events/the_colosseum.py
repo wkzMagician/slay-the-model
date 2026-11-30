@@ -7,7 +7,7 @@ from engine.runtime_api import add_action, add_actions
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.card import AddRandomCardAction
+from actions.card_choice import EventCombatCardRewardAction
 from actions.reward import AddGoldAction, AddRelicAction
 from actions.combat import StartFightAction
 from actions.base import LambdaAction
@@ -59,10 +59,10 @@ class TheColosseum(Event):
             enemies=enemies,
             escape_actions=[LambdaAction(self.end_event)],
             victory_actions=[
+                EventCombatCardRewardAction(),
                 AddRelicAction(get_random_relic(rarities=[RarityType.RARE])),
                 AddRelicAction(get_random_relic(rarities=[RarityType.UNCOMMON])),
                 AddGoldAction(amount=100, source="event_combat"),
-                AddRandomCardAction(),
                 LambdaAction(self.end_event),
             ],
         ), to_front=True)
