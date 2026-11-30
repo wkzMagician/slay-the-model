@@ -1,9 +1,12 @@
 """Combat reward protocol: integer rarity, duplicate rejection, then previews."""
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from engine.card_pools import current_pools, definitions, original_rarity, java_id_key
 from engine.card_previews import preview_deck_card
 from engine.random_streams import get_rng, StreamRandom
 from utils.types import CardType, RarityType
+
+if TYPE_CHECKING:
+    from cards.base import Card
 
 MAX_DUPLICATE_ATTEMPTS = 10000
 
@@ -27,6 +30,44 @@ def update_compensation(rarity):
 
 def upgrade_chance(act, ascension):
     return (0.0, 0.25, 0.5)[max(1, min(3, act)) - 1] / (2 if ascension >= 12 else 1)
+
+
+def colorless_reward_cards() -> list["Card"]:
+    """Prepare one independent colorless reward from the current pools."""
+    from engine.game_state import game_state
+
+    relics = game_state.player.relics
+    total = 1 if any(getattr(relic, "idstr", None) == "BustedCrown" for relic in relics) else 3
+    for relic in relics:
+        modify_count = getattr(relic, "modify_card_reward_count", None)
+        if modify_count is not None:
+            total = modify_count(total, "normal")
+
+    pool = current_pools()
+    rare = pool.candidates(["colorless"], [RarityType.RARE], pool_kind="sorted")
+    uncommon = pool.candidates(["colorless"], [RarityType.UNCOMMON], pool_kind="sorted")
+    rng = cast(StreamRandom, get_rng("card"))
+    chosen: list[str] = []
+    for _ in range(total):
+        is_rare = rng.random_boolean(0.30)
+        candidates = (rare or uncommon) if is_rare else uncommon
+        if is_rare:
+            update_compensation(RarityType.RARE)
+        if not any(card_id not in chosen for card_id in candidates):
+            continue
+        for _attempt in range(MAX_DUPLICATE_ATTEMPTS):
+            card_id = rng.choice(candidates)
+            if card_id not in chosen:
+                chosen.append(card_id)
+                break
+        else:
+            raise RuntimeError("Colorless reward duplicate rejection exceeded its safety limit")
+
+    records = definitions()
+    cards = [records[card_id].make_card() for card_id in chosen]
+    for card in cards:
+        preview_deck_card(card, relics)
+    return cards
 
 
 def reward_cards(total=3, namespaces=None, encounter_type="normal", use_rolling_offset=True,

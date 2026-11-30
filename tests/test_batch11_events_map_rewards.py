@@ -338,6 +338,7 @@ def test_mausoleum_curse_roll_and_relic_order(
 def test_sensory_stone_draws_and_displays_one_memory_before_recall_effects(monkeypatch, count):
     helper = create_test_helper()
     player = helper.create_player(hp=40)
+    before = len(player.deck)
     state = helper.game_state
     state.config.auto_select = False
     misc = state.random_streams["misc"]
@@ -351,9 +352,10 @@ def test_sensory_stone_draws_and_displays_one_memory_before_recall_effects(monke
         display(action)
 
     def choose(request):
-        assert len(request.options) == 3
-        assert misc.counter == 0
-        return [count - 1]
+        if misc.counter == 0:
+            assert len(request.options) == 3
+            return [count - 1]
+        return [0]
 
     monkeypatch.setattr(DisplayTextAction, "execute", observe_text)
     monkeypatch.setattr(state, "_resolve_debug_selection", choose)
@@ -367,7 +369,8 @@ def test_sensory_stone_draws_and_displays_one_memory_before_recall_effects(monke
     assert misc.counter == 1
     assert misc.random_long() == -1850319953427250933
     assert player.hp == 40 - (count - 1) * 5
-    assert len(player.card_manager.get_pile("hand")) == count
+    assert not player.card_manager.get_pile("hand")
+    assert len(player.deck) == before + count
     assert room.should_leave
 
 

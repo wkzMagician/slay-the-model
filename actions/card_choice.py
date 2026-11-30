@@ -824,7 +824,27 @@ class ChooseTransformAndUpgradeAction(Action):
         )
         add_action(select_action, to_front=True)
 
-@register("action")      
+def card_reward_options(candidates: list["Card"], pile: str, *, allow_singing_bowl: bool) -> list[Option]:
+    from engine.game_state import game_state
+
+    options = [
+        Option(name=card.info(), actions=[AddCardAction(card=card, dest_pile=pile)])
+        for card in candidates
+    ]
+    if allow_singing_bowl and any(
+        getattr(relic, "idstr", None) == "SingingBowl"
+        and callable(getattr(relic, "can_choose_max_hp_instead_of_card", None))
+        and getattr(relic, "can_choose_max_hp_instead_of_card")()
+        for relic in game_state.player.relics
+    ):
+        options.append(Option(
+            name=LocalStr("ui.gain_max_hp_instead", default="Gain +2 Max HP"),
+            actions=[ModifyMaxHpAction(amount=2)],
+        ))
+    return options
+
+
+@register("action")
 class ChooseObtainCardAction(Action):
     """Choose a 1/N card to add to deck
     
@@ -870,7 +890,6 @@ class ChooseObtainCardAction(Action):
         if has_prismatic_shard:
             reward_namespace = None
 
-        options = []
         if self.selection_kind == "library":
             candidates = library_choices(self.total)
         elif self.selection_kind == "combat":
@@ -885,29 +904,7 @@ class ChooseObtainCardAction(Action):
             )
         else:
             raise ValueError(f"Unknown card reward protocol: {self.selection_kind}")
-        for random_card in candidates:
-            option = random_card.info() # random_card.display_name
-            options.append(
-                Option(
-                    name = option,
-                    actions = [
-                        AddCardAction(card=random_card, dest_pile=self.pile),
-                    ]
-                )
-            )
-        can_singing_bowl = any(
-            getattr(relic, "idstr", None) == "SingingBowl"
-            and callable(getattr(relic, "can_choose_max_hp_instead_of_card", None))
-            and getattr(relic, "can_choose_max_hp_instead_of_card")()
-            for relic in game_state.player.relics
-        )
-        if can_singing_bowl and self.selection_kind != "library":
-            options.append(
-                Option(
-                    name=LocalStr("ui.gain_max_hp_instead", default="Gain +2 Max HP"),
-                    actions=[ModifyMaxHpAction(amount=2)],
-                )
-            )
+        options = card_reward_options(candidates, self.pile, allow_singing_bowl=self.selection_kind != "library")
         if not options:
             return
         select_action = InputRequestAction(

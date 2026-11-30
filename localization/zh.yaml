@@ -528,9 +528,12 @@ events:
     enter: 进入传送门
     leave: 离开
   sensory_stone:
-    recall_3_detail: "失去 10 点生命。获得 3 张随机无色牌。"
-    recall_2_detail: "失去 5 点生命。获得 2 张随机无色牌。"
-    recall_1_detail: "获得一张随机无色牌。"
+    recall_3_detail: "失去 10 点生命。获得 3 份无色卡牌奖励。"
+    recall_2_detail: "失去 5 点生命。获得 2 份无色卡牌奖励。"
+    recall_1_detail: "获得 1 份无色卡牌奖励。"
+    rewards_title: "感知石奖励"
+    reward_number: "第 {number} 份无色卡牌奖励"
+    leave_rewards: "放弃剩余奖励并离开"
     title: 感知石
     recall_1: 回忆1
     recall_2: 回忆2

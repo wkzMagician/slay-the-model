@@ -545,9 +545,12 @@ events:
     enter: Enter the portal
     leave: Leave
   sensory_stone:
-    recall_3_detail: "Lose 10 HP. Obtain 3 random Colorless cards."
-    recall_2_detail: "Lose 5 HP. Obtain 2 random Colorless cards."
-    recall_1_detail: "Obtain a random Colorless card."
+    recall_3_detail: "Lose 10 HP. Receive 3 Colorless card rewards."
+    recall_2_detail: "Lose 5 HP. Receive 2 Colorless card rewards."
+    recall_1_detail: "Receive 1 Colorless card reward."
+    rewards_title: "Sensory Stone rewards"
+    reward_number: "Colorless card reward {number}"
+    leave_rewards: "Leave remaining rewards"
     title: Sensory Stone
     recall_1: Recall 1
     recall_2: Recall 2
