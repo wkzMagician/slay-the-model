@@ -5,6 +5,7 @@ from itertools import permutations
 import pytest
 
 from config.game_config import GameConfig
+from engine.card_pools import original_id
 from engine.game_state import GameState
 from player.player_factory import create_player
 
@@ -37,6 +38,10 @@ def test_normal_game_state_opening(monkeypatch, character, ascension, hp, max_hp
         assert player.potion_limit == slots
         assert len(player.deck) == size
         assert sum(type(c).__name__ == "AscendersBane" for c in player.deck) == (ascension >= 10)
+        if character == "Silent":
+            assert [original_id(card) for card in player.deck] == (
+                ["Strike_G"] * 5 + ["Defend_G"] * 5 + ["Survivor", "Neutralize", "AscendersBane"]
+            )
 
 
 @pytest.mark.parametrize("order", list(permutations(ROLES)))

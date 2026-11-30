@@ -12,12 +12,16 @@ from actions.display import DisplayTextAction, InputRequestAction
 from actions.reward import AddGoldAction, AddRandomPotionAction, AddRandomRelicAction, AddRelicByNameAction, LoseGoldAction, LoseRelicAction
 from actions.combat import ModifyMaxHpAction, LoseHPAction
 from engine.game_state import game_state
-from engine.game_stats import game_stats
 from events.base_event import Event
 from localization import LocalStr
+from utils.compatible_random import float32
 from utils.option import Option
 from utils.random import get_random_card
 from utils.types import RarityType
+
+
+def _max_hp_bonus(max_hp: int) -> int:
+    return int(float32(float32(max_hp) * float32(0.1)))
 
 
 @register_event(
@@ -63,16 +67,16 @@ class NeoEvent(Event):
     
     def _show_basic_blessings(self):
         """Show basic blessing options (first run)"""
-        max_hp_small_increase = game_stats.neow_max_hp_small_increases.get(game_state.player.character, 0)
+        hp_bonus = _max_hp_bonus(game_state.player.max_hp)
         
         options = [
             Option(
-                name=LocalStr("blessing.max_hp_option", amount=max_hp_small_increase),
-                actions=[ModifyMaxHpAction(amount=max_hp_small_increase)]
-            ),
-            Option(
                 name=LocalStr("blessing.neow_option"),
                 actions=[AddRelicByNameAction(relic_id="NeowsLament")]
+            ),
+            Option(
+                name=LocalStr("blessing.max_hp_option", amount=hp_bonus),
+                actions=[ModifyMaxHpAction(amount=hp_bonus)]
             )
         ]
         
@@ -101,9 +105,7 @@ class NeoEvent(Event):
         """Build the advanced blessing menu from its dedicated stream."""
         streams = current_streams()
         rng = streams.neow_rng = StreamRandom(streams.seed)
-        max_hp_small_increase = game_stats.neow_max_hp_small_increases.get(game_state.player.character, 0)
-        max_hp_large_increase = game_stats.neow_max_hp_large_increases.get(game_state.player.character, 0)
-        max_hp_small_decrease = game_stats.neow_max_hp_small_decreases.get(game_state.player.character, 0)
+        hp_bonus = _max_hp_bonus(game_state.player.max_hp)
         damage_taken = (game_state.player.hp // 10) * 3
         
         # Card blessings
@@ -148,8 +150,8 @@ class NeoEvent(Event):
                 actions=[AddRandomRelicAction(rarities=[RarityType.COMMON])]
             ),
             Option(
-                name=LocalStr("blessing.max_hp_option", amount=max_hp_small_increase),
-                actions=[ModifyMaxHpAction(amount=max_hp_small_increase)]
+                name=LocalStr("blessing.max_hp_option", amount=hp_bonus),
+                actions=[ModifyMaxHpAction(amount=hp_bonus)]
             ),
             Option(
                 name=LocalStr("blessing.neow_option"),
@@ -164,8 +166,8 @@ class NeoEvent(Event):
         # Disadvantage blessings
         disadvantage_blessings = [
             Option(
-                name=LocalStr("blessing.lose_max_hp_option", amount=max_hp_small_decrease),
-                actions=[ModifyMaxHpAction(amount=-max_hp_small_decrease)]
+                name=LocalStr("blessing.lose_max_hp_option", amount=hp_bonus),
+                actions=[ModifyMaxHpAction(amount=-hp_bonus)]
             ),
             Option(
                 name=LocalStr("blessing.lose_all_gold_option"),
@@ -208,8 +210,8 @@ class NeoEvent(Event):
                 actions=[ChooseTransformCardAction(pile="deck", amount=2)]
             ),
             Option(
-                name=LocalStr("blessing.big_max_hp_option", amount=max_hp_large_increase),
-                actions=[ModifyMaxHpAction(amount=max_hp_large_increase)]
+                name=LocalStr("blessing.big_max_hp_option", amount=hp_bonus * 2),
+                actions=[ModifyMaxHpAction(amount=hp_bonus * 2)]
             ),
         ]
         

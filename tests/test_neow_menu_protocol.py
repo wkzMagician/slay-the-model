@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 
 from actions.card import ChooseAddRandomCardAction, TransformCardAction
+from actions.combat import ModifyMaxHpAction
 from actions.display import InputRequestAction
 from engine.card_pools import current_pools, definitions, original_id
 from engine.game_state import game_state
@@ -111,6 +112,19 @@ def test_seeded_menu_and_first_card_draw_match_reference(row, role, ascension, m
     state = streams.neow_rng.export_state()
     assert {key: state[key] for key in row["state"]} == row["state"]
 
+    hp_bonus = game_state.player.max_hp // 10
+    if row["types"][1] == "TEN_PERCENT_HP_BONUS":
+        assert_hp_option(request.options[1].name, request.options[1].actions[0], hp_bonus)
+    mixed = request.options[2]
+    mixed_name = cast(ConcatLocalStr, mixed.name)
+    if row["drawback"] == "TEN_PERCENT_HP_LOSS":
+        assert_hp_option(mixed_name.left, mixed.actions[0], -hp_bonus)
+    if row["types"][2] == "TWENTY_PERCENT_HP_BONUS":
+        # A curse executes the benefit through its own wrapper, after showing the same value.
+        assert mixed_name.right.kwargs["amount"] == 2 * hp_bonus
+        if row["drawback"] != "CURSE":
+            assert_hp_option(mixed_name.right, mixed.actions[-1], 2 * hp_bonus)
+
     if row["types"][0] == "THREE_CARDS":
         action = request.options[0].actions[0]
         assert isinstance(action, ChooseAddRandomCardAction)
@@ -127,12 +141,33 @@ def test_seeded_menu_and_first_card_draw_match_reference(row, role, ascension, m
         assert rarity_rolls[0] == (0.33, row["next_card_rarity"])
 
 
-def test_basic_menu_uses_no_advanced_draws(monkeypatch):
+def assert_hp_option(name, action, amount):
+    assert isinstance(name, LocalStr)
+    assert name.kwargs["amount"] == abs(amount)
+    assert isinstance(action, ModifyMaxHpAction)
+    assert action.amount == amount
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_basic_menu_uses_no_advanced_draws(monkeypatch, index):
+    player = game_state.player = create_player("silent")
     before = current_streams().neow_rng.export_state()
-    request = open_menu(monkeypatch, advanced=False)
-    assert [cast(LocalStr, option.name).key for option in request.options] == [
-        "blessing.max_hp_option", "blessing.neow_option",
-    ]
+    game_state.run_history["reached_exordium_boss"] = False
+
+    def select(request):
+        assert [cast(LocalStr, option.name).key for option in request.options] == [
+            "blessing.neow_option", "blessing.max_hp_option",
+        ]
+        assert_hp_option(request.options[1].name, request.options[1].actions[0], 7)
+        return [index]
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    room = NeoRewardRoom()
+    room.enter()
+
+    assert room.should_leave
+    assert any(getattr(relic, "idstr", None) == "NeowsLament" for relic in player.relics) == (index == 0)
+    assert (player.hp, player.max_hp) == ((70, 70) if index == 0 else (77, 77))
     assert current_streams().neow_rng.export_state() == before
 
 
