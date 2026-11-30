@@ -7,6 +7,7 @@ Events can offer choices, rewards, or challenges based on game state.
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 from actions.base import LambdaAction
 from actions.display import InputRequestAction
+from engine.random_streams import StreamRandom, current_streams
 from engine.runtime_events import emit_text
 from rooms.base import Room
 from utils.option import Option
@@ -49,9 +50,13 @@ class EventRoom(Room):
         from engine.game_state import game_state
         import events  # Ensure all @register_event decorators are loaded.
 
+        streams = current_streams()
+        # Room-type resolution owns the shared counter; event selection uses a temporary stream.
+        selector_rng = StreamRandom(streams.seed, streams["event"].counter)
         selected_events = get_random_events(
             act=game_state.current_act,
-            count=1
+            count=1,
+            rng=selector_rng,
         )
 
         if selected_events:

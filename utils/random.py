@@ -321,13 +321,14 @@ def get_random_potion(characters=None, rarities=None, *, uniform=False, limited=
     return draw_potion(next(iter(roles)), rarities, uniform=uniform, limited=limited, rng=rng)
 
 
-def get_random_events(act: int = 1, count: int = 1) -> List[Any]:
+def get_random_events(act: int = 1, count: int = 1, *, rng: StreamRandom | None = None) -> List[Any]:
     """
     Get random events from the event pool based on current Act.
     
     args:
         act (int): Current Act number (1-3) for filtering.
         count (int): Number of events to return (default: 1).
+        rng: Optional generator for selecting events from the run's pool.
         
     returns:
         List[Any]: List of event instances matching criteria.
@@ -336,7 +337,7 @@ def get_random_events(act: int = 1, count: int = 1) -> List[Any]:
     
     events = []
     for _ in range(max(0, count)):
-        metadata = event_pool.draw_metadata(act)
+        metadata = event_pool.draw_metadata(act, rng=rng)
         if metadata is None:
             break
         events.append(metadata.event_class())

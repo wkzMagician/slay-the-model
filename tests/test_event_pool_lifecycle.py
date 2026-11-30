@@ -6,11 +6,13 @@ from unittest.mock import patch
 import pytest
 
 from engine.game_state import game_state
+from engine.event_pool_state import EventPoolState
 from engine.run_clock import RunClock
-from engine.random_streams import StreamRandom
+from engine.random_streams import RandomStreams, StreamRandom
 from events.event_pool import EventPool
 from events.secret_portal import SecretPortal
 from events.the_cleric import TheClericEvent
+from rooms.event import EventRoom
 
 
 class DummyEvent:
@@ -90,6 +92,36 @@ def test_batch_api_uses_same_draw_and_stops_at_empty_pool():
     with patch.object(importlib.import_module('events.event_pool'), 'event_pool', pool):
         assert len(get_random_events(1, 4)) == 1
         assert get_random_events(1, 1) == []
+
+
+@pytest.mark.parametrize("seed,preferred", [(0, "big_fish"), (2, "golden_shrine")])
+@pytest.mark.parametrize("available", [
+    ("big_fish", "golden_shrine"), ("big_fish",), ("golden_shrine",), (),
+])
+def test_event_room_uses_local_stream_without_losing_pool_consumption(seed, preferred, available, monkeypatch):
+    game_state.random_streams = RandomStreams(seed)
+    shared = game_state.random_streams["event"]
+    game_state.event_pool_state = event_state = EventPoolState(seed, shared)
+    shared.random()  # The question mark was already resolved.
+    before = shared.export_state()
+
+    classes = {event_id: type(event_id, (), {}) for event_id in ("big_fish", "golden_shrine")}
+    pool = EventPool(state_provider=lambda: event_state)
+    for event_id in available:
+        category = "shrine" if event_id == "golden_shrine" else "event"
+        pool.register_event(classes[event_id], event_id, category=category)
+    monkeypatch.setattr(importlib.import_module("events.event_pool"), "event_pool", pool)
+    room = EventRoom()
+    room.init()
+
+    assert shared.export_state() == before
+    if not available:
+        assert room.selected_event is None
+        assert not event_state.used_in_act
+    else:
+        selected = preferred if preferred in available else available[0]
+        assert isinstance(room.selected_event, classes[selected])
+        assert event_state.used_in_act == {selected}
 
 
 def test_clock_waiting_stop_and_reset():
