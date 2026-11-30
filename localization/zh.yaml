@@ -88,6 +88,10 @@ ui:
   choose_cards_to_transform: 选择一张卡牌转化
   choose_cards_to_remove: 选择一张卡牌移除
   skip_potion_option: 跳过
+  potion_rewards_title: 药水奖励
+  leave_potion_rewards: 放弃剩余药水并离开
+  potion_reward_no_slot: 丢弃一瓶持有的药水可腾出槽位。
+  discard_potion_reward_slot: 丢弃{name}
   combat_enter: === 战斗开始 ===
   map_view: 地图 - 第 {act} 幕（第 {floor} 层）
   legend: '图例:'

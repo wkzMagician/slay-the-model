@@ -31,6 +31,10 @@ ui:
   choose_boss_relic: Choose a Boss Relic
   done: Done
   skip_potion_option: Skip
+  potion_rewards_title: Potion rewards
+  leave_potion_rewards: Leave remaining potions
+  potion_reward_no_slot: Discard a held potion to free a slot.
+  discard_potion_reward_slot: Discard {name}
   replace_potion_option: Replace {name}
   potion_full_title: Select a potion to swap
   combat_enter: === Combat Begins ===

@@ -9,7 +9,7 @@ from events.event_pool import register_event
 from actions.base import Action, LambdaAction
 from actions.card import AddCardAction, ChooseAddRandomCardAction, ChooseRemoveCardAction, ChooseTransformCardAction, ChooseUpgradeCardAction
 from actions.display import DisplayTextAction, InputRequestAction
-from actions.reward import AddGoldAction, AddRandomPotionAction, AddRandomRelicAction, AddRelicByNameAction, LoseGoldAction, LoseRelicAction
+from actions.reward import AddGoldAction, AddRandomRelicAction, AddRelicByNameAction, LoseGoldAction, LoseRelicAction, OfferRandomPotionRewardsAction
 from actions.combat import ModifyMaxHpAction, LoseHPAction
 from engine.game_state import game_state
 from events.base_event import Event
@@ -140,10 +140,7 @@ class NeoEvent(Event):
         non_card_blessings = [
             Option(
                 name=LocalStr("blessing.three_random_potions_option"),
-                actions=[
-                    AddRandomPotionAction(character=game_state.player.character),
-                    AddRandomPotionAction(character=game_state.player.character)
-                ]
+                actions=[OfferRandomPotionRewardsAction(count=3)]
             ),
             Option(
                 name=LocalStr("blessing.random_common_relic_option"),

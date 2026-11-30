@@ -12,6 +12,7 @@ from utils.types import RarityType
 
 # Use TYPE_CHECKING to avoid circular import
 if TYPE_CHECKING:
+    from potions.base import Potion
     from relics.base import Relic
 
 
@@ -347,6 +348,65 @@ class AddRandomPotionAction(Action):
         )
         if potion:
             AddPotionAction(potion=potion).execute()
+
+
+@register("action")
+class OfferRandomPotionRewardsAction(Action):
+    """Draw all potion rewards before asking the player to claim any."""
+
+    def __init__(self, count: int):
+        self.count = count
+
+    def execute(self) -> None:
+        rng = get_rng("potion")
+        rewards = []
+        for _ in range(self.count):
+            potion = get_random_potion(uniform=True, rng=rng)
+            if potion is not None:
+                rewards.append(potion)
+        if rewards:
+            add_action(ChoosePotionRewardsAction(rewards), to_front=True)
+
+
+@register("action")
+class ChoosePotionRewardsAction(Action):
+    """Offer the remaining fixed rewards, preserving them when a slot is freed."""
+
+    def __init__(self, rewards: list["Potion"]):
+        self.rewards = rewards
+
+    def execute(self) -> None:
+        from actions.display import InputRequestAction
+        from engine.game_state import game_state
+
+        player = game_state.player
+        full = len(player.potions) >= player.potion_limit
+        has_sozu = any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics)
+        can_claim = not full or has_sozu
+        options = []
+        for index, potion in enumerate(self.rewards):
+            remaining = self.rewards[:index] + self.rewards[index + 1:]
+            actions: list[Action] = [AddPotionAction(potion=potion, allow_replace=False)]
+            if remaining:
+                actions.append(ChoosePotionRewardsAction(remaining))
+            options.append(Option(
+                name=potion.local("name"),
+                actions=actions,
+                enabled=can_claim,
+                disabled_reason=LocalStr("ui.potion_reward_no_slot") if not can_claim else None,
+            ))
+        options.append(Option(name=LocalStr("ui.leave_potion_rewards"), actions=[]))
+        if not can_claim:
+            for index, potion in enumerate(player.potions):
+                options.append(Option(
+                    name=LocalStr("ui.discard_potion_reward_slot", name=potion.local("name")),
+                    actions=[LosePotionAction(index=index), self],
+                ))
+        add_action(
+            InputRequestAction(title=LocalStr("ui.potion_rewards_title"), options=options),
+            to_front=True,
+        )
+
 
 @register("action")
 class AddPotionAction(Action):

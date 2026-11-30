@@ -9,11 +9,13 @@ import pytest
 from actions.card import ChooseAddRandomCardAction, TransformCardAction
 from actions.combat import ModifyMaxHpAction
 from actions.display import InputRequestAction
+from actions.reward import AddPotionAction
 from engine.card_pools import current_pools, definitions, original_id
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, current_streams
 from localization import ConcatLocalStr, LocalStr
 from player.player_factory import create_player
+from potions.pool import catalog
 from relics.global_relics.common import Omamori
 from relics.global_relics.uncommon import FrozenEgg, MoltenEgg, ToxicEgg
 from rooms.neo import NeoRewardRoom
@@ -169,6 +171,72 @@ def test_basic_menu_uses_no_advanced_draws(monkeypatch, index):
     assert any(getattr(relic, "idstr", None) == "NeowsLament" for relic in player.relics) == (index == 0)
     assert (player.hp, player.max_hp) == ((70, 70) if index == 0 else (77, 77))
     assert current_streams().neow_rng.export_state() == before
+
+
+@pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])
+@pytest.mark.parametrize("ascension,policy,claimed", [
+    (0, "claim_in_order", [2, 0, 1]),
+    (0, "leave", []),
+    (20, "leave_last", [0, 1]),
+    (20, "free_slot", [0, 1, 2]),
+])
+def test_neow_potion_reward_items_are_drawn_before_claims(role, ascension, policy, claimed, monkeypatch):
+    player = game_state.player = create_player(role, ascension=ascension)
+    streams = current_streams()
+    monkeypatch.setattr(streams, "seed", 0)  # Its advanced menu offers THREE_SMALL_POTIONS.
+    game_state.run_history["reached_exordium_boss"] = True
+    before = streams["potion"].export_state()
+    reference = StreamRandom(0)
+    reference.restore_state(before)
+    pool = catalog()["pools"][role]
+    expected = [pool[reference.random_int(len(pool) - 1)] for _ in range(3)]
+    remaining = list(range(3))
+    claim_order = iter(claimed)
+    chosen_potions = []
+    cleared_slot = False
+
+    def select(request):
+        nonlocal cleared_slot
+        title = cast(LocalStr, request.title).key
+        if title == "ui.choose_blessings":
+            assert cast(LocalStr, request.options[1].name).key == "blessing.three_random_potions_option"
+            assert streams["potion"].export_state() == before
+            assert len(player.potions) == 0
+            return [1]
+
+        assert title == "ui.potion_rewards_title"
+        assert streams["potion"].export_state() == reference.export_state()
+        offered = request.options[:len(remaining)]
+        actual = [getattr(cast(AddPotionAction, option.actions[0]).potion, "_original_potion_id")
+                  for option in offered]
+        assert actual == [expected[index] for index in remaining]
+        full = len(player.potions) >= player.potion_limit
+        assert [option.enabled for option in offered] == [not full] * len(remaining)
+        leave = len(remaining)
+        assert cast(LocalStr, request.options[leave].name).key == "ui.leave_potion_rewards"
+        if policy == "free_slot" and full:
+            assert not cleared_slot
+            cleared_slot = True
+            chosen_potions.pop(0)
+            assert cast(LocalStr, request.options[leave + 1].name).key == "ui.discard_potion_reward_slot"
+            return [leave + 1]
+        index = next(claim_order, None)
+        if index is None:
+            return [leave]
+        chosen_potions.append(expected[index])
+        position = remaining.index(index)
+        remaining.pop(position)
+        return [position]
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    room = NeoRewardRoom()
+    room.enter()
+
+    assert room.should_leave
+    assert streams["potion"].export_state() == reference.export_state()
+    assert [getattr(potion, "_original_potion_id") for potion in player.potions] == chosen_potions
+    assert remaining == [index for index in range(3) if index not in claimed]
+    assert cleared_slot == (policy == "free_slot")
 
 
 @pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])
