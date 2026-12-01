@@ -1,13 +1,21 @@
 """Tests for combat room reward behavior."""
 
 import unittest
+from typing import cast
 from unittest.mock import Mock
 
-from actions.card import ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.card import ChooseAddRandomCardAction
+from actions.card_choice import ShowCardRewardAction
 from actions.reward import AddGoldAction, AddRandomPotionAction
+from actions.room_rewards import ChooseRoomRewardsAction
 from engine.game_state import game_state
 from rooms.combat import CombatRoom
 from utils.types import CombatType, RoomType
+
+
+def pending_rewards(actions):
+    menu = next(action for action in actions if isinstance(action, ChooseRoomRewardsAction))
+    return cast(ChooseRoomRewardsAction, menu).rewards
 
 
 class TestCombatRoomRewards(unittest.TestCase):
@@ -56,7 +64,7 @@ class TestCombatRoomRewards(unittest.TestCase):
 
         actions = room._handle_victory()
 
-        card_rewards = [a for a in actions if isinstance(a, ChooseObtainCardAction)]
+        card_rewards = [a for a in pending_rewards(actions) if isinstance(a, ShowCardRewardAction)]
         self.assertEqual(len(card_rewards), 1)
         self.assertTrue(card_rewards[0].can_skip)
 

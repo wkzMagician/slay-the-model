@@ -26,6 +26,7 @@ from relics.global_relics.boss import Ectoplasm
 from relics.global_relics.event import BloodyIdol, GoldenIdol, RedMask, SsserpentHead
 from rooms.combat import CombatRoom
 from rooms.treasure import TreasureRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_deferred_damage_protocols import play, prepare
 from utils.result_types import GameTerminalState
 from utils.types import RoomType
@@ -166,7 +167,8 @@ def test_actual_chest_excludes_golden_idol(size, monkeypatch):
     monkeypatch.setattr(get_rng('treasure'), 'randint', lambda _lo, _hi: 0)
     room.init()
     OpenChestAction(room).execute()
-    action = next(action for action in game_state.action_queue.queue if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(game_state.action_queue.queue)
+                  if isinstance(action, AddGoldAction))
     game_state.action_queue.clear()
     amount = cast(AddGoldAction, action).amount
     assert amount in {'small': range(23,29), 'medium': range(45,56), 'large': range(68,84)}[size]
@@ -211,7 +213,7 @@ def test_normal_and_elite_victory_reward_sources(room_type, base, role, ectoplas
     hp, gold = player.hp, player.gold
     assert play(Strike()) is None
     monkeypatch.setattr(get_rng('treasure'), 'randint', lambda *_: base)
-    action = next(action for action in room._handle_victory() if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(room._handle_victory()) if isinstance(action, AddGoldAction))
     expected = next(row for row in REFERENCE['receipts'] if row['source'] == 'combat' and row['base'] == base
                     and row['idol'] and row['ectoplasm'] == ectoplasm)
     assert action.amount == expected['amount']

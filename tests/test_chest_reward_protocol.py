@@ -8,10 +8,11 @@ import pytest
 
 import actions.misc as misc_actions
 from actions.display import InputRequestAction
-from actions.reward import AddGoldAction, AddRelicByNameAction
+from actions.reward import AddGoldAction, AddRelicAction
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, get_rng
 from rooms.treasure import TreasureRoom
+from tests.test_combat_room_rewards import pending_rewards
 from utils.compatible_random import float32
 from utils.types import RarityType
 
@@ -89,11 +90,12 @@ def test_seeded_chest_init_menu_and_open_match_original(row, monkeypatch):
         opener = menu.options[0].actions[0]
         opener.execute()
         queued = list(game_state.action_queue.queue)
+        rewards = pending_rewards(queued)
         amounts = [cast(AddGoldAction, action).amount
-                   for action in queued if isinstance(action, AddGoldAction)]
+                   for action in rewards if isinstance(action, AddGoldAction)]
         assert amounts == ([] if row["gold"] is None else [row["gold"]])
         assert requested_tiers == [row["opened_tier"]]
-        assert sum(isinstance(action, AddRelicByNameAction) for action in queued) == 1
+        assert sum(isinstance(action, AddRelicAction) for action in rewards) == 1
         opener.execute()
         assert list(game_state.action_queue.queue) == queued
 

@@ -240,6 +240,7 @@ class OpenChestAction(Action):
 
     def execute(self) -> None:
         from engine.game_state import game_state
+        from actions.room_rewards import ChooseRoomRewardsAction
         if self.treasure_room.chest_opened:
             return
 
@@ -257,30 +258,28 @@ class OpenChestAction(Action):
                     empty_chest = True
                     break
 
-        if empty_chest:
-            add_actions(
-                [*chest_open_actions, LeaveRoomAction(room=self.treasure_room)],
-                to_front=True,
-            )
-            return
-
         # Handle chest contents based on type
         if self.treasure_room.chest_type == "boss":
             from actions.reward import ChooseBossRelicAction
 
-            add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
+            if empty_chest:
+                add_actions([*chest_open_actions, LeaveRoomAction(room=self.treasure_room)], to_front=True)
+            else:
+                add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
             return
 
-        base_gold, rarity = self.treasure_room.chest_reward
-        actions = []
-        if base_gold:
-            actions.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
-        relic = get_random_relic(rarities=[rarity])
-        if relic:
-            actions.append(AddRelicByNameAction(relic_id=relic.idstr))
+        rewards: list[Action] = [action for action in chest_open_actions if isinstance(action, AddRelicAction)]
+        effects = [action for action in chest_open_actions if not isinstance(action, AddRelicAction)]
+        if not empty_chest:
+            base_gold, rarity = self.treasure_room.chest_reward
+            if base_gold:
+                rewards.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
+            relic = get_random_relic(rarities=[rarity])
+            if relic:
+                rewards.append(AddRelicAction(relic))
 
         add_actions(
-            [*chest_open_actions, *actions, LeaveRoomAction(room=self.treasure_room)],
+            [*effects, ChooseRoomRewardsAction(self.treasure_room, rewards)],
             to_front=True,
         )
 

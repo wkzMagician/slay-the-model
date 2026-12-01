@@ -876,12 +876,10 @@ class ChooseObtainCardAction(Action):
         self.can_skip = can_skip
         self.selection_kind = selection_kind
     
-    def execute(self) -> None:
+    def generate_candidates(self) -> list["Card"]:
         from engine.game_state import game_state
         if not game_state.player:
-            return
-
-        from actions.display import InputRequestAction
+            return []
 
         reward_namespace = self.namespace
         has_prismatic_shard = any(
@@ -905,7 +903,29 @@ class ChooseObtainCardAction(Action):
             )
         else:
             raise ValueError(f"Unknown card reward protocol: {self.selection_kind}")
-        options = card_reward_options(candidates, self.pile, allow_singing_bowl=self.selection_kind != "library")
+        return candidates
+
+    def execute(self) -> None:
+        ShowCardRewardAction(
+            self.generate_candidates(), self.pile, self.can_skip,
+            allow_singing_bowl=self.selection_kind != "library",
+        ).execute()
+
+
+@register("action")
+class ShowCardRewardAction(Action):
+    """Show candidates that were generated when the reward became available."""
+
+    def __init__(self, candidates: list["Card"], pile: str, can_skip: bool, *, allow_singing_bowl: bool):
+        self.candidates = candidates
+        self.pile = pile
+        self.can_skip = can_skip
+        self.allow_singing_bowl = allow_singing_bowl
+
+    def execute(self) -> None:
+        from actions.display import InputRequestAction
+
+        options = card_reward_options(self.candidates, self.pile, allow_singing_bowl=self.allow_singing_bowl)
         if not options:
             return
         select_action = InputRequestAction(

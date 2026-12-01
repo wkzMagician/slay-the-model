@@ -145,7 +145,7 @@ def test_black_star_all_campfire_pool_reaches_ordinary_circlet(monkeypatch):
     assert game_state.relic_pools.remaining['RARE'] == []
 
 
-def test_elite_victory_queues_base_reward_before_black_star_extra():
+def test_elite_victory_queues_base_reward_before_black_star_extra(monkeypatch):
     from relics.global_relics.boss import BlackStar
     from rooms.combat import CombatRoom
     from utils.types import RoomType
@@ -153,9 +153,16 @@ def test_elite_victory_queues_base_reward_before_black_star_extra():
     player.relics = [BlackStar()]
     room = CombatRoom(room_type=RoomType.ELITE)
     room.init()
-    actions = room._handle_victory()
-    rewards = [action for action in actions if isinstance(action, AddEliteRelicAction)]
-    assert [cast(AddEliteRelicAction, reward).non_campfire for reward in rewards] == [False, True]
+    seen = []
+    original_draw = AddEliteRelicAction.draw
+
+    def draw(action):
+        seen.append(action.non_campfire)
+        return original_draw(action)
+
+    monkeypatch.setattr(AddEliteRelicAction, "draw", draw)
+    room._handle_victory()
+    assert seen == [False, True]
     assert not any(isinstance(action, AddEliteRelicAction) for action in game_state.action_queue.queue)
 
 

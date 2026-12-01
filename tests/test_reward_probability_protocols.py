@@ -4,7 +4,7 @@ from typing import cast
 import pytest
 
 from actions.misc import OpenChestAction
-from actions.reward import AddGoldAction, AddPotionAction, AddRandomPotionAction
+from actions.reward import AddGoldAction, AddPotionAction
 from cards.ironclad.strike import Strike
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, get_rng
@@ -14,6 +14,7 @@ from relics.global_relics.event import BloodyIdol
 from relics.global_relics.uncommon import WhiteBeastStatue
 from rooms.combat import CombatRoom
 from rooms.treasure import TreasureRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_deferred_damage_protocols import play, prepare
 from tests.test_reward_probability_reference import ROWS
 from tests.test_special_card_reference import trace_rng
@@ -49,8 +50,8 @@ def test_actual_victory_roll_then_potion_generation_and_full_bar(role, original_
                     and row["elite"] == elite and row["statue"] == statue and row["chance"] == chance
                     and row["seed"] == "0" and row["steps"] == 1)
     actions = room._handle_victory()
-    assert len(calls) == 1 and calls[0][:3] == ["int_range", 0, 99]
-    rewards = [action for action in actions if isinstance(action, AddRandomPotionAction)]
+    assert calls[0][:3] == ["int_range", 0, 99]
+    rewards = [action for action in pending_rewards(actions) if isinstance(action, AddPotionAction)]
     selected = []
     original = AddPotionAction.execute
 
@@ -106,7 +107,8 @@ def test_open_chest_gold_and_existing_receipt_modifiers(role, ascension, size, b
     monkeypatch.setattr(rng, "random_float", amount)
     OpenChestAction(room).execute()
     expected = next(row for row in ROWS if row["kind"] == "gold" and row["base"] == base and row["seed"] == str(seed))
-    gold = cast(AddGoldAction, next(action for action in game_state.action_queue.queue if isinstance(action, AddGoldAction)))
+    gold = cast(AddGoldAction, next(action for action in pending_rewards(game_state.action_queue.queue)
+                                    if isinstance(action, AddGoldAction)))
     assert gold.amount == expected["gold"]
     expected_calls = [[kind, float32(start), float32(end), float32(value)] for kind, start, end, value in expected["calls"]]
     assert observed == expected_calls
@@ -139,4 +141,4 @@ def test_chest_without_gold_skips_amount_draw(size, monkeypatch):
     monkeypatch.setattr(rng, "random_float", amount)
     OpenChestAction(room).execute()
     assert calls == []
-    assert not any(isinstance(action, AddGoldAction) for action in game_state.action_queue.queue)
+    assert not any(isinstance(action, AddGoldAction) for action in pending_rewards(game_state.action_queue.queue))

@@ -7,6 +7,7 @@ import actions.misc as misc_actions
 from engine.game_state import game_state
 from actions.display import DisplayTextAction, InputRequestAction
 from actions.misc import LeaveRoomAction, OpenChestAction
+from actions.room_rewards import ChooseRoomRewardsAction
 from rooms.treasure import TreasureRoom
 from utils.types import RoomType
 
@@ -77,8 +78,8 @@ class TestTreasureRoomBasic:
         # Leave should be handled by LeaveTreasureAction
         assert treasure_room.should_leave is False
 
-    def test_opening_regular_chest_queues_leave_room_action(self, monkeypatch):
-        """Opening a treasure chest should queue room exit after rewards."""
+    def test_opening_regular_chest_queues_reward_menu(self, monkeypatch):
+        """Opening a treasure chest should queue its optional rewards."""
         game_state._initialized = False
         game_state.__init__()
         game_state.player = Mock(relics=[], gold=0)
@@ -92,7 +93,7 @@ class TestTreasureRoomBasic:
 
         OpenChestAction(treasure_room).execute()
 
-        assert isinstance(game_state.action_queue.queue[-1], LeaveRoomAction)
+        assert isinstance(game_state.action_queue.queue[-1], ChooseRoomRewardsAction)
 
 
 if __name__ == "__main__":

@@ -148,13 +148,13 @@ class AddEliteRelicAction(Action):
     def __init__(self, non_campfire: bool = False):
         self.non_campfire = non_campfire
 
-    def execute(self) -> None:
+    def draw(self) -> "Relic | None":
         from engine.game_state import game_state
         from relics.global_relics.special import Circlet
 
         player = game_state.player
         if player is None:
-            return
+            return None
         roll = get_rng("relic").randint(0, 99)
         tiers = [RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]
         first = 0 if roll < 50 else (2 if roll > 82 else 1)
@@ -166,7 +166,12 @@ class AddEliteRelicAction(Action):
             from relics.spawn_rules import CAMPFIRE_RELICS
             while relic is not None and relic.idstr in CAMPFIRE_RELICS:
                 relic = get_random_relic(rarities=[tiers[first]], exclude=excluded)
-        _handle_obtained_relic(relic if relic is not None else Circlet())
+        return relic if relic is not None else Circlet()
+
+    def execute(self) -> None:
+        relic = self.draw()
+        if relic is not None:
+            _handle_obtained_relic(relic)
 
 
 @register("action")
@@ -339,13 +344,15 @@ class AddRandomPotionAction(Action):
         self.limited = limited
         self.rng_domain = rng_domain
     
-    def execute(self) -> None:
-        potion = get_random_potion(
+    def draw(self) -> "Potion | None":
+        return get_random_potion(
             characters=[self.character],
             uniform=self.uniform,
             limited=self.limited,
             rng=get_rng(self.rng_domain),
         )
+    def execute(self) -> None:
+        potion = self.draw()
         if potion:
             AddPotionAction(potion=potion).execute()
 

@@ -3,18 +3,21 @@ Combat room implementation - manages Combat instance execution.
 """
 from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions, request_input, set_terminal_state
-from typing import TYPE_CHECKING, List
+from typing import List, cast
 
 from actions.base import Action
 from actions.display import DisplayTextAction
-from actions.reward import AddEliteRelicAction, AddGoldAction, AddRandomPotionAction
-from actions.card import AddRandomCardAction, ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.reward import AddEliteRelicAction, AddGoldAction, AddPotionAction, AddRandomPotionAction, AddRelicAction
+from actions.room_rewards import ChooseRoomRewardsAction
+from actions.card import ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.card_choice import ShowCardRewardAction
 from actions.misc import LeaveRoomAction
+from engine.card_rewards import card_reward_count
 from utils.result_types import GameTerminalState
 from engine.combat import Combat
 from rooms.base import Room
 from utils.registry import register
-from utils.types import RoomType, RarityType, CardType, CombatType
+from utils.types import RoomType, RarityType, CombatType
 
 @register("room")
 class CombatRoom(Room):
@@ -124,13 +127,13 @@ class CombatRoom(Room):
         combat = self.combat
         assert combat is not None
 
-        # Calculate gold reward
+        rewards: list[Action] = []
         gold_amount = self._calculate_gold_reward()
         if gold_amount > 0:
-            actions.append(AddGoldAction(amount=gold_amount, source="combat"))
+            rewards.append(AddGoldAction(amount=gold_amount, source="combat"))
 
         if self.room_type == RoomType.ELITE:
-            actions.append(AddEliteRelicAction())
+            followups: list[Action] = [AddEliteRelicAction()]
             game_state.publish_message(
                 EliteVictoryMessage(
                     owner=game_state.player,
@@ -138,51 +141,57 @@ class CombatRoom(Room):
                     encounter_name=self.encounter_name,
                     entities=[],
                 ),
-                followups=actions,
+                followups=followups,
             )
+            for followup in followups:
+                if isinstance(followup, AddEliteRelicAction):
+                    relic = cast(AddEliteRelicAction, followup).draw()
+                    if relic is not None:
+                        rewards.append(AddRelicAction(relic))
+                else:
+                    actions.append(followup)
 
-        # Add card reward (non-boss)
-        if self.room_type != RoomType.BOSS:
-            reward_options = 1 if _has_relic("Busted Crown", game_state) else 3
-
-            
-            reward_amount = 1
-            combat_type_str = "normal" if combat.combat_type == CombatType.NORMAL else "elite"
-            for relic in game_state.player.relics:
-                hook = getattr(relic, "modify_card_reward_count", None)
-                if hook is not None:
-                    reward_options = hook(reward_options, combat_type_str)
-                amount_hook = getattr(relic, "modify_card_reward_amount", None)
-                if amount_hook is not None:
-                    reward_amount = amount_hook(reward_amount, combat_type_str)
-            
-            # 3 choose 1, rarity determined by encounter type
-            for _ in range(reward_amount):
-                actions.append(ChooseObtainCardAction(
-                    total=reward_options,
-                    namespace=game_state.player.namespace,
-                    encounter_type=combat_type_str,
-                    use_rolling_offset=True,
-                    allow_upgraded=True,
-                ))
-        else:  # boss - 3 rare cards
-            actions.append(ChooseAddRandomCardAction(
-                pile='deck',
-                total=3,
-                namespace=game_state.player.namespace,
-                rarity=RarityType.RARE
-            ))
-
-        # Add potion reward with probability check
-        # Base 40% chance, -10% after drop, +10% after no drop
         chance = 100 if _has_relic("White Beast Statue", game_state) else game_state.potion_drop_chance
+        potion_reward = None
         if get_rng("potion").randint(0, 99) < chance:
-            actions.append(AddRandomPotionAction(character=game_state.player.character))
+            potion_reward = AddRandomPotionAction(character=game_state.player.character)
             game_state.potion_drop_chance -= 10
         else:
             game_state.potion_drop_chance += 10
 
-        actions.append(LeaveRoomAction(room=self))
+        if self.room_type == RoomType.BOSS:
+            actions.extend(rewards)
+            actions.append(ChooseAddRandomCardAction(pile="deck", total=3, namespace=game_state.player.namespace,
+                                                      rarity=RarityType.RARE))
+            if potion_reward is not None:
+                actions.append(potion_reward)
+            actions.append(LeaveRoomAction(room=self))
+            return actions
+
+        if potion_reward is not None:
+            potion = potion_reward.draw()
+            if potion is not None:
+                rewards.append(AddPotionAction(potion, allow_replace=False))
+
+        encounter_type = "normal" if combat.combat_type == CombatType.NORMAL else "elite"
+        reward_amount = 1
+        for relic in game_state.player.relics:
+            amount_hook = getattr(relic, "modify_card_reward_amount", None)
+            if amount_hook is not None:
+                reward_amount = amount_hook(reward_amount, encounter_type)
+        reward_options = card_reward_count(encounter_type)
+        for _ in range(reward_amount):
+            candidates = ChooseObtainCardAction(
+                total=reward_options,
+                namespace=game_state.player.namespace,
+                encounter_type=encounter_type,
+                use_rolling_offset=True,
+                allow_upgraded=True,
+            ).generate_candidates()
+            if candidates:
+                rewards.append(ShowCardRewardAction(candidates, "deck", can_skip=True, allow_singing_bowl=True))
+
+        actions.append(ChooseRoomRewardsAction(self, rewards))
         return actions
     
     def _calculate_gold_reward(self) -> int:

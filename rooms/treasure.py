@@ -149,8 +149,7 @@ class TreasureRoom(Room):
                 name=name,
                 actions=[OpenChestAction(self)]
             ))
-        else:
-            # Chest already opened, just leave
+        if self.chest_opened or not self.is_boss:
             options.append(Option(
                 name=self.local("leave"),
                 actions=[LeaveRoomAction(room=self)]

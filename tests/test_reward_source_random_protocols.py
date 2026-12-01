@@ -21,6 +21,7 @@ from relics.global_relics.shop import Cauldron
 from relics.global_relics.uncommon import Matryoshka
 from rooms.combat import CombatRoom
 from rooms.treasure import TreasureRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_deferred_damage_protocols import play, prepare
 from utils.compatible_random import GameRandom
 from utils.result_types import GameTerminalState
@@ -45,9 +46,8 @@ def test_elite_room_reserves_base_before_black_star(run_seed):
     with patch.object(room.combat, "start", return_value=GameTerminalState.COMBAT_WIN):
         room.enter()
 
-    rewards = [cast(AddEliteRelicAction, action) for action in game_state.action_queue.queue
-               if isinstance(action, AddEliteRelicAction)]
-    assert [action.non_campfire for action in rewards] == [False, True]
+    rewards = [action for action in pending_rewards(game_state.action_queue.queue)
+               if isinstance(action, AddRelicAction)]
     for reward in rewards:
         reward.execute()
     expected = ["HornCleat", "Anchor" if run_seed == 0 else "Matryoshka"]
@@ -56,7 +56,7 @@ def test_elite_room_reserves_base_before_black_star(run_seed):
 
 
 @pytest.mark.parametrize("size", ["small", "medium", "large"])
-def test_matryoshka_reserves_extra_before_same_tier_base(size):
+def test_matryoshka_reserves_extra_before_same_tier_base(size, monkeypatch):
     matryoshka = Matryoshka()
     game_state.player.relics = [matryoshka]
     game_state.current_floor = 5
@@ -70,6 +70,7 @@ def test_matryoshka_reserves_extra_before_same_tier_base(size):
     room.chest_reward = (0, RarityType.UNCOMMON)
     OpenChestAction(room).execute()
     OpenChestAction(room).execute()
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda _: [0])
     game_state.drive_actions()
 
     assert rng.counter == 6
