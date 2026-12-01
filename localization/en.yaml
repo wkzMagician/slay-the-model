@@ -695,6 +695,7 @@ events:
     description: Before you lies an elaborate shrine to a forgotten spirit.
   upgrade_shrine:
     pray_detail: "Upgrade a card in your deck."
+    no_upgradable_cards: "There are no cards to upgrade."
     title: Upgrade Shrine
     pray: Upgrade a card
     leave: Leave

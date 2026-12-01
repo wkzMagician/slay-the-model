@@ -669,6 +669,7 @@ events:
     description: 在你面前是一个被遗忘神灵的精致神龛。
   upgrade_shrine:
     pray_detail: "升级牌组中的一张牌。"
+    no_upgradable_cards: "没有可升级的牌。"
     title: 升级神龛
     pray: 祈祷
     leave: 离开
