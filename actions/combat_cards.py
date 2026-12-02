@@ -3,7 +3,7 @@ from engine.runtime_api import add_action, add_actions, publish_message, request
 from typing import TYPE_CHECKING, List, Optional
 
 from actions.base import Action
-from actions.combat_damage import DealDamageAction, LoseHPAction
+from actions.combat_damage import DealDamageAction, HealFromDamageAction, LoseHPAction
 from actions.card_play_lifecycle import CardPlayRequest, queue_card_play, put_in_limbo, finalize_card_play
 from entities.creature import Creature
 from localization import LocalStr
@@ -37,13 +37,19 @@ class AttackAction(Action):
     preserve_after_combat = True
     damage_action_type = DealDamageAction
 
-    def __init__(self, damage: int, target: Creature, source: Creature, damage_type: str | DamageType = DamageType.PHYSICAL, card=None, *, cancel_on_source_death: bool | None = None):
+    def __init__(
+        self, damage: int, target: Creature, source: Creature,
+        damage_type: str | DamageType = DamageType.PHYSICAL, card=None, *,
+        cancel_on_source_death: bool | None = None,
+        heal_from_damage: HealFromDamageAction | None = None,
+    ):
         self.damage = damage
         self.target = target
         self.damage_type = damage_type
         self.card = card
         self.source = source
         self.cancel_on_source_death = cancel_on_source_death
+        self.heal_from_damage = heal_from_damage
         self.damage_is_calculated = card is not None and damage_type in (DamageType.PHYSICAL, "attack")
         if self.damage_is_calculated:
             from utils.dynamic_values import resolve_potential_damage
@@ -65,6 +71,7 @@ class AttackAction(Action):
             cancel_on_source_death=getattr(self, "cancel_on_source_death", None),
             damage_is_calculated=getattr(self, "damage_is_calculated", False),
         )
+        damage_action.heal_from_damage = getattr(self, "heal_from_damage", None)
         # DamageAction's guard also precedes attack side effects such as theft.
         # Check again inside the damage action if the source changes meanwhile.
         if damage_action.should_cancel_source():

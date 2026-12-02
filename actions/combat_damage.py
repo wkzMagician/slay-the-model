@@ -289,11 +289,26 @@ class LoseHPAction(Action):
             clear_post_combat_actions_if_finished()
 
 
+class HealFromDamageAction(Action):
+    """Heal once for the HP lost to the attacks linked to this action."""
+
+    preserve_after_combat = True
+
+    def __init__(self, target: Creature):
+        self.target = target
+        self.amount = 0
+
+    def execute(self) -> None:
+        if self.amount > 0:
+            HealAction(amount=self.amount, target=self.target).execute()
+
+
 @register("action")
 class DealDamageAction(Action):
     """Deal damage to a target creature."""
 
     preserve_after_combat = True
+    heal_from_damage: HealFromDamageAction | None = None
 
     def __init__(self, damage: int, target: Creature, damage_type: str | DamageType = DamageType.MAGICAL, card=None, source=None, direct: bool | None = None, *, cancel_on_source_death: bool | None = None, damage_is_calculated: bool = False):
         self.damage = damage
@@ -370,6 +385,8 @@ class DealDamageAction(Action):
             card=self.card,
             damage_type=self.damage_type,
         )
+        if self.heal_from_damage is not None:
+            self.heal_from_damage.amount += max(0, old_hp - self.target.hp)
 
         target_name = getattr(self.target, "name", None)
         if target_name is None:
