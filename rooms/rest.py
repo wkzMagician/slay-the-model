@@ -13,6 +13,7 @@ from actions.misc import LeaveRoomAction, _has_relic
 from engine.game_state import game_state
 from localization import LocalStr
 from rooms.base import Room
+from utils.compatible_random import float32
 from utils.option import Option
 from utils.registry import register
 from utils.types import RarityType, RoomType
@@ -65,17 +66,20 @@ class RestRoom(Room):
                     setattr(relic, "is_rest_last_room", True)
                     break
     
-    def _build_rest_menu(self):
-        """Build the rest site menu options"""
-        options = []
-        
-        # Rest option - heal 30% of max HP
-        heal_amount = game_state.player.max_hp // 10 * 3
-        for relic in game_state.player.relics:
+    def _rest_heal_amount(self) -> int:
+        player = game_state.player
+        heal_amount = int(float32(float32(player.max_hp) * float32(0.3)))
+        for relic in player.relics:
             modify_rest_heal = getattr(relic, "modify_rest_heal", None)
             if modify_rest_heal is not None:
                 heal_amount = modify_rest_heal(heal_amount)
-        rest_actions = [HealAction(amount=heal_amount)]
+        return heal_amount
+
+    def _build_rest_menu(self):
+        """Build the rest site menu options"""
+        options = []
+
+        rest_actions = [HealAction(amount=self._rest_heal_amount())]
         if _has_relic("DreamCatcher", game_state):
             rest_actions.append(
                 ChooseObtainCardAction(
@@ -153,13 +157,7 @@ class RestRoom(Room):
         """Create and return rest options (for testing)."""
         options = []
 
-        # Rest option - heal 30% of max HP
-        heal_amount = game_state.player.max_hp // 10 * 3
-        for relic in game_state.player.relics:
-            modify_rest_heal = getattr(relic, "modify_rest_heal", None)
-            if modify_rest_heal is not None:
-                heal_amount = modify_rest_heal(heal_amount)
-        rest_actions = [HealAction(amount=heal_amount)]
+        rest_actions = [HealAction(amount=self._rest_heal_amount())]
         if self._check_relic("DreamCatcher"):
             rest_actions.append(
                 ChooseObtainCardAction(
