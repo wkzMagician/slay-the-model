@@ -13,10 +13,13 @@ MAX_DUPLICATE_ATTEMPTS = 10000
 
 def roll_rarity(rng, encounter_type="normal", *, use_offset=True):
     from engine.game_state import game_state
+    roll = rng.random_int(99) + (game_state.card_rarity_offset if use_offset else 0)
+    if encounter_type == "boss":
+        # Boss rooms override the rarity after the shared roll.
+        return RarityType.RARE
     rare, uncommon = {"normal": (3, 37), "elite": (10, 40), "shop": (9, 37)}.get(encounter_type, (3, 37))
     if any(getattr(relic, "idstr", None) == "NlothGift" for relic in game_state.player.relics) and encounter_type != "shop":
         rare *= 3
-    roll = rng.random_int(99) + (game_state.card_rarity_offset if use_offset else 0)
     return RarityType.RARE if roll < rare else RarityType.UNCOMMON if roll < rare + uncommon else RarityType.COMMON
 
 

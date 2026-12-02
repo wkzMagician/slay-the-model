@@ -100,7 +100,7 @@ def test_lethal_boss_play_creates_modified_reward(role, ascension, act, base, id
     assert combat._check_combat_end() == GameTerminalState.COMBAT_WIN
     monkeypatch.setattr(get_rng('misc'), 'randint', lambda *_: base)
     actions = room._handle_victory()
-    action = next(action for action in actions if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(actions) if isinstance(action, AddGoldAction))
     reduced = next(row[2] for row in REFERENCE['boss_arithmetic'] if row[:2] == [base, ascension])
     expected = next(row for row in REFERENCE['receipts'] if row['base'] == reduced and row['source'] == 'combat'
                     and row['idol'] == idol and not row['ectoplasm'])

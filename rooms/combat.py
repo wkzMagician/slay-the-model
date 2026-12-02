@@ -9,7 +9,7 @@ from actions.base import Action
 from actions.display import DisplayTextAction
 from actions.reward import AddEliteRelicAction, AddGoldAction, AddPotionAction, AddRandomPotionAction, AddRelicAction
 from actions.room_rewards import ChooseRoomRewardsAction
-from actions.card import ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.card import ChooseObtainCardAction
 from actions.card_choice import ShowCardRewardAction
 from actions.misc import LeaveRoomAction
 from engine.card_rewards import card_reward_count
@@ -17,7 +17,7 @@ from utils.result_types import GameTerminalState
 from engine.combat import Combat
 from rooms.base import Room
 from utils.registry import register
-from utils.types import RoomType, RarityType, CombatType
+from utils.types import RoomType, CombatType
 
 @register("room")
 class CombatRoom(Room):
@@ -124,8 +124,7 @@ class CombatRoom(Room):
             actions.append(LeaveRoomAction(room=self))
             return actions
 
-        combat = self.combat
-        assert combat is not None
+        assert self.combat is not None
 
         rewards: list[Action] = []
         gold_amount = self._calculate_gold_reward()
@@ -159,21 +158,12 @@ class CombatRoom(Room):
         else:
             game_state.potion_drop_chance += 10
 
-        if self.room_type == RoomType.BOSS:
-            actions.extend(rewards)
-            actions.append(ChooseAddRandomCardAction(pile="deck", total=3, namespace=game_state.player.namespace,
-                                                      rarity=RarityType.RARE))
-            if potion_reward is not None:
-                actions.append(potion_reward)
-            actions.append(LeaveRoomAction(room=self))
-            return actions
-
         if potion_reward is not None:
             potion = potion_reward.draw()
             if potion is not None:
                 rewards.append(AddPotionAction(potion, allow_replace=False))
 
-        encounter_type = "normal" if combat.combat_type == CombatType.NORMAL else "elite"
+        encounter_type = {RoomType.ELITE: "elite", RoomType.BOSS: "boss"}.get(self.room_type, "normal")
         reward_amount = 1
         for relic in game_state.player.relics:
             amount_hook = getattr(relic, "modify_card_reward_amount", None)

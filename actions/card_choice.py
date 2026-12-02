@@ -852,7 +852,7 @@ class ChooseObtainCardAction(Action):
     Required:
         total (int): Total amount of cards to choose from
         namespace (str): Card namespace
-        encounter_type (str): Type of encounter for rarity weights ("normal", "elite", "shop").
+        encounter_type (str): Rarity protocol ("normal", "elite", "boss", "shop").
         use_rolling_offset (bool): Update rarity compensation while generating candidates.
         exclude_set (Optional[List[str]]): List of card idstrs to exclude (prevents duplicates)
         pile (str): Destination pile for selected card
