@@ -8,7 +8,7 @@ import pytest
 from events.event_pool import EventPool
 from map.encounter_pool import EncounterPool
 from engine.game_state import game_state
-from engine.random_streams import RandomStreams
+from engine.random_streams import RandomStreams, StreamRandom
 from utils.types import RoomType
 
 ORDER = json.loads((Path(__file__).parent / "fixtures/original_event_order.json").read_text())
@@ -36,6 +36,42 @@ def test_native_room_factory_consumes_chapter_queue_without_a_new_roll(act, coun
         assert combat_room.encounter_name in expected_pool
     assert pool.normal_queue == queue[count + 1:]
     assert pool.rng.export_state() == before
+
+
+@pytest.mark.parametrize("ascension", range(21))
+@pytest.mark.parametrize("act,floor,encounter", [
+    (2, 18, "Spheric Guardian"),
+    (2, 21, "Sentry and Spheric Guardian"),
+    (3, 38, "Spheric Guardian and 2 Shapes"),
+])
+def test_spheric_guardian_does_not_consume_room_hp_rng(ascension, act, floor, encounter):
+    game_state.ascension = ascension
+    streams = RandomStreams(42)
+    streams.enter_room(floor)
+    pool = EncounterPool(42, act_id=act, streams=streams)
+    pool.normal_queue = [encounter]
+    hp_reference = StreamRandom(42 + floor)
+    expected = []
+    ranges = {
+        "Sentry": (39, 45) if ascension >= 8 else (38, 42),
+        "Spiker": (44, 60) if ascension >= 7 else (42, 56),
+        "Repulsor": (40, 45),
+        "Exploder": (30, 35) if ascension >= 7 else (30, 30),
+    }
+    if encounter.startswith("Sentry"):
+        expected.append(("Sentry", hp_reference.randint(*ranges["Sentry"])))
+    elif act == 3:
+        misc_reference = StreamRandom(42 + floor)
+        for _ in range(2):
+            shape = misc_reference.choice(("Spiker", "Repulsor", "Exploder"))
+            expected.append((shape, hp_reference.randint(*ranges[shape])))
+    expected.append(("SphericGuardian", 20))
+
+    enemies, name = pool.get_normal_encounter(floor)
+    assert name == encounter and not pool.normal_queue
+    assert [(type(enemy).__name__, enemy.hp) for enemy in enemies] == expected
+    assert [enemy.max_hp for enemy in enemies] == [hp for _, hp in expected]
+    assert streams["monster_hp"].export_state() == hp_reference.export_state()
 
 
 def test_chapter_three_boss_rooms_read_both_prepared_slots():

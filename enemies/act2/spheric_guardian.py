@@ -17,9 +17,7 @@ class SphericGuardian(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(
-            hp_range=(55, 60)
-        )
+        super().__init__(max_hp=20)
         
         # Pattern: Activate -> Debuff Attack -> alternate Slam/Harden
         self._pattern_index = 0
