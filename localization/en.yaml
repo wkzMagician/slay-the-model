@@ -3597,7 +3597,10 @@ enemies:
         description: Deal {damage} damage twice
       life_suck:
         name: Life Suck
-        description: Deal {damage} damage and Heal for {heal}
+        description: Deal {damage} damage and heal for the unblocked damage.
+      felt:
+        name: Fell
+        description: Deal {damage} damage and apply {amount} Frail.
       sleep:
         name: Sleep
         description: Do nothing

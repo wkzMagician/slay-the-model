@@ -3186,7 +3186,10 @@ enemies:
         description: 造成 {damage} 点伤害两次
       life_suck:
         name: 吸取生命
-        description: 造成 {damage} 点伤害并恢复 {heal} 点生命值
+        description: 造成 {damage} 点伤害，并恢复等同于未被格挡伤害的生命值。
+      felt:
+        name: 重击
+        description: 造成 {damage} 点伤害并施加 {amount} 层脆弱。
       sleep:
         name: 睡眠
         description: 无所作为

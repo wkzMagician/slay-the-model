@@ -25,6 +25,9 @@ class ShelledParasite(Enemy):
         super().__init__(
             hp_range=(70, 75) if game_state.ascension >= 7 else (68, 72)
         )
+        double_strike_damage, life_suck_damage, felt_damage = (
+            (7, 12, 21) if game_state.ascension >= 2 else (6, 10, 18)
+        )
         
         # Track stun state (can only happen once)
         self._has_been_stunned = False
@@ -33,9 +36,9 @@ class ShelledParasite(Enemy):
         self.pending_life_suck_heal = False
         
         # Register intentions
-        self.add_intention(DoubleStrikeIntention(self))
-        self.add_intention(LifeSuckIntention(self))
-        self.add_intention(FeltIntention(self))
+        self.add_intention(DoubleStrikeIntention(self, damage=double_strike_damage))
+        self.add_intention(LifeSuckIntention(self, damage=life_suck_damage))
+        self.add_intention(FeltIntention(self, damage=felt_damage))
         self.add_intention(StunnedIntention(self))
     
     def on_combat_start(self, floor: int = 1):

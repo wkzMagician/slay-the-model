@@ -12,11 +12,11 @@ if TYPE_CHECKING:
 
 
 class DoubleStrikeIntention(Intention):
-    """Double Strike - Deals 6x2 damage (7x2 on A3+)."""
+    """Attack twice."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("double_strike", enemy)
-        self.base_damage = 6
+        self.base_damage = damage
         self.hits = 2
     
     def execute(self) -> None:
@@ -38,12 +38,14 @@ class DoubleStrikeIntention(Intention):
             )
         from engine.game_state import game_state
         add_actions(actions)
+
+
 class LifeSuckIntention(Intention):
-    """Life Suck - Deals 10 damage, heals equal to unblocked damage (12 on A3+)."""
+    """Attack and heal for unblocked damage."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("life_suck", enemy)
-        self.base_damage = 10
+        self.base_damage = damage
     
     def execute(self) -> None:
         """Execute Life Suck: deals damage, healing handled by on_damage_dealt callback."""
@@ -69,11 +71,11 @@ class LifeSuckIntention(Intention):
 
 
 class FeltIntention(Intention):
-    """Felt - Deals 18 damage, applies 2 Frail (21 dmg on A3+)."""
+    """Attack and apply Frail."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("felt", enemy)
-        self.base_damage = 18
+        self.base_damage = damage
         self.frail_stacks = 2
     
     def execute(self) -> None:

@@ -3,10 +3,13 @@
 import unittest
 from unittest.mock import Mock, patch
 
+import pytest
+
 from engine.game_state import game_state
+from engine.messages import DamageDealtMessage
 from enemies.act2.shelled_parasite import ShelledParasite
-from enemies.act2.shelled_parasite_intentions import LifeSuckIntention
 from actions.combat import AttackAction, HealAction
+from tests.test_combat_utils import create_test_helper
 
 
 class TestShelledParasiteLifeSuck(unittest.TestCase):
@@ -135,6 +138,51 @@ class TestShelledParasiteLifeSuck(unittest.TestCase):
         game_state.action_queue.clear()
         self.enemy.on_damage_dealt(damage=5)
         self.assertTrue(game_state.action_queue.is_empty())
+
+
+@pytest.mark.parametrize("ascension,move,damage,hits,block", [
+    (1, "felt", 18, 1, 0),
+    (2, "felt", 21, 1, 0),
+    (1, "double_strike", 6, 2, 0),
+    (2, "double_strike", 7, 2, 0),
+    (1, "life_suck", 10, 1, 4),
+    (2, "life_suck", 12, 1, 4),
+    (2, "life_suck", 12, 1, 12),
+])
+def test_parasite_ascension_preview_and_damage(ascension, move, damage, hits, block, monkeypatch):
+    helper = create_test_helper()
+    player = helper.create_player(hp=100, max_hp=100)
+    state = helper.game_state
+    state.ascension = ascension
+    enemy = ShelledParasite()
+    helper.start_combat([enemy])
+    state.drive_actions()
+    enemy.hp = 40
+    player.block = block
+    enemy.current_intention = enemy.intentions[move]
+    dealt = []
+    publish = state.publish_message
+
+    def observe(message, **kwargs):
+        if isinstance(message, DamageDealtMessage) and message.source is enemy:
+            dealt.append(message.amount)
+        return publish(message, **kwargs)
+
+    monkeypatch.setattr(state, "publish_message", observe)
+    preview = enemy.current_intention.description
+    assert preview.kwargs["damage"] == damage
+    assert str(damage) in preview.resolve()
+    assert "{heal}" not in preview.resolve()
+    if hits == 2:
+        assert preview.kwargs["hits"] == 2
+
+    enemy.execute_intention()
+    state.drive_actions()
+
+    expected_hits = [damage - block] + [damage] * (hits - 1)
+    assert dealt == expected_hits
+    assert player.hp == 100 - sum(expected_hits)
+    assert enemy.hp == 40 + (sum(expected_hits) if move == "life_suck" else 0)
 
 
 if __name__ == '__main__':
