@@ -134,6 +134,43 @@ def test_selected_opening_is_not_repeated_next_round(factory, expected, ascensio
     assert actual == expected
 
 
+@pytest.mark.parametrize("ascension,damage,activation_block", [
+    (1, 10, 25), (2, 11, 25), (16, 11, 25), (17, 11, 35), (20, 11, 35),
+])
+def test_spheric_guardian_ascension_preview_and_enemy_turn(ascension, damage, activation_block):
+    helper, gs = environment(ascension)
+    enemy = SphericGuardian()
+    combat = helper.start_combat([enemy])
+    gs.drive_actions()
+    expected = [
+        ("activate", 0, 0, activation_block),
+        ("debuff_attack", damage, 1, 0),
+        ("slam", damage, 2, 0),
+        ("harden", damage, 1, 15),
+    ]
+    for name, base_damage, hits, block in expected:
+        combat._start_player_turn()
+        gs.drive_actions()
+        intention = enemy.current_intention
+        assert intention is not None and intention.name == name
+        preview = intention.description
+        text = preview.resolve()
+        if hits:
+            assert preview.kwargs["damage"] == base_damage
+            assert str(base_damage) in text
+        if hits == 2:
+            assert preview.kwargs["hits"] == hits and str(hits) in text
+        if block:
+            assert preview.kwargs["block"] == block and str(block) in text
+
+        hp_before = gs.player.hp
+        block_before = enemy.block
+        combat._end_player_phase()
+        combat.execute_enemy_phase()
+        assert hp_before - gs.player.hp == base_damage * hits
+        assert enemy.block - block_before == block
+
+
 @pytest.mark.parametrize('ascension', [0, 19])
 def test_three_sentries_keep_position_openings_then_alternate(ascension):
     helper, gs = environment(ascension)

@@ -3621,10 +3621,13 @@ enemies:
         description: 获得 {block} 点格挡
       debuff_attack:
         name: 减益
-        description: 施加 {amount} 层脆弱
+        description: 造成 {damage} 点伤害并施加 {amount} 层脆弱。
       slam:
         name: 猛击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
+      harden:
+        name: 硬化
+        description: 造成 {damage} 点伤害并获得 {block} 点格挡。
   SnakePlant:
     name: 蛇花
     intentions:

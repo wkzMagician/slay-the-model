@@ -3654,10 +3654,13 @@ enemies:
         description: Gain {block} Block
       debuff_attack:
         name: Debuff
-        description: Apply {amount} Frail
+        description: Deal {damage} damage and apply {amount} Frail.
       slam:
         name: Slam
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
+      harden:
+        name: Harden
+        description: Deal {damage} damage and gain {block} Block.
   SnakePlant:
     name: Snake Plant
     intentions:

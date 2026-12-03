@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 class ActivateIntention(Intention):
     """Activate - Gains 25 Block (35 on A17+)."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, block: int):
         super().__init__("activate", enemy)
-        self.base_block = 25
+        self.base_block = block
     
     def execute(self) -> None:
         """Execute Activate: gains Block."""
@@ -34,11 +34,11 @@ class ActivateIntention(Intention):
 
 
 class DebuffAttackIntention(Intention):
-    """Debuff Attack - Deals 10 damage, applies 5 Frail (11 dmg on A3+)."""
+    """Attack and apply Frail."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("debuff_attack", enemy)
-        self.base_damage = 10
+        self.base_damage = damage
         self.frail_stacks = 5
     
     def execute(self) -> None:
@@ -68,11 +68,11 @@ class DebuffAttackIntention(Intention):
 
 
 class SlamIntention(Intention):
-    """Slam - Deals 10x2 damage (11x2 on A3+)."""
+    """Attack twice."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("slam", enemy)
-        self.base_damage = 10
+        self.base_damage = damage
         self.hits = 2
     
     def execute(self) -> None:
@@ -94,12 +94,14 @@ class SlamIntention(Intention):
             )
         from engine.game_state import game_state
         add_actions(actions)
+
+
 class HardenIntention(Intention):
-    """Harden - Deals 10 damage, gains 15 Block (11 dmg on A3+)."""
+    """Attack and gain 15 Block."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', *, damage: int):
         super().__init__("harden", enemy)
-        self.base_damage = 10
+        self.base_damage = damage
         self.base_block = 15
     
     def execute(self) -> None:

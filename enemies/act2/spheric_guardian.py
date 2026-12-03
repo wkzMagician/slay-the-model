@@ -17,16 +17,20 @@ class SphericGuardian(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
+        from engine.game_state import game_state
+
         super().__init__(max_hp=20)
-        
+        damage = 11 if game_state.ascension >= 2 else 10
+        activation_block = 35 if game_state.ascension >= 17 else 25
+
         # Pattern: Activate -> Debuff Attack -> alternate Slam/Harden
         self._pattern_index = 0
         
         # Register intentions
-        self.add_intention(ActivateIntention(self))
-        self.add_intention(DebuffAttackIntention(self))
-        self.add_intention(SlamIntention(self))
-        self.add_intention(HardenIntention(self))
+        self.add_intention(ActivateIntention(self, block=activation_block))
+        self.add_intention(DebuffAttackIntention(self, damage=damage))
+        self.add_intention(SlamIntention(self, damage=damage))
+        self.add_intention(HardenIntention(self, damage=damage))
     
     def on_combat_start(self, floor: int = 1):
         """Initialize combat state."""
