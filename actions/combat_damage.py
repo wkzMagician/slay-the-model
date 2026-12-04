@@ -289,6 +289,27 @@ class LoseHPAction(Action):
             clear_post_combat_actions_if_finished()
 
 
+class DefeatEnemyAction(Action):
+    """Defeat an enemy directly, then run its usual death reactions."""
+
+    def __init__(self, target: Creature, source: Creature) -> None:
+        self.target = target
+        self.source = source
+
+    def execute(self) -> None:
+        if self.target.is_dead():
+            return
+
+        previous_hp = self.target.hp
+        self.target.hp = 0
+        _resolve_enemy_hp_depletion(
+            self.target, previous_hp, previous_hp, source=self.source,
+        )
+
+        from actions.combat_cleanup import clear_post_combat_actions_if_finished
+        clear_post_combat_actions_if_finished()
+
+
 class HealFromDamageAction(Action):
     """Heal once for the HP lost to the attacks linked to this action."""
 

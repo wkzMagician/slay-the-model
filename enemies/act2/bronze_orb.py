@@ -45,11 +45,12 @@ class BronzeOrb(Enemy):
         return self.intentions["Support Beam" if history[-2:] == ["Beam", "Beam"] else "Beam"]
 
     def on_death(self):
-        """Return stolen cards to player's draw pile."""
+        """Return stolen cards even when this death ends combat."""
         from actions.card import AddCardAction
         actions = []
         for card in self.stolen_cards:
-            actions.append(AddCardAction(card=card, dest_pile='hand'))
-        from engine.game_state import game_state
+            return_card = AddCardAction(card=card, dest_pile="hand")
+            return_card.preserve_after_combat = True
+            actions.append(return_card)
+        self.stolen_cards.clear()
         add_actions(actions)
-        return

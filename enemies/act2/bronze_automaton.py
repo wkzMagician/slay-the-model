@@ -78,6 +78,20 @@ class BronzeAutomaton(Enemy):
         self.current_intention = self.intentions[intention_name]
         self._pattern_index += 1
 
+    def on_death(self) -> None:
+        from actions.combat_damage import DefeatEnemyAction
+        from enemies.act2.bronze_orb import BronzeOrb
+        from engine.game_state import game_state
+        from engine.runtime_api import add_actions
+
+        super().on_death()
+        combat = game_state.current_combat
+        if combat is not None:
+            add_actions([
+                DefeatEnemyAction(enemy, source=self) for enemy in reversed(combat.enemies)
+                if isinstance(enemy, BronzeOrb) and enemy.is_alive
+            ], to_front=True)
+
     def get_hp_for_ascension(self, ascension: int) -> int:
         """Get HP based on ascension level.
 
