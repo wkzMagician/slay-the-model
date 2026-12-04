@@ -3214,14 +3214,17 @@ enemies:
       bite:
         name: 噬咬
         description: 造成 {damage} 点伤害
+      tail_whip:
+        name: 甩尾
+        description: 造成 {damage} 点伤害。
       perplexing_glare:
         name: 困惑瞪视
         description: 施加混乱
   TheCollector:
     name: 收藏家
     intentions:
-      attack:
-        name: 攻击
+      Fireball:
+        name: 火球
         description: 造成 {damage} 点伤害
       spawn:
         name: 召唤
@@ -3262,7 +3265,7 @@ enemies:
       preparing:
         name: 准备
         description: 准备一次大的攻击下回合。
-      slime_boss_slam:
+      slam:
         name: 猛撞
         description: 造成 {damage} 点伤害。
       goop_spray:
@@ -3583,9 +3586,9 @@ enemies:
   CorruptHeart:
     name: 腐化之心
     intentions:
-      BloodShot:
+      Blood Shots:
         name: 血弹
-        description: 造成 {damage} 点伤害，共 12 次。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
       Debilitate:
         name: 削弱
         description: 施加 2 层易伤、2 层虚弱和 2 层脆弱。
@@ -3673,9 +3676,9 @@ enemies:
       scythe:
         name: 镰刀
         description: 造成 {damage} 点伤害
-      attack:
-        name: 攻击
-        description: 造成 {damage} 点伤害
+      Scouring Whip:
+        name: 鞭打
+        description: 造成 {damage} 点伤害。
       protect:
         name: 保护
         description: 获得 {block} 点格挡
@@ -3712,8 +3715,8 @@ enemies:
       hyperbeam:
         name: 超级光束
         description: 对所有敌人造成 {damage} 点伤害
-      attack:
-        name: 攻击
+      Beam:
+        name: 光束
         description: 造成 {damage} 点伤害
   WrithingMass:
     name: 扭曲团块

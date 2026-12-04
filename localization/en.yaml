@@ -3123,7 +3123,7 @@ enemies:
       preparing:
         name: Preparing
         description: Preparing a big attack next turn.
-      slime_boss_slam:
+      slam:
         name: Slam
         description: Deal {damage} damage.
   TheHexaghost:
@@ -3493,9 +3493,9 @@ enemies:
   CorruptHeart:
     name: Corrupt Heart
     intentions:
-      BloodShot:
+      Blood Shots:
         name: Blood Shots
-        description: Deal {damage} damage 12 times.
+        description: Deal {damage} damage {hits} times.
       Debilitate:
         name: Debilitate
         description: Apply 2 Vulnerable, 2 Weak, and 2 Frail.
@@ -3625,14 +3625,17 @@ enemies:
       bite:
         name: Bite
         description: Deal {damage} damage
+      tail_whip:
+        name: Tail Whip
+        description: Deal {damage} damage.
       perplexing_glare:
         name: Perplexing Glare
         description: Apply Confused
   TheCollector:
     name: The Collector
     intentions:
-      attack:
-        name: Attack
+      Fireball:
+        name: Fireball
         description: Deal {damage} damage
       spawn:
         name: Spawn
@@ -3706,9 +3709,9 @@ enemies:
       scythe:
         name: Scythe
         description: Deal {damage} damage
-      attack:
-        name: Attack
-        description: Deal {damage} damage
+      Scouring Whip:
+        name: Scouring Whip
+        description: Deal {damage} damage.
       protect:
         name: Protect
         description: Gain {block} Block
@@ -3745,8 +3748,8 @@ enemies:
       hyperbeam:
         name: Hyperbeam
         description: Deal {damage} damage to ALL enemies
-      attack:
-        name: Attack
+      Beam:
+        name: Beam
         description: Deal {damage} damage
   WrithingMass:
     name: Writhing Mass

@@ -2,17 +2,23 @@ import re
 
 import pytest
 
+from enemies.act1.slime_boss import SlimeBoss
 from enemies.act1.spike_slime import SpikeSlimeL
 from enemies.act1.the_guardian import TheGuardian
 from enemies.act2.book_of_stabbing import BookOfStabbing
+from enemies.act2.bronze_orb import BronzeOrb
 from enemies.act2.mugger import Mugger
 from enemies.act2.mystic import Mystic
 from enemies.act2.shelled_parasite import ShelledParasite
+from enemies.act2.snecko import Snecko
 from enemies.act2.spheric_guardian import SphericGuardian
+from enemies.act2.taskmaster import Taskmaster
 from enemies.act2.the_champ import TheChamp
+from enemies.act2.the_collector import TheCollector
 from enemies.act3.nemesis import Nemesis
 from enemies.act3.repulsor import Repulsor
 from enemies.act3.spiker import Spiker
+from enemies.act4.corrupt_heart import CorruptHeart
 from enemies.act4.spire_shield import SpireShield
 from localization import set_language
 from tests.test_combat_utils import create_test_helper
@@ -59,6 +65,11 @@ def test_spiker_buff_adds_two_permanent_thorns_per_use(ascension):
     (ShelledParasite, "life_suck", 10, 12),
     (SpireShield, "Bash", 12, 14),
     (BookOfStabbing, "Big Stab", 21, 24),
+    (SlimeBoss, "slam", 35, 38),
+    (BronzeOrb, "Beam", 8, 8),
+    (Snecko, "tail_whip", 8, 10),
+    (Taskmaster, "Scouring Whip", 7, 7),
+    (TheCollector, "Fireball", 18, 21),
 ])
 @pytest.mark.parametrize("ascension", [0, 20])
 def test_previously_repaired_intentions_resolve_in_both_languages(factory, key, low, high, ascension):
@@ -71,6 +82,19 @@ def test_previously_repaired_intentions_resolve_in_both_languages(factory, key, 
         description = intent.description.resolve()
         assert not re.search(r"\{[a-zA-Z0-9_.]+\}", description)
         assert str(high if ascension == 20 else low) in description
+
+
+@pytest.mark.parametrize("ascension,hits", [(3, 12), (4, 15)])
+def test_blood_shots_description_displays_damage_and_hit_count(ascension, hits):
+    helper = create_test_helper()
+    helper.create_player()
+    helper.game_state.ascension = ascension
+    intent = CorruptHeart().intentions["Blood Shots"]
+
+    set_language("en")
+    assert intent.description.resolve() == f"Deal 2 damage {hits} times."
+    set_language("zh")
+    assert intent.description.resolve() == f"造成 2 点伤害，共 {hits} 次。"
 
 
 @pytest.mark.parametrize(
