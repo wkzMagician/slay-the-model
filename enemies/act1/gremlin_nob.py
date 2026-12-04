@@ -31,7 +31,7 @@ class GremlinNob(Enemy):
         bull_damage = 16 if ascension >= 3 else 14
         
         # Register intentions with keys
-        self.add_intention(BellowIntention(self))
+        self.add_intention(BellowIntention(self, amount=3 if ascension >= 18 else 2))
         self.add_intention(SkullBashIntention(self, skull_damage))
         self.add_intention(BullRushIntention(self, bull_damage))
         

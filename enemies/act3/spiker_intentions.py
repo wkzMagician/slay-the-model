@@ -34,13 +34,14 @@ class BuffThorns(Intention):
     
     def __init__(self, enemy):
         super().__init__("Buff Thorns", enemy)
-        self.base_thorns = 2
+        self.base_amount = 2
     
     def execute(self) -> None:
         """Execute Buff Thorns intention."""
-        from engine.game_state import game_state
-        add_actions(
-        [ApplyPowerAction(
-            "thorns", self.enemy, self.base_thorns, -1
-        )]
-        )
+        add_action(ApplyPowerAction(
+            power="thorns",
+            target=self.enemy,
+            amount=self.base_amount,
+            duration=-1,
+            source=self.enemy,
+        ))

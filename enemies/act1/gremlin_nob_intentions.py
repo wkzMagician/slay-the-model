@@ -11,28 +11,22 @@ if TYPE_CHECKING:
 
 
 class BellowIntention(Intention):
-    """Bellow - Gain 2 Enrage (Enrage: +Strength when playing Skills)."""
+    """Gain Enrage, which grants Strength when the player uses Skills."""
     
-    def __init__(self, enemy: 'Enemy'):
+    def __init__(self, enemy: 'Enemy', amount: int = 2):
         super().__init__("bellow", enemy)
-        self.base_amount = 2
+        self.base_amount = amount
     
     def execute(self) -> None:
-        """Execute Bellow: gain 2 Enrage."""
-        from engine.game_state import game_state
+        """Gain the Enrage shown in the intention."""
         from actions.combat import ApplyPowerAction
 
-        amount = 3 if getattr(game_state, "ascension", 0) >= 18 else self.base_amount
-        add_actions(
-        [
-            ApplyPowerAction(
-                power="Enrage",
-                target=self.enemy,
-                amount=amount,
-                duration=-1  # Permanent
-            )
-        ]
-        )
+        add_action(ApplyPowerAction(
+            power="Enrage",
+            target=self.enemy,
+            amount=self.base_amount,
+            duration=-1,
+        ))
 
 
 class SkullBashIntention(Intention):

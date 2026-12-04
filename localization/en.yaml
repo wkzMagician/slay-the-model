@@ -3167,7 +3167,7 @@ enemies:
     intentions:
       bellow:
         name: Bellow
-        description: Gain 2 Enrage.
+        description: Gain {amount} Enrage.
       skull_bash:
         name: Skull Bash
         description: Deal {damage} damage. Apply 2 Vulnerable to you.

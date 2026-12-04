@@ -3309,7 +3309,7 @@ enemies:
     intentions:
       bellow:
         name: 吼叫
-        description: 获得 2 点激怒。
+        description: 获得 {amount} 点激怒。
       skull_bash:
         name: 颅骨重击
         description: 造成 {damage} 点伤害。施加 2 层易伤。

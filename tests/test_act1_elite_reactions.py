@@ -11,6 +11,7 @@ from enemies.act1.lagavulin import Lagavulin
 from enemies.act2.taskmaster import Taskmaster
 from engine.game_state import game_state
 from engine.messages import CardPlayedMessage
+from localization import set_language
 from powers.base import Power
 from powers.definitions.enrage import EnragePower
 from powers.definitions.metallicize import MetallicizePower
@@ -29,12 +30,17 @@ def test_real_self_target_skill_only_triggers_enrage_after_bellow(ascension, amo
     game_state.ascension = ascension
     nob = GremlinNob()
     combat = helper.start_combat([nob])
+    bellow = nob.intentions["bellow"]
+    for language, text in (("en", f"Gain {amount} Enrage."), ("zh", f"获得 {amount} 点激怒。")):
+        set_language(language)
+        assert bellow.description.resolve() == text
     first = Defend()
     helper.add_card_to_hand(first)
     assert helper.play_card(first)
     assert nob.strength == 0
     combat.execute_enemy_phase()  # The opening Bellow applies Enrage.
-    assert nob.get_power('Enrage') is not None
+    enrage = nob.get_power('Enrage')
+    assert enrage is not None and enrage.amount == amount
     for number in (1, 2):
         card = Defend()
         helper.add_card_to_hand(card)
