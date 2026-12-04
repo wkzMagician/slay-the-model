@@ -1,8 +1,9 @@
 """Exploder enemy intentions for Act 3."""
-from actions.base import LambdaAction
 from actions.combat import AttackAction, RollEnemyIntentionAction
+from actions.combat_damage import DealDamageAction, DefeatEnemyAction
 from engine.runtime_api import add_actions
 from enemies.intention import Intention
+from utils.types import DamageType
 
 
 class Attack(Intention):
@@ -10,25 +11,19 @@ class Attack(Intention):
 
     def __init__(self, enemy):
         super().__init__("Attack", enemy)
-        self.base_damage = 9  # 11 on Ascension 2+
+        from engine.game_state import game_state
+
+        self.base_damage = 11 if game_state.ascension >= 2 else 9
 
     def execute(self) -> None:
         """Execute attack action."""
         from engine.game_state import game_state
-        
-        damage = self.base_damage
-        if game_state.ascension >= 2:
-            damage = 11
-
-        from engine.game_state import game_state
-        add_actions(
-        [AttackAction(
-            damage=damage,
+        add_actions([AttackAction(
+            damage=self.base_damage,
             target=game_state.player,
             source=self.enemy,
             damage_type="attack"
-        )]
-        )
+        )])
 
 
 class Explode(Intention):
@@ -45,11 +40,11 @@ class Explode(Intention):
         # The turn queues a roll before the explosive power resolves.
         add_actions([
             RollEnemyIntentionAction(self.enemy),
-            LambdaAction(setattr, args=[self.enemy, "hp", 0]),
-            AttackAction(
+            DefeatEnemyAction(self.enemy, source=self.enemy),
+            DealDamageAction(
                 damage=self.base_damage,
                 target=game_state.player,
                 source=self.enemy,
-                damage_type="attack",
+                damage_type=DamageType.THORNS,
             ),
         ])

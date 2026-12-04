@@ -1,11 +1,11 @@
 """Repulsor enemy intentions for Slay the Model."""
-from engine.runtime_api import add_action, add_actions
-
-import random
-from typing import List
-
+from actions.card import AddCardAction
 from actions.combat import AttackAction
 from enemies.intention import Intention
+from engine.runtime_api import add_actions
+from utils.types import PilePosType
+
+
 class DazeIntention(Intention):
     """Repulsor Daze intention - adds Dazed cards to player's draw pile."""
     
@@ -17,10 +17,10 @@ class DazeIntention(Intention):
         """Execute Daze intention - adds 2 Dazed cards to draw pile."""
         from cards.colorless import Dazed
         
-        # Add 2 Dazed cards to player's draw pile
-        for _ in range(self.base_amount):
-            from engine.game_state import game_state
-            game_state.player.card_manager.get_pile("draw_pile").append(Dazed())
+        add_actions([
+            AddCardAction(Dazed(), dest_pile="draw_pile", source="enemy", position=PilePosType.RANDOM)
+            for _ in range(self.base_amount)
+        ])
         
 class RepulsorAttack(Intention):
     """Repulsor Attack intention - deals damage."""

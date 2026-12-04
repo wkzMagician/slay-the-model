@@ -19,6 +19,7 @@ from enemies.act2.mystic import Mystic
 from enemies.act2.snake_plant import SnakePlant
 from enemies.act2.the_collector import TheCollector
 from enemies.act3.darkling import Darkling
+from enemies.act3.exploder import Exploder
 from enemies.act3.orb_walker import OrbWalker
 from enemies.act3.the_maw import TheMaw
 from tests.test_combat_utils import create_test_helper
@@ -91,6 +92,7 @@ def test_centurion_protect_uses_ai_rng_for_eligible_allies(ally_count):
     (Mystic, "attack", 2, 8, 9, 1),
     (SnakePlant, "chomp_chomp", 2, 7, 8, 3),
     (Darkling, "Chomp", 2, 8, 9, 2),
+    (Exploder, "Attack", 2, 9, 11, 1),
     (OrbWalker, "Laser", 2, 10, 11, 1),
     (OrbWalker, "Claw", 2, 15, 16, 1),
     (TheMaw, "Slam", 2, 25, 30, 1),

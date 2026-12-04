@@ -15,6 +15,7 @@ from enemies.act2.shelled_parasite import ShelledParasite
 from enemies.act2.snake_plant import SnakePlant
 from enemies.act3.exploder import Exploder
 from enemies.act3.giant_head import GiantHead
+from enemies.act3.repulsor import Repulsor
 from enemies.act3.spiker import Spiker
 from enemies.act3.spire_growth import SpireGrowth
 from engine.combat import Combat
@@ -34,6 +35,7 @@ CASES = [
     (ShelledParasite, 7, (68, 72), (70, 75)),
     (SnakePlant, 7, (75, 79), (78, 82)),
     (Exploder, 7, (30, 30), (30, 35)),
+    (Repulsor, 7, (29, 35), (31, 38)),
     (Spiker, 7, (42, 56), (44, 60)),
     (SpireGrowth, 7, (170, 170), (190, 190)),
     (GremlinLeader, 8, (140, 148), (145, 155)),

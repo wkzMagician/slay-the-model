@@ -3258,6 +3258,9 @@ enemies:
         description: Apply 1 Weak and 1 Frail.
       attack:
         description: Deal {damage} damage
+      daze:
+        name: Daze
+        description: Add {amount} Dazed to random positions in the draw pile.
       push:
         description: Push cards in hand to draw pile
   Exploder:

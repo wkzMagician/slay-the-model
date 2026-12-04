@@ -2,7 +2,9 @@
 import pytest
 
 from actions.combat import RollEnemyIntentionAction
+from cards.base import Card
 from cards.colorless.clumsy import Clumsy
+from cards.colorless.dazed import Dazed
 from cards.colorless.doubt import Doubt
 from cards.ironclad.defend import Defend
 from cards.ironclad.feed import Feed
@@ -13,9 +15,14 @@ from enemies.act1.cultist import Cultist
 from enemies.act2.bronze_orb import BronzeOrb
 from enemies.act2.gremlin_leader import GremlinLeader
 from enemies.act3.exploder import Exploder
+from enemies.act3.repulsor import Repulsor
 from engine.combat import Combat
 from engine.game_state import game_state
+from engine.random_streams import StreamRandom
+from localization import set_language
 from map.encounter_pool import _create_darkling
+from powers.definitions.strength import StrengthPower
+from powers.definitions.weak import WeakPower
 from utils.result_types import GameTerminalState
 
 
@@ -153,3 +160,48 @@ def test_exploder_rolls_before_dying_even_as_the_last_enemy(survivor, monkeypatc
     assert rng.counter == (8 if survivor else 4)
     assert rng.randint(0, 999) == (179 if survivor else 231)
     assert combat._check_combat_end() == (None if survivor else GameTerminalState.COMBAT_WIN)
+
+
+def test_explosion_ignores_attack_modifiers_and_hits_after_self_defeat():
+    exploder = Exploder()
+    combat = Combat(enemies=[exploder])
+    combat._init_combat()
+    game_state.drive_actions()
+    player = game_state.player
+    player.block = 5
+    before = player.hp
+    exploder.add_power(StrengthPower(amount=7, owner=exploder))
+    exploder.add_power(WeakPower(amount=1, duration=1, owner=exploder))
+    exploder.current_intention = exploder.intentions["Explode"]
+
+    exploder.execute_intention()
+    game_state.drive_actions()
+
+    assert exploder.is_dead()
+    assert player.block == 0
+    assert player.hp == before - 25
+
+
+@pytest.mark.parametrize("pile_size", [0, 4])
+def test_repulsor_daze_inserts_two_cards_and_localizes_the_effect(pile_size):
+    repulsor = Repulsor()
+    draw = game_state.player.card_manager.get_pile("draw_pile")
+    draw[:] = [Strike() for _ in range(pile_size)]
+    rng = game_state.random_streams["card_random"]
+    reference = StreamRandom(77)
+    rng.restore_state(reference.export_state())
+    expected: list[Card | type[Dazed]] = list(draw)
+    for _ in range(2):
+        index = reference.randint(0, len(expected) - 1) if expected else 0
+        expected.insert(index, Dazed)
+
+    repulsor.current_intention = repulsor.intentions["Daze"]
+    set_language("zh")
+    assert repulsor.current_intention.description.resolve() == "向抽牌堆随机加入 2 张晕眩。"
+    set_language("en")
+    assert repulsor.current_intention.description.resolve() == "Add 2 Dazed to random positions in the draw pile."
+    repulsor.execute_intention()
+    game_state.drive_actions()
+
+    assert [Dazed if isinstance(card, Dazed) else card for card in draw] == expected
+    assert rng.export_state() == reference.export_state()

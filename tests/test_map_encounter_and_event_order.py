@@ -55,7 +55,7 @@ def test_spheric_guardian_does_not_consume_room_hp_rng(ascension, act, floor, en
     ranges = {
         "Sentry": (39, 45) if ascension >= 8 else (38, 42),
         "Spiker": (44, 60) if ascension >= 7 else (42, 56),
-        "Repulsor": (40, 45),
+        "Repulsor": (31, 38) if ascension >= 7 else (29, 35),
         "Exploder": (30, 35) if ascension >= 7 else (30, 30),
     }
     if encounter.startswith("Sentry"):

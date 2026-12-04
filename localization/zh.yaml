@@ -3081,6 +3081,9 @@ enemies:
         description: 施加 1 届虚弱和 1 层脆弱。
       attack:
         description: 造成 {damage} 点伤害
+      daze:
+        name: 晕眩
+        description: 向抽牌堆随机加入 {amount} 张晕眩。
       push:
         description: 将手牌推回抽牌堆
   Exploder:

@@ -20,7 +20,9 @@ class Repulsor(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(40, 45))
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(31, 38) if game_state.ascension >= 7 else (29, 35))
         
         # Register intentions
         self.add_intention(DazeIntention(self))

@@ -86,7 +86,7 @@ class TestAct3Monsters(unittest.TestCase):
 
     def test_repulsor_hp(self):
         m = Repulsor()
-        self.assertGreaterEqual(m.hp, 40)
+        self.assertGreaterEqual(m.hp, 29)
 
     def test_spiker_hp(self):
         m = Spiker()
