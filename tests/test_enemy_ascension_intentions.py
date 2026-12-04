@@ -3,6 +3,7 @@
 import pytest
 
 from engine.messages import DamageDealtMessage
+from engine.random_streams import StreamRandom
 from enemies.act1.acid_slime import AcidSlimeL, AcidSlimeM, AcidSlimeS
 from enemies.act1.fungi_beast import FungiBeast
 from enemies.act1.gremlin import SneakyGremlin
@@ -13,6 +14,7 @@ from enemies.act2.bronze_automaton import BronzeAutomaton
 from enemies.act2.centurion import Centurion
 from enemies.act2.chosen import Chosen
 from enemies.act2.gremlin_leader import GremlinLeader
+from enemies.act2.mugger import Mugger
 from enemies.act2.mystic import Mystic
 from enemies.act2.snake_plant import SnakePlant
 from enemies.act2.the_collector import TheCollector
@@ -32,6 +34,38 @@ def prepare_combat(enemy_type, ascension, *, ally=False):
     helper.start_combat([enemy, other] if other else [enemy], floor=20)
     state.drive_actions()
     return state, player, enemy, other
+
+
+@pytest.mark.parametrize("ally_count", [0, 1, 2])
+def test_centurion_protect_uses_ai_rng_for_eligible_allies(ally_count):
+    helper = create_test_helper()
+    helper.create_player()
+    state = helper.game_state
+    state.ascension = 20
+    centurion = Centurion()
+    allies = [SnakePlant(), Mystic()][:ally_count]
+    defeated = Mystic()
+    escaping = Mugger()
+    enemies = [centurion, defeated, *allies, escaping]
+    helper.start_combat(enemies)
+    state.drive_actions()
+
+    centurion.current_intention = centurion.intentions["protect"]
+    defeated.hp = 0
+    escaping.current_intention = escaping.intentions["escape"]
+    rng = state.random_streams["ai"]
+    expected_rng = StreamRandom(7)
+    rng.restore_state(expected_rng.export_state())
+    target = allies[expected_rng.randint(0, ally_count - 1)] if allies else centurion
+    initial_block = [enemy.block for enemy in enemies]
+
+    centurion.execute_intention()
+    state.drive_actions()
+
+    assert rng.export_state() == expected_rng.export_state()
+    assert [enemy.block - before for enemy, before in zip(enemies, initial_block, strict=True)] == [
+        20 if enemy is target else 0 for enemy in enemies
+    ]
 
 
 @pytest.mark.parametrize("enemy_type,move,threshold,low,high,hits", [
