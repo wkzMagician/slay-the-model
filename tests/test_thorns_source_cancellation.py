@@ -62,7 +62,8 @@ def test_liquid_bronze_does_not_reflect_the_owners_attack(defender_thorns, monke
     player.potions.append(potion)
     helper.game_state.add_action(UsePotionAction(potion, target=player))
     helper.game_state.drive_actions()
-    assert player.get_power("Thorns").amount == 3
+    thorns = player.get_power("Thorns")
+    assert thorns is not None and thorns.amount == 3
     if defender_thorns:
         enemy.add_power(ThornsPower(amount=2, owner=enemy))
     messages = observe(helper.game_state, monkeypatch)
