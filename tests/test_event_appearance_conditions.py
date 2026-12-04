@@ -2,6 +2,8 @@
 
 from typing import cast
 
+import pytest
+
 from actions.card import AddCardAction
 from actions.combat import ModifyMaxHpAction
 from actions.combat_damage import HealAction, LoseHPAction
@@ -106,7 +108,7 @@ def test_forgotten_altar_has_no_leave_and_keeps_the_three_offerings():
     hp_loss = next(
         action for action in sacrifice.actions if isinstance(action, LoseHPAction)
     )
-    assert hp_loss.percent == 0.25
+    assert hp_loss.amount == 20
     assert any(
         any(isinstance(action, AddCardAction) and isinstance(action.card, Decay)
             for action in option.actions)
@@ -121,7 +123,23 @@ def test_forgotten_altar_has_no_leave_and_keeps_the_three_offerings():
         for action in option.actions
         if isinstance(action, LoseHPAction)
     )
-    assert ascended_loss.percent == 0.35
+    assert ascended_loss.amount == 28
+
+
+@pytest.mark.parametrize("ascension,max_hp,cost", [(14, 66, 17), (15, 70, 25), (20, 76, 27)])
+def test_altar_sacrifice_uses_the_rounded_cost_before_increasing_max_hp(ascension, max_hp, cost):
+    helper = create_test_helper()
+    player = helper.create_player(hp=42, max_hp=max_hp)
+    game_state.ascension = ascension
+    sacrifice = next(option for option in _options(ForgottenAltar())
+                     if option.name.key == "events.forgotten_altar.sacrifice")
+    assert str(cost) in sacrifice.detail.resolve()
+    game_state.action_queue.clear()
+    game_state.add_actions(sacrifice.actions)
+
+    game_state.drive_actions()
+
+    assert (player.hp, player.max_hp) == (42 + 5 - cost, max_hp + 5)
 
 
 def test_pleading_vagrant_hides_the_gold_offer_until_the_player_can_pay():

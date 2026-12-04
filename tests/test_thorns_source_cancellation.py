@@ -1,14 +1,17 @@
 """PWR-021/036: resolve thorns between hits and cancel inactive sources."""
 import pytest
 
+from actions.combat import AttackAction
 from actions.combat_cards import PlayCardAction
 from actions.combat_damage import DealDamageAction
+from actions.combat_status import UsePotionAction
+from cards.defect.claw import Claw
 from cards.silent.riddle_with_holes import RiddleWithHoles
 from enemies.act1.cultist import Cultist
 from enemies.act2.snake_plant import SnakePlant
 from enemies.act3.awakened_one import AwakenedOne
 from engine.messages import BlockGainedMessage, DamageDealtMessage
-from potions.global_potions import FairyInABottle
+from potions.global_potions import FairyInABottle, LiquidBronze
 from powers.definitions.buffer import BufferPower
 from powers.definitions.malleable import MalleablePower
 from powers.definitions.thorns import ThornsPower
@@ -49,6 +52,46 @@ def play_riddle(helper, upgraded=False):
     helper.add_card_to_hand(card)
     helper.game_state.add_action(PlayCardAction(card))
     return helper.game_state.drive_actions()
+
+
+@pytest.mark.parametrize("defender_thorns", [False, True])
+def test_liquid_bronze_does_not_reflect_the_owners_attack(defender_thorns, monkeypatch):
+    enemy = Cultist()
+    helper, player = setup_combat(enemy, hp=3)
+    potion = LiquidBronze()
+    player.potions.append(potion)
+    helper.game_state.add_action(UsePotionAction(potion, target=player))
+    helper.game_state.drive_actions()
+    assert player.get_power("Thorns").amount == 3
+    if defender_thorns:
+        enemy.add_power(ThornsPower(amount=2, owner=enemy))
+    messages = observe(helper.game_state, monkeypatch)
+    card = Claw()
+    helper.add_card_to_hand(card)
+    helper.game_state.add_action(PlayCardAction(card))
+
+    assert helper.game_state.drive_actions() is None
+    assert player.hp == (1 if defender_thorns else 3)
+    reflections = [message for message in damage_messages(messages) if message.damage_type == DamageType.THORNS]
+    assert [(message.source, message.target) for message in reflections] == (
+        [(enemy, player)] if defender_thorns else []
+    )
+
+
+def test_liquid_bronze_reflects_an_attack_taken_by_its_owner(monkeypatch):
+    enemy = Cultist()
+    helper, player = setup_combat(enemy)
+    potion = LiquidBronze()
+    player.potions.append(potion)
+    helper.game_state.add_action(UsePotionAction(potion, target=player))
+    helper.game_state.drive_actions()
+    messages = observe(helper.game_state, monkeypatch)
+    helper.game_state.add_action(AttackAction(4, player, enemy, "attack"))
+
+    helper.game_state.drive_actions()
+    assert player.hp == 96
+    reflection, = [message for message in damage_messages(messages) if message.damage_type == DamageType.THORNS]
+    assert reflection.source is player and reflection.target is enemy and reflection.amount == 3
 
 
 @pytest.mark.parametrize("enemy_class,intent,expected_hp", [

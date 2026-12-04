@@ -359,7 +359,7 @@ events:
       You begin to fall.'
   forgotten_altar:
     desecrate_detail: "Become Cursed: Decay."
-    sacrifice_detail: "Gain 5 Max HP, then lose {percent}% of your Max HP."
+    sacrifice_detail: "Gain 5 Max HP, then lose {amount} HP."
     offer_golden_idol_detail: "Lose Golden Idol. Obtain Bloody Idol."
     title: Forgotten Altar
     offer_golden_idol: Offer Golden Idol
@@ -3179,7 +3179,7 @@ enemies:
     intentions:
       bolt:
         name: Attack
-        description: Add 2 Dazed to your discard pile.
+        description: Add {cards} Dazed to your discard pile.
       beam:
         name: Attack
         description: Deal {damage} damage.

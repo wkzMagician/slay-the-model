@@ -349,7 +349,7 @@ events:
       你开始坠落。'
   forgotten_altar:
     desecrate_detail: "被诅咒：腐朽。"
-    sacrifice_detail: "增加 5 点最大生命，然后失去最大生命值的 {percent}%。"
+    sacrifice_detail: "增加 5 点最大生命，然后失去 {amount} 点生命。"
     offer_golden_idol_detail: "失去黄金神像。获得鲜血神像。"
     title: 被遗忘的祭坛
     offer_golden_idol: 献上金神像
@@ -3321,7 +3321,7 @@ enemies:
     intentions:
       bolt:
         name: 攻击
-        description: 向你弃牌堆添加 2 张晕眩。
+        description: 向你弃牌堆添加 {cards} 张晕眩。
       beam:
         name: 攻击
         description: 造成 {damage} 点伤害。

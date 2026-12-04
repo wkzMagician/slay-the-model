@@ -17,6 +17,7 @@ class ThornsPower(Power):
     description = "When attacked, deal damage back."
     stack_type = StackType.INTENSITY
     is_buff = True  # Beneficial effect - reflects damage
+    requires_owner_as_attack_target = True
     
     def __init__(self, amount: int = 3, duration: int = -1, owner=None):
         """
@@ -33,14 +34,13 @@ class ThornsPower(Power):
         card: Any = None,
         damage_type: str = "physical",
     ):
-        if source is not None:
-            add_actions([
-                DealDamageAction(
-                    damage=self.amount,
-                    target=source,
-                    source=self.owner,
-                    damage_type=DamageType.THORNS,
-                )
-            ], to_front=True)
+        if self.owner is None or source is None or source is self.owner:
             return
-        return
+        add_actions([
+            DealDamageAction(
+                damage=self.amount,
+                target=source,
+                source=self.owner,
+                damage_type=DamageType.THORNS,
+            )
+        ], to_front=True)

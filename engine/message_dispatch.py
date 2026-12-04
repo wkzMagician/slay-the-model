@@ -5,7 +5,7 @@ from typing import List
 
 from engine.message_contracts import invoke_subscription_contract
 from engine.message_helpers import as_actions
-from engine.messages import GameMessage
+from engine.messages import GameMessage, PhysicalAttackTakenMessage
 from engine.subscriptions import iter_bound_subscribers
 
 
@@ -20,8 +20,14 @@ _OWNER_SCOPED_TURN_HOOKS = {"on_turn_start", "on_turn_end"}
 _PLAYER_TURN_MESSAGES = {"PlayerTurnStartedMessage", "PlayerTurnEndedMessage"}
 
 
-def _owner_turn_hook_applies(participant, message: GameMessage, method_name: str) -> bool:
-    """Player turn hooks run only for powers owned by that turn's owner."""
+def _owner_hook_applies(participant, message: GameMessage, method_name: str) -> bool:
+    """Apply owner checks to hooks that are scoped to a creature."""
+    if (
+        isinstance(message, PhysicalAttackTakenMessage)
+        and method_name == "on_physical_attack_taken"
+        and getattr(participant, "requires_owner_as_attack_target", False)
+    ):
+        return participant.owner is not None and participant.owner is message.target
     if method_name not in _OWNER_SCOPED_TURN_HOOKS:
         return True
     if type(message).__name__ not in _PLAYER_TURN_MESSAGES:
@@ -37,7 +43,7 @@ def dispatch_class_level_subscribers(message: GameMessage, participants: List | 
     subscriber_calls = []
     for participant_index, participant in enumerate(participants or []):
         for order, name, bound_method, spec in iter_bound_subscribers(participant, message):
-            if not _owner_turn_hook_applies(participant, message, name):
+            if not _owner_hook_applies(participant, message, name):
                 continue
             subscriber_calls.append((order, participant_index, name, bound_method, spec))
     subscriber_calls.sort(key=lambda item: (item[0], item[1], item[2]))
