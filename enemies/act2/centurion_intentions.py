@@ -16,7 +16,9 @@ class SlashIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("slash", enemy)
-        self.base_damage = 12
+        from engine.game_state import game_state
+
+        self.base_damage = 14 if game_state.ascension >= 2 else 12
     
     def execute(self) -> None:
         """Execute Slash: deals damage to player."""
@@ -43,7 +45,9 @@ class ProtectIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("protect", enemy)
-        self.base_block = 15
+        from engine.game_state import game_state
+
+        self.base_block = 20 if game_state.ascension >= 17 else 15
     
     def execute(self) -> None:
         """Execute Protect: gives Block to Mystic or self."""
@@ -65,7 +69,9 @@ class FuryIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("fury", enemy)
-        self.base_damage = 6
+        from engine.game_state import game_state
+
+        self.base_damage = 7 if game_state.ascension >= 2 else 6
         self.hits = 3
     
     def execute(self) -> None:

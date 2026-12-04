@@ -20,14 +20,16 @@ class CorrosiveSpitIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("corrosive_spit", enemy)
+        from engine.game_state import game_state
+
         # Determine damage based on enemy type
         if hasattr(enemy, '__class__'):
             enemy_class = enemy.__class__.__name__
             if enemy_class == 'AcidSlimeL':
-                self.base_damage = 11
+                self.base_damage = 12 if game_state.ascension >= 2 else 11
                 self._slimed_count = 2
             elif enemy_class == 'AcidSlimeM':
-                self.base_damage = 7
+                self.base_damage = 8 if game_state.ascension >= 2 else 7
                 self._slimed_count = 1
             else:
                 self.base_damage = 7
@@ -122,15 +124,17 @@ class TackleIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("tackle", enemy)
+        from engine.game_state import game_state
+
         # Determine damage based on enemy type
         if hasattr(enemy, '__class__'):
             enemy_class = enemy.__class__.__name__
             if enemy_class == 'AcidSlimeL':
-                self.base_damage = 16
+                self.base_damage = 18 if game_state.ascension >= 2 else 16
             elif enemy_class == 'AcidSlimeM':
-                self.base_damage = 10
+                self.base_damage = 12 if game_state.ascension >= 2 else 10
             else:  # AcidSlimeS
-                self.base_damage = 3
+                self.base_damage = 4 if game_state.ascension >= 2 else 3
         else:
             self.base_damage = 10
     

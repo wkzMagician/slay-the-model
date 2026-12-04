@@ -274,6 +274,6 @@ def test_collector_and_torch_head_ascension_values_match_source():
     assert collector.max_hp == 300
     assert collector.intentions["Fireball"].base_damage == 21
     assert collector.intentions["Buff"].base_strength_gain == 5
-    assert collector.intentions["Buff"].base_block == 18
+    assert collector.intentions["Buff"].base_block == 23
     assert collector.intentions["Mega Debuff"].base_amount == 5
     assert 40 <= torch_head.max_hp <= 45

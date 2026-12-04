@@ -43,8 +43,11 @@ class GrowIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("grow", enemy)
+        from engine.game_state import game_state
+
         # Base: 3 Strength, A2+: 4, A17+: 5
-        self.base_strength_gain = 3
+        ascension = game_state.ascension
+        self.base_strength_gain = 5 if ascension >= 17 else 4 if ascension >= 2 else 3
     
     def execute(self) -> None:
         """Execute Grow: gains Strength."""

@@ -2977,7 +2977,7 @@ enemies:
         description: 造成 {damage} 点伤害。
       rake:
         name: 耙伤
-        description: 造成 {damage} 点伤害。对你施加 1 层虚弱。
+        description: 造成 {damage} 点伤害。对你施加 {amount} 层虚弱。
   RedSlaver:
     name: 奴隶贩子
     intentions:
@@ -2986,7 +2986,7 @@ enemies:
         description: 造成 {damage} 点伤害。
       scrape:
         name: 刮伤
-        description: 造成 {damage} 点伤害。
+        description: 造成 {damage} 点伤害。对你施加 {amount} 层易伤。
       entangle:
         name: 丢网
         description: 对你施加 1 层缠身。
@@ -3099,7 +3099,7 @@ enemies:
     intentions:
       roar:
         name: 咆哮
-        description: 施加 3 层虚弱和 3 层脆弱。
+        description: 施加 {amount} 层虚弱和 {amount} 层脆弱。
       slam:
         name: 猛击
         description: 造成 {damage} 点伤害。
@@ -3108,7 +3108,7 @@ enemies:
         description: "造成 {damage} 点伤害 {hits} 次。"
       drool:
         name: 流口水
-        description: 获得 3 点力量。
+        description: 获得 {strength_gain} 点力量。
   BookOfStabbing:
     name: 扎人的书
     intentions:
@@ -3141,22 +3141,31 @@ enemies:
         description: 造成 {damage} 点伤害
       fury:
         name: 狂暴
-        description: 造成 {damage} 点伤害 X 次
+        description: 造成 {damage} 点伤害 {hits} 次。
       defend:
         name: 防御
         description: 获得 {block} 点格挡
+      protect:
+        name: 保护
+        description: 给予 {block} 点格挡。
   Chosen:
     name: 被拣选者
     intentions:
       poke:
         name: 戳刺
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
       hex:
         name: 诅咒
         description: 施加诅咒
       decrepify:
         name: 衰弱
         description: 施加 {amount} 层虚弱
+      debilitate:
+        name: 削弱
+        description: 造成 {damage} 点伤害。施加 2 层易伤。
+      zap:
+        name: 电击
+        description: 造成 {damage} 点伤害。
   Mystic:
     name: 神秘术士
     intentions:
@@ -3165,10 +3174,10 @@ enemies:
         description: 造成 {damage} 点伤害
       heal:
         name: 治疗
-        description: 为盟友恢复 {heal} 点生命值
+        description: 为所有存活的敌人回复 {heal} 点生命。
       buff:
         name: 强化
-        description: 强化盟友
+        description: 给予所有存活的敌人 {strength_gain} 点力量。
   OrbWalker:
     name: 圆球行者
     intentions:
@@ -3178,6 +3187,9 @@ enemies:
       spawn:
         name: 攻击
         description: 生成一个球
+      claw:
+        name: 爪击
+        description: 造成 {damage} 点伤害。
   ShelledParasite:
     name: 带壳寄生怪
     intentions:
@@ -3217,6 +3229,9 @@ enemies:
       debuff:
         name: 减益
         description: 施加 {amount} 层虚弱和易伤
+      Buff:
+        name: 强化
+        description: 获得 {block} 点格挡，给予所有存活的敌人 {strength_gain} 点力量。
   TheGuardian:
     name: 守护者
     intentions:
@@ -3234,7 +3249,7 @@ enemies:
         description: 对所有角色造成 {damage} 点伤害。
       defensive_mode:
         name: 防御模式
-        description: 获得 {block} 点格挡。
+        description: 获得 {amount} 层尖刺外皮。
       roll_attack:
         name: 攻击
         description: 造成 {damage} 点伤害。
@@ -3637,9 +3652,9 @@ enemies:
       thorns:
         name: 虚弱孢子
         description: 获得 {block} 点格挡
-      chomp:
+      chomp_chomp:
         name: 攻击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
   GremlinLeader:
     name: 地精首领
     intentions:
@@ -3679,6 +3694,15 @@ enemies:
       attack:
         name: 攻击
         description: 造成 {damage} 点伤害
+      Flail:
+        name: 连击
+        description: 造成 {damage} 点伤害 {hits} 次。
+      Boost:
+        name: 强化
+        description: 获得 {strength_gain} 点力量和 {block} 点格挡。
+      hyper_beam:
+        name: 超能光束
+        description: 造成 {damage} 点伤害。
   BronzeOrb:
     name: 铜球
     intentions:

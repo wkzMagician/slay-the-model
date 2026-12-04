@@ -67,7 +67,7 @@ class Buff(Intention):
 
         ascension = getattr(game_state, "ascension", 0)
         self.base_strength_gain = 5 if ascension >= 19 else (4 if ascension >= 4 else 3)
-        self.base_block = 18 if ascension >= 9 else 15
+        self.base_block = 23 if ascension >= 19 else 18 if ascension >= 9 else 15
     
     def execute(self) -> None:
         """Execute buff - strengthen all allies and gain block."""

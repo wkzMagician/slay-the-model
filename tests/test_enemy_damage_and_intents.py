@@ -29,9 +29,9 @@ from tests.test_combat_utils import create_test_helper
 
 CASES = [
     (Dagger, 'Wound', 9, 9, 1),
-    (Darkling, 'Nip', 7, 9, 1), (Darkling, 'Chomp', 8, 8, 2),
+    (Darkling, 'Nip', 7, 9, 1), (Darkling, 'Chomp', 8, 9, 2),
     (Reptomancer, 'Big Bite', 30, 34, 1), (Reptomancer, 'Snake Strike', 13, 16, 2),
-    (TheMaw, 'Slam', 25, 25, 1), (TheMaw, 'Nom Nom', 5, 5, 1),
+    (TheMaw, 'Slam', 25, 30, 1), (TheMaw, 'Nom Nom', 5, 5, 1),
     (SpireGrowth, 'Quick Tackle', 16, 18, 1), (SpireGrowth, 'Smash', 22, 25, 1),
     (Repulsor, 'Attack', 11, 13, 1), (Spiker, 'Attack', 7, 9, 1),
     (WrithingMass, 'Multi Hit', 7, 9, 3), (WrithingMass, 'Debuff Attack', 10, 12, 1),

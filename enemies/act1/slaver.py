@@ -31,7 +31,7 @@ class BlueSlaver(Enemy):
         )
         
         # Register intentions
-        self.add_intention(StabIntention(self, damage=12))
+        self.add_intention(StabIntention(self, damage=13 if game_state.ascension >= 2 else 12))
         self.add_intention(RakeIntention(self))
     
     def determine_next_intention(self, floor: int = 1):
@@ -60,7 +60,7 @@ class RedSlaver(Enemy):
         )
         
         # Register intentions
-        self.add_intention(StabIntention(self, damage=13))
+        self.add_intention(StabIntention(self, damage=14 if game_state.ascension >= 2 else 13))
         self.add_intention(ScrapeIntention(self))
         self.add_intention(EntangleIntention(self))
         

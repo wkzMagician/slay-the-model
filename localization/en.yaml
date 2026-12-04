@@ -3010,7 +3010,7 @@ enemies:
         description: Deal {damage} damage.
       rake:
         name: Rake
-        description: Deal {damage} damage. Apply 1 Weak to you.
+        description: Deal {damage} damage. Apply {amount} Weak to you.
   RedSlaver:
     name: Slaver
     intentions:
@@ -3019,7 +3019,7 @@ enemies:
         description: Deal {damage} damage.
       scrape:
         name: Scrape
-        description: Deal {damage} damage.
+        description: Deal {damage} damage. Apply {amount} Vulnerable to you.
       entangle:
         name: Entangle
         description: Apply 1 Entangle to you.
@@ -3107,7 +3107,7 @@ enemies:
         description: Deal {damage} damage to ALL characters.
       defensive_mode:
         name: Defensive Mode
-        description: Gain {block} Block.
+        description: Gain {amount} Sharp Hide.
       roll_attack:
         name: Attack
         description: Deal {damage} damage.
@@ -3276,7 +3276,7 @@ enemies:
     intentions:
       roar:
         name: Roar
-        description: Apply 3 Weak and 3 Frail.
+        description: Apply {amount} Weak and {amount} Frail.
       slam:
         name: Slam
         description: Deal {damage} damage.
@@ -3285,7 +3285,7 @@ enemies:
         description: "Deal {damage} damage {hits} time(s)."
       drool:
         name: Drool
-        description: Gain 3 Strength.
+        description: Gain {strength_gain} Strength.
   TheChamp:
     name: The Champ
     intentions:
@@ -3552,22 +3552,31 @@ enemies:
         description: Deal {damage} damage
       fury:
         name: Fury
-        description: Deal {damage} damage X times
+        description: Deal {damage} damage {hits} times.
       defend:
         name: Defend
         description: Gain {block} Block
+      protect:
+        name: Protect
+        description: Grant {block} Block.
   Chosen:
     name: Chosen
     intentions:
       poke:
         name: Poke
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
       hex:
         name: Hex
         description: Apply Hex
       decrepify:
         name: Decrepify
         description: Apply {amount} Weak
+      debilitate:
+        name: Debilitate
+        description: Deal {damage} damage. Apply 2 Vulnerable.
+      zap:
+        name: Zap
+        description: Deal {damage} damage.
   Mystic:
     name: Mystic
     intentions:
@@ -3576,10 +3585,10 @@ enemies:
         description: Deal {damage} damage
       heal:
         name: Heal
-        description: Heal ally for {heal} HP
+        description: Heal all living enemies for {heal} HP.
       buff:
         name: Buff
-        description: Strengthen ally
+        description: Grant all living enemies {strength_gain} Strength.
   OrbWalker:
     name: Orb Walker
     intentions:
@@ -3589,6 +3598,9 @@ enemies:
       spawn:
         name: Attack
         description: Spawn an orb
+      claw:
+        name: Claw
+        description: Deal {damage} damage.
   ShelledParasite:
     name: Shelled Parasite
     intentions:
@@ -3628,6 +3640,9 @@ enemies:
       debuff:
         name: Debuff
         description: Apply {amount} Weak and Vulnerable
+      Buff:
+        name: Buff
+        description: Gain {block} Block and grant all living enemies {strength_gain} Strength.
   TorchHead:
     name: Torch Head
     intentions:
@@ -3670,9 +3685,9 @@ enemies:
       thorns:
         name: Enfeebling Spores
         description: Gain {block} Block
-      chomp:
+      chomp_chomp:
         name: Attack
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
   GremlinLeader:
     name: Gremlin Leader
     intentions:
@@ -3712,6 +3727,15 @@ enemies:
       attack:
         name: Attack
         description: Deal {damage} damage
+      Flail:
+        name: Flail
+        description: Deal {damage} damage {hits} times.
+      Boost:
+        name: Boost
+        description: Gain {strength_gain} Strength and {block} Block.
+      hyper_beam:
+        name: Hyper Beam
+        description: Deal {damage} damage.
   BronzeOrb:
     name: Orb
     intentions:

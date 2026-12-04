@@ -50,7 +50,9 @@ class SneakyGremlinStabIntention(Intention):
     
     def __init__(self, enemy: Enemy):
         super().__init__("sneaky_gremlin_stab", enemy)
-        self.base_damage = 9
+        from engine.game_state import game_state
+
+        self.base_damage = 10 if game_state.ascension >= 2 else 9
     
     def execute(self) -> None:
         """Deal damage to player."""

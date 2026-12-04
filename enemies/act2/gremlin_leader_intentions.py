@@ -19,8 +19,11 @@ class Encourage(Intention):
     
     def __init__(self, enemy: "GremlinLeader"):
         super().__init__("Encourage", enemy)
-        self.base_strength_gain = 3
-        self.base_block = 6
+        from engine.game_state import game_state
+
+        ascension = game_state.ascension
+        self.base_strength_gain = 5 if ascension >= 18 else 4 if ascension >= 3 else 3
+        self.base_block = 10 if ascension >= 18 else 6
     
     def execute(self) -> None:
         """Execute encourage - buff all allies."""

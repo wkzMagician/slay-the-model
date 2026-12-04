@@ -1,0 +1,139 @@
+"""Ascension boundaries for enemy intention previews and combat effects."""
+
+import pytest
+
+from engine.messages import DamageDealtMessage
+from enemies.act1.acid_slime import AcidSlimeL, AcidSlimeM, AcidSlimeS
+from enemies.act1.fungi_beast import FungiBeast
+from enemies.act1.gremlin import SneakyGremlin
+from enemies.act1.louse import RedLouse
+from enemies.act1.slaver import BlueSlaver, RedSlaver
+from enemies.act1.the_guardian import TheGuardian
+from enemies.act2.bronze_automaton import BronzeAutomaton
+from enemies.act2.centurion import Centurion
+from enemies.act2.chosen import Chosen
+from enemies.act2.gremlin_leader import GremlinLeader
+from enemies.act2.mystic import Mystic
+from enemies.act2.snake_plant import SnakePlant
+from enemies.act2.the_collector import TheCollector
+from enemies.act3.darkling import Darkling
+from enemies.act3.orb_walker import OrbWalker
+from enemies.act3.the_maw import TheMaw
+from tests.test_combat_utils import create_test_helper
+
+
+def prepare_combat(enemy_type, ascension, *, ally=False):
+    helper = create_test_helper()
+    player = helper.create_player(hp=200, max_hp=200)
+    state = helper.game_state
+    state.ascension = ascension
+    enemy = enemy_type()
+    other = Mystic() if ally else None
+    helper.start_combat([enemy, other] if other else [enemy], floor=20)
+    state.drive_actions()
+    return state, player, enemy, other
+
+
+@pytest.mark.parametrize("enemy_type,move,threshold,low,high,hits", [
+    (AcidSlimeL, "corrosive_spit", 2, 11, 12, 1),
+    (AcidSlimeL, "tackle", 2, 16, 18, 1),
+    (AcidSlimeM, "corrosive_spit", 2, 7, 8, 1),
+    (AcidSlimeM, "tackle", 2, 10, 12, 1),
+    (AcidSlimeS, "tackle", 2, 3, 4, 1),
+    (BlueSlaver, "stab", 2, 12, 13, 1),
+    (BlueSlaver, "rake", 2, 7, 8, 1),
+    (RedSlaver, "stab", 2, 13, 14, 1),
+    (RedSlaver, "scrape", 2, 8, 9, 1),
+    (SneakyGremlin, "sneaky_gremlin_stab", 2, 9, 10, 1),
+    (TheGuardian, "fierce_bash", 4, 32, 36, 1),
+    (TheGuardian, "roll_attack", 4, 9, 10, 1),
+    (BronzeAutomaton, "Flail", 4, 7, 8, 2),
+    (BronzeAutomaton, "Hyper Beam", 4, 45, 50, 1),
+    (Centurion, "slash", 2, 12, 14, 1),
+    (Centurion, "fury", 2, 6, 7, 3),
+    (Chosen, "poke", 2, 5, 6, 2),
+    (Chosen, "debilitate", 2, 10, 12, 1),
+    (Chosen, "zap", 2, 18, 21, 1),
+    (Mystic, "attack", 2, 8, 9, 1),
+    (SnakePlant, "chomp_chomp", 2, 7, 8, 3),
+    (Darkling, "Chomp", 2, 8, 9, 2),
+    (OrbWalker, "Laser", 2, 10, 11, 1),
+    (OrbWalker, "Claw", 2, 15, 16, 1),
+    (TheMaw, "Slam", 2, 25, 30, 1),
+])
+@pytest.mark.parametrize("at_threshold", [False, True])
+def test_enemy_attack_boundary(enemy_type, move, threshold, low, high, hits, at_threshold, monkeypatch):
+    ascension = threshold if at_threshold else threshold - 1
+    expected = high if at_threshold else low
+    state, player, enemy, _ = prepare_combat(enemy_type, ascension)
+    enemy.current_intention = enemy.intentions[move]
+    preview = enemy.current_intention.description
+    assert preview.kwargs["damage"] == expected
+    assert str(expected) in preview.resolve()
+    if hits > 1:
+        assert preview.kwargs["hits"] == hits
+
+    dealt = []
+    publish = state.publish_message
+
+    def observe(message, **kwargs):
+        if isinstance(message, DamageDealtMessage) and message.source is enemy:
+            dealt.append(message.amount)
+        return publish(message, **kwargs)
+
+    monkeypatch.setattr(state, "publish_message", observe)
+    hp_before = player.hp
+    enemy.execute_intention()
+    state.drive_actions()
+    assert dealt == [expected] * hits
+    assert hp_before - player.hp == expected * hits
+
+
+@pytest.mark.parametrize("enemy_type,move,threshold,low,high,preview_key,effects,target", [
+    (FungiBeast, "grow", 2, 3, 4, "strength_gain", ("StrengthPower",), "enemy"),
+    (FungiBeast, "grow", 17, 4, 5, "strength_gain", ("StrengthPower",), "enemy"),
+    (RedLouse, "grow", 17, 3, 4, "strength_gain", ("StrengthPower",), "enemy"),
+    (BlueSlaver, "rake", 17, 1, 2, "amount", ("WeakPower",), "player"),
+    (RedSlaver, "scrape", 17, 1, 2, "amount", ("VulnerablePower",), "player"),
+    (TheGuardian, "defensive_mode", 19, 3, 4, "amount", ("SharpHidePower",), "enemy"),
+    (BronzeAutomaton, "Boost", 4, 3, 4, "strength_gain", ("StrengthPower",), "enemy"),
+    (BronzeAutomaton, "Boost", 9, 9, 12, "block", ("block",), "enemy"),
+    (Centurion, "protect", 17, 15, 20, "block", ("block",), "ally"),
+    (GremlinLeader, "Encourage", 3, 3, 4, "strength_gain", ("StrengthPower",), "ally"),
+    (GremlinLeader, "Encourage", 18, 4, 5, "strength_gain", ("StrengthPower",), "ally"),
+    (GremlinLeader, "Encourage", 18, 6, 10, "block", ("block",), "ally"),
+    (Mystic, "buff", 2, 2, 3, "strength_gain", ("StrengthPower",), "ally"),
+    (Mystic, "buff", 17, 3, 4, "strength_gain", ("StrengthPower",), "ally"),
+    (Mystic, "heal", 17, 16, 20, "heal", ("hp",), "ally"),
+    (Mystic, "heal", 17, 16, 20, "heal", ("hp",), "enemy"),
+    (TheCollector, "Buff", 19, 18, 23, "block", ("block",), "enemy"),
+    (TheMaw, "Roar", 17, 3, 5, "amount", ("WeakPower", "FrailPower"), "player"),
+    (TheMaw, "Drool", 17, 3, 5, "strength_gain", ("StrengthPower",), "enemy"),
+])
+@pytest.mark.parametrize("at_threshold", [False, True])
+def test_enemy_effect_boundary(enemy_type, move, threshold, low, high, preview_key, effects, target, at_threshold):
+    ascension = threshold if at_threshold else threshold - 1
+    expected = high if at_threshold else low
+    state, player, enemy, ally = prepare_combat(enemy_type, ascension, ally=target == "ally")
+    recipient = {"enemy": enemy, "player": player, "ally": ally}[target]
+    assert recipient is not None
+    if "hp" in effects:
+        recipient.hp -= 25
+    enemy.current_intention = enemy.intentions[move]
+    preview = enemy.current_intention.description
+    assert preview.kwargs[preview_key] == expected
+    assert str(expected) in preview.resolve()
+
+    def read_effect(effect):
+        if effect == "hp":
+            return recipient.hp
+        if effect == "block":
+            return recipient.block
+        return sum(power.amount for power in recipient.powers if type(power).__name__ == effect)
+
+    before = [read_effect(effect) for effect in effects]
+    enemy.execute_intention()
+    state.drive_actions()
+    assert [read_effect(effect) - initial for effect, initial in zip(effects, before, strict=True)] == [
+        expected
+    ] * len(effects)

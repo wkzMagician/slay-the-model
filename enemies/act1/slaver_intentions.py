@@ -43,8 +43,10 @@ class RakeIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("rake", enemy)
-        self.base_damage = 7
-        self._weak_stacks = 1
+        from engine.game_state import game_state
+
+        self.base_damage = 8 if game_state.ascension >= 2 else 7
+        self.base_amount = 2 if game_state.ascension >= 17 else 1
     
     def execute(self) -> None:
         """Execute Rake: deals damage and applies Weak."""
@@ -65,8 +67,8 @@ class RakeIntention(Intention):
             ApplyPowerAction(
                 power="Weak",
                 target=game_state.player,
-                amount=self._weak_stacks,
-                duration=self._weak_stacks
+                amount=self.base_amount,
+                duration=self.base_amount
             )
         ]
         )
@@ -77,8 +79,10 @@ class ScrapeIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("scrape", enemy)
-        self.base_damage = 8
-        self._vulnerable_stacks = 1
+        from engine.game_state import game_state
+
+        self.base_damage = 9 if game_state.ascension >= 2 else 8
+        self.base_amount = 2 if game_state.ascension >= 17 else 1
     
     def execute(self) -> None:
         """Execute Scrape: deals damage and applies Vulnerable."""
@@ -99,8 +103,8 @@ class ScrapeIntention(Intention):
             ApplyPowerAction(
                 power="Vulnerable",
                 target=game_state.player,
-                amount=self._vulnerable_stacks,
-                duration=self._vulnerable_stacks
+                amount=self.base_amount,
+                duration=self.base_amount
             )
         ]
         )
