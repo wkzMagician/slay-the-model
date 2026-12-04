@@ -4,6 +4,7 @@ import pytest
 
 from enemies.act1.spike_slime import SpikeSlimeL
 from enemies.act1.the_guardian import TheGuardian
+from enemies.act2.book_of_stabbing import BookOfStabbing
 from enemies.act2.mugger import Mugger
 from enemies.act2.mystic import Mystic
 from enemies.act2.shelled_parasite import ShelledParasite
@@ -57,6 +58,7 @@ def test_spiker_buff_adds_two_permanent_thorns_per_use(ascension):
     (Mystic, "heal", 16, 20),
     (ShelledParasite, "life_suck", 10, 12),
     (SpireShield, "Bash", 12, 14),
+    (BookOfStabbing, "Big Stab", 21, 24),
 ])
 @pytest.mark.parametrize("ascension", [0, 20])
 def test_previously_repaired_intentions_resolve_in_both_languages(factory, key, low, high, ascension):

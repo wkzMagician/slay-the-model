@@ -3115,9 +3115,9 @@ enemies:
       multi_stab:
         name: 多重刺击
         description: "造成 {damage} 点伤害 {hits} 次。"
-      stab:
+      big_stab:
         name: 刺击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害。
   Byrd:
     name: 异鸟
     intentions:

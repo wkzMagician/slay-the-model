@@ -3526,9 +3526,9 @@ enemies:
       multi_stab:
         name: Multi Stab
         description: "Deal {damage} damage {hits} times."
-      stab:
-        name: Stab
-        description: Deal {damage} damage
+      big_stab:
+        name: Big Stab
+        description: Deal {damage} damage.
   Byrd:
     name: Byrd
     intentions:
