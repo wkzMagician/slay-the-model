@@ -43,22 +43,11 @@ class JawWorm(Enemy):
         super().on_combat_start(floor)
         
         if self.is_hard:
-            from engine.game_state import game_state
             from powers.definitions.strength import StrengthPower
-            
-            # Apply Strength based on ascension
-            if game_state.ascension >= 17:
-                strength = 5
-                block = 9
-            elif game_state.ascension >= 2:
-                strength = 4
-                block = 6
-            else:
-                strength = 3
-                block = 6
-            
-            self.add_power(StrengthPower(amount=strength, owner=self))
-            self.gain_block(block)
+
+            bellow = self.intentions["bellow"]
+            self.add_power(StrengthPower(amount=bellow.base_strength_gain, owner=self))
+            self.gain_block(bellow.base_block)
     
     def determine_next_intention(self, floor: int = 1):
         rng = cast(StreamRandom, get_rng("ai"))

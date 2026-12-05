@@ -8,6 +8,7 @@ from engine.random_streams import StreamRandom
 from enemies.act1.acid_slime import AcidSlimeL, AcidSlimeM, AcidSlimeS
 from enemies.act1.fungi_beast import FungiBeast
 from enemies.act1.gremlin import SneakyGremlin
+from enemies.act1.jaw_worm import JawWorm
 from enemies.act1.louse import RedLouse
 from enemies.act1.slaver import BlueSlaver, RedSlaver
 from enemies.act1.the_guardian import TheGuardian
@@ -36,6 +37,33 @@ def prepare_combat(enemy_type, ascension, *, ally=False):
     helper.start_combat([enemy, other] if other else [enemy], floor=20)
     state.drive_actions()
     return state, player, enemy, other
+
+
+@pytest.mark.parametrize("is_hard", [False, True])
+@pytest.mark.parametrize(("ascension", "damage", "strength", "block"), [
+    (0, 11, 3, 6), (1, 11, 3, 6), (2, 12, 4, 6),
+    (16, 12, 4, 6), (17, 12, 5, 9), (20, 12, 5, 9),
+])
+def test_jaw_worm_chomp_and_bellow_share_ascension_values(ascension, damage, strength, block, is_hard):
+    state, player, worm, _ = prepare_combat(lambda: JawWorm(is_hard=is_hard), ascension)
+    opening_strength = strength if is_hard else 0
+    opening_block = block if is_hard else 0
+    assert (worm.strength, worm.block) == (opening_strength, opening_block)
+
+    bellow = worm.current_intention = worm.intentions["bellow"]
+    assert bellow.description.kwargs == {"block": block, "strength_gain": strength}
+    worm.execute_intention()
+    state.drive_actions()
+    assert (worm.strength, worm.block) == (opening_strength + strength, opening_block + block)
+    assert worm.get_power("Strength").duration == -1
+
+    chomp = worm.current_intention = worm.intentions["chomp"]
+    assert chomp.get_base_damage() == damage
+    assert chomp.description.kwargs["damage"] == damage + worm.strength
+    before = player.hp
+    worm.execute_intention()
+    state.drive_actions()
+    assert before - player.hp == damage + worm.strength
 
 
 @pytest.mark.parametrize(("ascension", "gain"), [(0, 0), (16, 0), (17, 2), (20, 2)])
