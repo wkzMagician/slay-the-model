@@ -3512,7 +3512,7 @@ enemies:
         name: 召唤
         description: 召唤匕首。
   SpireGrowth:
-    name: 扭曲团块
+    name: 塔内增生组织
     intentions:
       Smash:
         name: "重击"
@@ -3524,8 +3524,8 @@ enemies:
         name: 攻击
         description: 造成 {damage} 点伤害。
       Constrict:
-        name: 紧箍
-        description: 对你施加紧箍。
+        name: 缠绕
+        description: 对你施加 {amount} 层缠绕。
       QuickGrow:
         name: 快速生长
         description: 获得 1 点力量。

@@ -3419,7 +3419,7 @@ enemies:
         name: Summon
         description: Summon Daggers.
   SpireGrowth:
-    name: Writhing Mass
+    name: Spire Growth
     intentions:
       Smash:
         name: "Smash"
@@ -3432,7 +3432,7 @@ enemies:
         description: Deal {damage} damage.
       Constrict:
         name: Constrict
-        description: Apply Constrict to you.
+        description: Apply {amount} Constricted.
       QuickGrow:
         name: Quick Grow
         description: Gain 1 Strength.
