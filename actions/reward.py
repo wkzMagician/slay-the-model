@@ -357,6 +357,21 @@ class AddRandomPotionAction(Action):
             AddPotionAction(potion=potion).execute()
 
 
+def roll_combat_potion_reward(reward_count: int) -> "Potion | None":
+    """Settle the potion drop before card rewards are generated."""
+    from actions.misc import _has_relic
+    from engine.game_state import game_state
+
+    chance = 100 if _has_relic("White Beast Statue", game_state) else game_state.potion_drop_chance
+    if reward_count >= 4:
+        chance = 0
+    if get_rng("potion").randint(0, 99) < chance:
+        game_state.potion_drop_chance -= 10
+        return AddRandomPotionAction(character=game_state.player.character).draw()
+    game_state.potion_drop_chance += 10
+    return None
+
+
 @register("action")
 class OfferRandomPotionRewardsAction(Action):
     """Draw all potion rewards before asking the player to claim any."""

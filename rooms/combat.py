@@ -7,7 +7,7 @@ from typing import List, cast
 
 from actions.base import Action
 from actions.display import DisplayTextAction
-from actions.reward import AddEliteRelicAction, AddGoldAction, AddPotionAction, AddRandomPotionAction, AddRelicAction
+from actions.reward import AddEliteRelicAction, AddGoldAction, AddPotionAction, AddRelicAction, roll_combat_potion_reward
 from actions.room_rewards import ChooseRoomRewardsAction
 from actions.card import ChooseObtainCardAction
 from actions.card_choice import ShowCardRewardAction
@@ -99,7 +99,6 @@ class CombatRoom(Room):
         """Handle combat victory - add rewards"""
         from engine.game_state import game_state
         from engine.messages import EliteVictoryMessage
-        from actions.misc import _has_relic
         actions = []
         
         # Display victory message
@@ -150,18 +149,9 @@ class CombatRoom(Room):
                 else:
                     actions.append(followup)
 
-        chance = 100 if _has_relic("White Beast Statue", game_state) else game_state.potion_drop_chance
-        potion_reward = None
-        if get_rng("potion").randint(0, 99) < chance:
-            potion_reward = AddRandomPotionAction(character=game_state.player.character)
-            game_state.potion_drop_chance -= 10
-        else:
-            game_state.potion_drop_chance += 10
-
-        if potion_reward is not None:
-            potion = potion_reward.draw()
-            if potion is not None:
-                rewards.append(AddPotionAction(potion, allow_replace=False))
+        potion = roll_combat_potion_reward(len(rewards))
+        if potion is not None:
+            rewards.append(AddPotionAction(potion, allow_replace=False))
 
         encounter_type = {RoomType.ELITE: "elite", RoomType.BOSS: "boss"}.get(self.room_type, "normal")
         reward_amount = 1

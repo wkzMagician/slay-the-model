@@ -100,6 +100,7 @@ class DeadAdventurer(Event):
         victory_rewards.append(LambdaAction(self.end_event))
         add_action(StartFightAction(
             enemies=enemies,
+            pre_potion_reward_count=1 + int("relic" in self.rewards),
             escape_actions=[LambdaAction(self.end_event)],
             victory_actions=victory_rewards,
         ), to_front=True)

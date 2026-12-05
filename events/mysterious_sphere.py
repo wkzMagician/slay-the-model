@@ -64,6 +64,7 @@ class MysteriousSphere(Event):
         relic = game_state.relic_pools.draw_screenless(RarityType.RARE)
         add_action(StartFightAction(
             enemies=self.orb_walkers,
+            pre_potion_reward_count=2,
             victory_actions=[
                 gold,
                 AddRelicAction(relic),

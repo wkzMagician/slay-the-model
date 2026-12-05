@@ -2,6 +2,7 @@ from actions.card import AddCardAction
 from engine.runtime_api import add_action
 from powers.base import Power
 from utils.registry import register
+from utils.types import PilePosType
 
 @register("power")
 class StudyPower(Power):
@@ -13,4 +14,4 @@ class StudyPower(Power):
         from cards.colorless.insight import Insight
 
         for _ in range(max(0, self.amount)):
-            add_action(AddCardAction(Insight(), dest_pile="draw_pile"))
+            add_action(AddCardAction(Insight(), dest_pile="draw_pile", position=PilePosType.RANDOM))

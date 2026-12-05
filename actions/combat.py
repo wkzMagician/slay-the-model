@@ -162,7 +162,11 @@ class TriggerRelicAction(Action):
 
 @register("action")
 class StartFightAction(Action):
-    """Start a fight with the specified enemies."""
+    """Start a fight and run its event-specific follow-up actions.
+
+    The optional reward count enables the standard potion roll and counts the
+    event's reward entries before potion and card rewards are generated.
+    """
 
     def __init__(
         self,
@@ -170,13 +174,19 @@ class StartFightAction(Action):
         combat_type: CombatType = CombatType.NORMAL,
         victory_actions: List[Action] | None = None,
         escape_actions: List[Action] | None = None,
+        *,
+        pre_potion_reward_count: int | None = None,
+        show_potion_reward: bool = True,
     ):
         self.enemies = enemies
         self.combat_type = combat_type
         self.victory_actions = victory_actions or []
         self.escape_actions = escape_actions or []
+        self.pre_potion_reward_count = pre_potion_reward_count
+        self.show_potion_reward = show_potion_reward
 
     def execute(self) -> None:
+        from actions.reward import ChoosePotionRewardsAction, roll_combat_potion_reward
         from engine.combat import Combat
 
         if not self.enemies:
@@ -186,6 +196,11 @@ class StartFightAction(Action):
         result = combat.start()
 
         if result == GameTerminalState.COMBAT_WIN:
+            reward_count = getattr(self, "pre_potion_reward_count", None)
+            if reward_count is not None:
+                potion = roll_combat_potion_reward(reward_count)
+                if potion is not None and self.show_potion_reward:
+                    add_action(ChoosePotionRewardsAction([potion]))
             add_actions(self.victory_actions)
         elif result == GameTerminalState.COMBAT_ESCAPE:
             add_actions(self.escape_actions)

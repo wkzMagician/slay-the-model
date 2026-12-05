@@ -57,6 +57,7 @@ class TheColosseum(Event):
     def _start_second_fight(self, enemies: list) -> None:
         add_action(StartFightAction(
             enemies=enemies,
+            pre_potion_reward_count=3,
             escape_actions=[LambdaAction(self.end_event)],
             victory_actions=[
                 EventCombatCardRewardAction(),
@@ -87,6 +88,9 @@ class TheColosseum(Event):
                         actions=[
                             StartFightAction(
                                 enemies=[BlueSlaver(), RedSlaver()],
+                                pre_potion_reward_count=0,
+                                # The first fight settles the roll before reopening the event.
+                                show_potion_reward=False,
                                 escape_actions=[LambdaAction(self.end_event)],
                                 victory_actions=[LambdaAction(self._finish_first_fight)],
                             )

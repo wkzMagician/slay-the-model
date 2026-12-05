@@ -88,6 +88,7 @@ class MindBloom(Event):
         get_rng("misc").shuffle(bosses)
         add_action(StartFightAction(
             enemies=[bosses[0]()],
+            pre_potion_reward_count=2,
             victory_actions=[
                 AddRelicAction(get_random_relic(rarities=[RarityType.RARE])),
                 AddGoldAction(amount=gold, source="event_combat"),

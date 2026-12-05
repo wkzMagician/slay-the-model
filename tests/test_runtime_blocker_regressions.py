@@ -10,6 +10,7 @@ import pytest
 from actions.card import AddCardAction
 from actions.combat import EndTurnAction, ModifyMaxHpAction, PlayCardAction, UsePotionAction
 from actions.display import InputRequestAction, MenuAction
+from actions.reward import AddPotionAction
 from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_flow import GameFlow
@@ -137,6 +138,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     event_card_reward = mode.startswith(('mushroom', 'dead', 'colosseum'))
     if event_card_reward:
         state.player.relics.append(PrayerWheel())
+    if mode.startswith('colosseum'):
+        state.player.relics.append(WhiteBeastStatue())
     size = 3
     if mode == 'mushroom_statue_win':
         state.player.relics.extend([WhiteBeastStatue(), QuestionCard(), MoltenEgg()])
@@ -204,6 +207,10 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     random_state = streams["card_random"].export_state()
     rarity_offset = state.card_rarity_offset
     card_menus = []
+    potion_rewards = []
+    chance_before = state.potion_drop_chance
+    potion_rng = streams["potion"]
+    potion_counter_before = potion_rng.counter
     claim = mode not in ('mushroom_statue_win', 'dead_sentries_win')
     added_reward = []
 
@@ -261,6 +268,14 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
             if index is None:
                 index = next(i for i, o in enumerate(req.options) if o.enabled)
         else:
+            if getattr(req.title, 'key', None) == 'ui.potion_rewards_title':
+                assert outcomes[-1] == GameTerminalState.COMBAT_WIN
+                if isinstance(event, TheColosseum):
+                    assert len(combats) == 2
+                receipt = req.options[0].actions[0]
+                assert isinstance(receipt, AddPotionAction)
+                potion_rewards.append(receipt.potion)
+                return state._build_submission(req.options, [0])
             if event_card_reward and getattr(req.title, 'key', None) == 'ui.choose_random_card_to_add':
                 assert outcomes[-1] == GameTerminalState.COMBAT_WIN
                 assert streams["card_random"].export_state() == random_state
@@ -321,6 +336,17 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert flow.flow_phase == 'select_room'
         assert flow.current_room is None
     second_fight = mode.startswith('colosseum_second')
+    assert potion_rng.counter >= potion_counter_before + outcomes.count(GameTerminalState.COMBAT_WIN)
+    if GameTerminalState.COMBAT_WIN not in outcomes:
+        assert state.potion_drop_chance == chance_before
+        assert potion_rng.counter == potion_counter_before
+    if mode == 'mushroom_statue_win':
+        assert list(state.player.potions) == potion_rewards
+        assert len(potion_rewards) == 1
+        assert state.potion_drop_chance == chance_before - 10
+    if isinstance(event, TheColosseum):
+        assert state.potion_drop_chance == chance_before - 10 * outcomes.count(GameTerminalState.COMBAT_WIN)
+        assert len(potion_rewards) == int(mode == 'colosseum_second_win')
     if event_card_reward:
         assert len(card_menus) == int(mode.endswith('_win'))
         assert streams["card"].export_state() == card_state

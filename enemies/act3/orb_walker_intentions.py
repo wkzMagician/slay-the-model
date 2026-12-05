@@ -1,8 +1,10 @@
 """Orb Walker intentions."""
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_actions
 
-from enemies.intention import Intention
+from actions.card import AddCardAction
 from actions.combat import AttackAction
+from enemies.intention import Intention
+from utils.types import PilePosType
 
 
 class Laser(Intention):
@@ -19,28 +21,18 @@ class Laser(Intention):
         from engine.game_state import game_state
         from cards.colorless import Burn
 
-        actions = [
+        add_actions([
             AttackAction(
                 damage=self.base_damage,
                 target=game_state.player,
                 source=self.enemy,
                 damage_type="attack",
-            )
-        ]
+            ),
+            AddCardAction(Burn(), "draw_pile", source="enemy", position=PilePosType.RANDOM),
+            AddCardAction(Burn(), "discard_pile", source="enemy"),
+        ])
 
-        # Add Burn to draw pile
-        burn1 = Burn()
-        game_state.player.card_manager.get_pile("draw_pile").append(burn1)
 
-        # Add Burn to discard pile
-        burn2 = Burn()
-        game_state.player.card_manager.get_pile("discard_pile").append(burn2)
-
-        from engine.game_state import game_state
-
-        add_actions(actions)
-
-        return
 class Claw(Intention):
     """Claw attack - deals damage."""
 

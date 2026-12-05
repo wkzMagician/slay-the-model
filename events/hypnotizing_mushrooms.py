@@ -73,6 +73,7 @@ class HypnotizingColoredMushrooms(Event):
                 name=LocalStr("events.hypnotizing_mushrooms.fight"),
                 actions=[StartFightAction(
                     enemies=enemies,
+                    pre_potion_reward_count=2,
                     escape_actions=[LambdaAction(self.end_event)],
                     victory_actions=[
                         EventCombatCardRewardAction(),
