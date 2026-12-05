@@ -2058,6 +2058,9 @@ cards:
       name: 火焰纹
       description: 你的下一张攻击牌额外造成{magic.bonus}点伤害。
 powers:
+  GenericStrengthUpPower:
+    name: 强化
+    description: "每轮结束时获得 {amount} 点力量。"
   RitualPower:
     name: 仪式
     description: "在你的回合结束时，获得 {amount} 点力量。"

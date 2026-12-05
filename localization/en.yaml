@@ -2090,6 +2090,9 @@ cards:
       name: 'Wreath of Flame'
       description: 'Your next Attack deals {magic.bonus} additional damage.'
 powers:
+  GenericStrengthUpPower:
+    name: Strength Up
+    description: "At the end of each round, gains {amount} Strength."
   RitualPower:
     name: Ritual
     description: "At the end of your turn, gain {amount} Strength."

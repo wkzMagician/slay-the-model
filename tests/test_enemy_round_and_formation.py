@@ -14,6 +14,7 @@ from enemies.act1.cultist import Cultist
 from enemies.act1.spike_slime import SpikeSlimeL, SpikeSlimeM
 from enemies.act3.dagger import Dagger
 from enemies.act3.darkling import Darkling
+from enemies.act3.orb_walker import OrbWalker
 from enemies.act3.reptomancer import Reptomancer
 from enemies.act3.writhing_mass import WrithingMass
 from engine.messages import BlockGainedMessage
@@ -31,6 +32,56 @@ def run_turn(combat, state):
     state.drive_actions()
     combat._end_player_phase()
     return combat.execute_enemy_phase()
+
+
+@pytest.mark.parametrize(("ascension", "gain"), [(0, 3), (16, 3), (17, 5), (20, 5)])
+@pytest.mark.parametrize("count", [1, 2])
+def test_orb_walker_gains_strength_after_every_enemy_has_acted(ascension, gain, count):
+    helper, state = environment(ascension)
+    enemies = [OrbWalker() for _ in range(count)]
+    combat = helper.start_combat(enemies)
+    state.drive_actions()
+
+    for enemy in enemies:
+        growth = enemy.get_power("Strength Up")
+        assert growth is not None and growth.amount == gain
+        assert growth.local("description").kwargs["amount"] == gain
+    assert [enemy.strength for enemy in enemies] == [0] * count
+
+    for round_index in range(3):
+        before = state.player.hp
+        observed = []
+
+        def observe(native):
+            def execute():
+                observed.append([enemy.strength for enemy in enemies])
+                return native()
+            return execute
+
+        damage = sum(enemy.current_intention.get_base_damage() + round_index * gain for enemy in enemies)
+        with ExitStack() as patches:
+            for enemy in enemies:
+                patches.enter_context(patch.object(enemy, "execute_intention", observe(enemy.execute_intention)))
+            assert run_turn(combat, state) is None
+        assert observed == [[round_index * gain] * count] * count
+        assert before - state.player.hp == damage
+        for enemy in enemies:
+            assert enemy.strength == (round_index + 1) * gain
+            intent = enemy.current_intention
+            assert intent.description.kwargs["damage"] == intent.get_base_damage() + enemy.strength
+
+
+def test_defeated_orb_walker_does_not_gain_strength():
+    helper, state = environment(20)
+    defeated, survivor = OrbWalker(), OrbWalker()
+    combat = helper.start_combat([defeated, survivor])
+    state.drive_actions()
+    DealDamageAction(defeated.hp, defeated, source=state.player, damage_type="attack").execute()
+    state.drive_actions()
+
+    assert run_turn(combat, state) is None
+    assert defeated.is_dead() and defeated.strength == 0
+    assert survivor.strength == 5
 
 
 def test_reptomancer_consumes_both_constructor_rolls(monkeypatch):

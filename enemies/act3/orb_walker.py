@@ -3,6 +3,7 @@ from engine.random_streams import get_rng
 
 from enemies.base import Enemy
 from enemies.act3.orb_walker_intentions import Laser, Claw
+from powers.definitions.generic_strength_up import GenericStrengthUpPower
 from utils.types import EnemyType
 
 
@@ -20,6 +21,13 @@ class OrbWalker(Enemy):
         super().__init__(hp_range=(92, 102) if game_state.ascension >= 7 else (90, 96))
         self.add_intention(Laser(self))
         self.add_intention(Claw(self))
+
+    def on_combat_start(self, floor: int = 1) -> None:
+        from engine.game_state import game_state
+
+        super().on_combat_start(floor)
+        amount = 5 if game_state.ascension >= 17 else 3
+        self.add_power(GenericStrengthUpPower(amount=amount, owner=self))
 
     def determine_next_intention(self, floor: int):
         roll = get_rng("ai").randint(0, 99)
