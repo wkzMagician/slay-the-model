@@ -749,7 +749,7 @@ events:
 
       You eye him suspiciously and consider your options...'
   winding_halls:
-    retrace_detail: "Lose 5% of your Max HP."
+    retrace_detail: "Lose {hp} Max HP."
     focus_detail: "Heal {heal} HP. Become Cursed: Writhe."
     embrace_madness_detail: "Lose {hp} HP. Obtain 2 Madness."
     title: Winding Halls

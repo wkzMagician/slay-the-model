@@ -1,15 +1,16 @@
 """Event: Winding Halls - Act 3 Event
 
-Trade-offs for cards/heal (Madness, heal + Writhe, or lose HP).
+Trade-offs for cards, healing, or a loss of maximum HP.
 """
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.runtime_api import add_actions
 
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
-from actions.combat import HealAction, LoseHPAction, ModifyMaxHpAction
+from actions.combat import HealAction, LoseHPAction, LoseMaxHPAction
 from localization import LocalStr
+from utils.compatible_random import float32, java_round_float
 from utils.option import Option
 from engine.game_state import game_state
 from cards.colorless.madness import Madness
@@ -31,30 +32,34 @@ class WindingHalls(Event):
         # HP percentages: 12.5% normal, 18% on A15+
         hp_percent = 0.18 if game_state.ascension >= 15 else 0.125
         heal_percent = 0.20 if game_state.ascension >= 15 else 0.25
+        max_hp = float32(game_state.player.max_hp)
+        hp_loss = java_round_float(max_hp * float32(hp_percent))
+        healing = java_round_float(max_hp * float32(heal_percent))
+        max_hp_loss = java_round_float(max_hp * float32(0.05))
         
         # Build options
         options = [
             Option(
                 name=LocalStr('events.winding_halls.embrace_madness'),
-                detail=LocalStr('events.winding_halls.embrace_madness_detail', hp=int(game_state.player.max_hp * hp_percent)),
+                detail=LocalStr('events.winding_halls.embrace_madness_detail', hp=hp_loss),
                 actions=[
-                    LoseHPAction(percent=hp_percent),
+                    LoseHPAction(amount=hp_loss),
                     AddCardAction(card=Madness()),
                     AddCardAction(card=Madness())
                 ]
             ),
             Option(
                 name=LocalStr('events.winding_halls.focus'),
-                detail=LocalStr('events.winding_halls.focus_detail', heal=int(game_state.player.max_hp * heal_percent)),
+                detail=LocalStr('events.winding_halls.focus_detail', heal=healing),
                 actions=[
-                    HealAction(percent=heal_percent),
+                    HealAction(amount=healing),
                     AddCardAction(card=Writhe())
                 ]
             ),
             Option(
                 name=LocalStr('events.winding_halls.retrace'),
-                detail=LocalStr('events.winding_halls.retrace_detail'),
-                actions=[ModifyMaxHpAction(amount=-0.05*game_state.player.max_hp)]
+                detail=LocalStr('events.winding_halls.retrace_detail', hp=max_hp_loss),
+                actions=[LoseMaxHPAction(amount=max_hp_loss)]
             )
         ]
         

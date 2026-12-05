@@ -721,7 +721,7 @@ events:
 
       你满腹狐疑地打量着他，开始思考应该怎么做……'
   winding_halls:
-    retrace_detail: "失去最大生命值的 5%。"
+    retrace_detail: "失去 {hp} 点最大生命。"
     focus_detail: "回复 {heal} 点生命。被诅咒：苦恼。"
     embrace_madness_detail: "失去 {hp} 点生命。获得 2 张疯狂。"
     title: 蜿蜒走廊
