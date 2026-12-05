@@ -3550,6 +3550,7 @@ enemies:
       Harden:
         name: 硬化
         description: 获得 {block} 点格挡。
+        description_strength: 获得 {block} 点格挡和 {strength_gain} 点力量。
       Rebirth:
         name: 重生
         description: 复活所有死亡的黑暗雏鸟。

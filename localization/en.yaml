@@ -3457,6 +3457,7 @@ enemies:
       Harden:
         name: Harden
         description: Gain {block} Block.
+        description_strength: Gain {block} Block and {strength_gain} Strength.
       Rebirth:
         name: Rebirth
         description: Revive all dead Darklings.

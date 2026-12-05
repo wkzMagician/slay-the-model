@@ -2,32 +2,35 @@
 from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions
 
-from typing import List
-
+from actions.base import Action
 from actions.combat import AttackAction, ApplyPowerAction, GainBlockAction
 from enemies.intention import Intention
 
 
 class Harden(Intention):
-    """Darkling Harden intention - gain block."""
+    """Gain Block and, from Ascension 17, Strength."""
 
     def __init__(self, enemy):
+        from engine.game_state import game_state
+
         super().__init__("Harden", enemy)
         self.base_block = 12
-        self.strength_gain = 0  # A17+: gains 2 Strength
+        self.base_strength_gain = 2 if game_state.ascension >= 17 else 0
+
+    def local(self, field: str, **kwargs):
+        if field == "description" and self.base_strength_gain:
+            field = "description_strength"
+        return super().local(field, **kwargs)
 
     def execute(self) -> None:
-        """Execute Harden intention."""
-        from engine.game_state import game_state
-        actions = []
-        actions.append(GainBlockAction(self.base_block, self.enemy))
-        # A17+: gains 2 Strength
-        if game_state.ascension >= 17:
+        actions: list[Action] = [GainBlockAction(self.base_block, self.enemy)]
+        if self.base_strength_gain:
             actions.append(ApplyPowerAction(
-                "strength", self.enemy, 2, -1
+                "strength", self.enemy, amount=self.base_strength_gain, source=self.enemy
             ))
-        from engine.game_state import game_state
         add_actions(actions)
+
+
 class Nip(Intention):
     """Darkling Nip intention - deals damage."""
 

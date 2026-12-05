@@ -1,5 +1,6 @@
 """Ascension boundaries for enemy intention previews and combat effects."""
 
+import localization
 import pytest
 
 from engine.messages import DamageDealtMessage
@@ -35,6 +36,38 @@ def prepare_combat(enemy_type, ascension, *, ally=False):
     helper.start_combat([enemy, other] if other else [enemy], floor=20)
     state.drive_actions()
     return state, player, enemy, other
+
+
+@pytest.mark.parametrize(("ascension", "gain"), [(0, 0), (16, 0), (17, 2), (20, 2)])
+def test_darkling_harden_previews_and_applies_permanent_strength(ascension, gain, monkeypatch):
+    state, player, darkling, _ = prepare_combat(Darkling, ascension)
+    harden = darkling.current_intention = darkling.intentions["Harden"]
+    expected_text = {
+        "en": "Gain 12 Block and 2 Strength." if gain else "Gain 12 Block.",
+        "zh": "获得 12 点格挡和 2 点力量。" if gain else "获得 12 点格挡。",
+    }
+    for language, text in expected_text.items():
+        monkeypatch.setattr(localization, "current_language", language)
+        assert harden.description.resolve() == text
+
+    darkling.execute_intention()
+    state.drive_actions()
+    assert darkling.block == 12
+    assert darkling.strength == gain
+
+    nip = darkling.current_intention = darkling.intentions["Nip"]
+    expected_damage = nip.get_base_damage() + gain
+    if gain:
+        strength = darkling.get_power("Strength")
+        assert strength is not None and strength.duration == -1
+        for _ in range(3):
+            strength.on_turn_end()
+        assert darkling.strength == gain and strength.duration == -1
+    assert nip.description.kwargs["damage"] == expected_damage
+    before = player.hp
+    darkling.execute_intention()
+    state.drive_actions()
+    assert before - player.hp == expected_damage
 
 
 @pytest.mark.parametrize("ally_count", [0, 1, 2])
