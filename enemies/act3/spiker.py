@@ -1,10 +1,9 @@
 """Spiker enemy for Slay the Model."""
 from engine.random_streams import get_rng
 
-from typing import List, Optional
-
 from enemies.act3.spiker_intentions import BuffThorns, SpikeAttack
 from enemies.base import Enemy
+from powers.definitions.thorns import ThornsPower
 from utils.types import EnemyType
 
 
@@ -27,6 +26,13 @@ class Spiker(Enemy):
         # Register intentions
         self.add_intention(SpikeAttack(self))
         self.add_intention(BuffThorns(self))
+
+    def on_combat_start(self, floor: int = 1) -> None:
+        from engine.game_state import game_state
+
+        super().on_combat_start(floor)
+        amount = 7 if game_state.ascension >= 17 else 4 if game_state.ascension >= 2 else 3
+        self.add_power(ThornsPower(amount=amount, owner=self))
     
     def determine_next_intention(self, floor: int):
         roll = get_rng("ai").randint(0, 99)

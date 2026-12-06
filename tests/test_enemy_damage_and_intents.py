@@ -6,6 +6,7 @@ from typing import cast
 import pytest
 
 from actions.combat import AttackAction, DealDamageAction
+from cards.ironclad.strike import Strike
 from enemies.act2.book_of_stabbing import BookOfStabbing
 from enemies.act3.dagger import Dagger
 from enemies.act3.darkling import Darkling
@@ -38,6 +39,22 @@ CASES = [
     (WrithingMass, 'Big Hit', 32, 38, 1), (WrithingMass, 'Block Attack', 15, 16, 1),
     (Nemesis, 'Tri Attack', 6, 7, 3), (Nemesis, 'Scythe', 45, 45, 1),
 ]
+
+@pytest.mark.parametrize(("ascension", "amount"), [(0, 3), (1, 3), (2, 4), (16, 4), (17, 7), (20, 7)])
+def test_spiker_retaliates_before_its_first_turn(monkeypatch, ascension, amount):
+    helper = create_test_helper()
+    player = helper.create_player(hp=50, max_hp=50)
+    monkeypatch.setattr(game_state, "ascension", ascension)
+    enemy = Spiker()
+    helper.start_combat([enemy])
+
+    thorns = enemy.get_power("Thorns")
+    assert thorns is not None
+    assert (thorns.amount, thorns.duration) == (amount, -1)
+
+    Strike().on_play([enemy])
+    game_state.drive_actions()
+    assert player.hp == 50 - amount
 
 
 @pytest.mark.parametrize('enemy_class,key,low,high,hits', CASES)
