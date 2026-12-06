@@ -241,6 +241,7 @@ class OpenChestAction(Action):
     def execute(self) -> None:
         from engine.game_state import game_state
         from actions.room_rewards import ChooseRoomRewardsAction
+        from relics.global_relics.special import BlueKey
         if self.treasure_room.chest_opened:
             return
 
@@ -270,16 +271,22 @@ class OpenChestAction(Action):
 
         rewards: list[Action] = [action for action in chest_open_actions if isinstance(action, AddRelicAction)]
         effects = [action for action in chest_open_actions if not isinstance(action, AddRelicAction)]
+        linked = None
         if not empty_chest:
             base_gold, rarity = self.treasure_room.chest_reward
             if base_gold:
                 rewards.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
             relic = get_random_relic(rarities=[rarity])
             if relic:
-                rewards.append(AddRelicAction(relic))
+                relic_reward = AddRelicAction(relic)
+                rewards.append(relic_reward)
+                if not game_state.has_key(BlueKey):
+                    key_reward = AddRelicAction(BlueKey())
+                    rewards.append(key_reward)
+                    linked = (relic_reward, key_reward)
 
         add_actions(
-            [*effects, ChooseRoomRewardsAction(self.treasure_room, rewards)],
+            [*effects, ChooseRoomRewardsAction(self.treasure_room, rewards, linked=linked)],
             to_front=True,
         )
 

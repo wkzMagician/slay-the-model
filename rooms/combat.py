@@ -15,13 +15,20 @@ from actions.misc import LeaveRoomAction
 from engine.card_rewards import card_reward_count
 from utils.result_types import GameTerminalState
 from engine.combat import Combat
+from powers.definitions.metallicize import MetallicizePower
+from powers.definitions.regeneration import MonsterRegenerationPower
+from powers.definitions.strength import StrengthPower
+from relics.global_relics.special import GreenKey
 from rooms.base import Room
+from utils.compatible_random import java_round_float
 from utils.registry import register
 from utils.types import RoomType, CombatType
 
 @register("room")
 class CombatRoom(Room):
     """Combat room - manages the creation and execution of Combat"""
+    burning_elite = False
+    burning_elite_buff: int | None = None
 
     def __init__(self, enemies=None, room_type=RoomType.MONSTER, encounter_name: str = "", **kwargs):
         super().__init__(**kwargs)
@@ -47,6 +54,8 @@ class CombatRoom(Room):
                     if hook is not None:
                         hook(self.enemies)
                     break
+            if self.burning_elite and self.burning_elite_buff is None:
+                self._apply_burning_elite_buff(game_state.current_act)
 
         # Determine combat type based on room type
         combat_type = CombatType.BOSS if self.room_type == RoomType.BOSS else CombatType.ELITE if self.room_type == RoomType.ELITE else CombatType.NORMAL
@@ -55,6 +64,21 @@ class CombatRoom(Room):
             enemies=self.enemies,
             combat_type=combat_type
         )
+
+    def _apply_burning_elite_buff(self, act: int) -> None:
+        buff = get_rng("map").randint(0, 3)
+        self.burning_elite_buff = buff
+        for enemy in self.enemies:
+            if buff == 0:
+                enemy.add_power(StrengthPower(amount=act + 1))
+            elif buff == 1:
+                increase = java_round_float(enemy.max_hp * 0.25)
+                enemy.max_hp += increase
+                enemy.heal(increase)
+            elif buff == 2:
+                enemy.add_power(MetallicizePower(amount=act * 2 + 2))
+            else:
+                enemy.add_power(MonsterRegenerationPower(amount=act * 2 + 1))
     
     def enter(self):
         """Enter combat room and execute combat"""
@@ -148,6 +172,8 @@ class CombatRoom(Room):
                         rewards.append(AddRelicAction(relic))
                 else:
                     actions.append(followup)
+            if self.burning_elite and not game_state.has_key(GreenKey):
+                rewards.append(AddRelicAction(GreenKey()))
 
         potion = roll_combat_potion_reward(len(rewards))
         if potion is not None:

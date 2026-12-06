@@ -12,6 +12,7 @@ from actions.reward import AddRelicAction, AddRandomRelicAction
 from actions.misc import LeaveRoomAction, _has_relic
 from engine.game_state import game_state
 from localization import LocalStr
+from relics.global_relics.special import RedKey
 from rooms.base import Room
 from utils.compatible_random import float32
 from utils.option import Option
@@ -110,12 +111,11 @@ class RestRoom(Room):
                 actions=[ChooseUpgradeCardAction(pile="deck"), LeaveRoomAction(room=self)]
             ))
         
-        # feature: Recall option (Ruby Key) - disabled for now
-        # if _can_recall():
-        #     options.append(Option(
-        #         name=self.local("RestRoom.recall"),
-        #         actions=[AddRelicAction(relic="RubyKey"), LeaveRestAction()]
-        #     ))
+        if not game_state.has_key(RedKey):
+            options.append(Option(
+                name=self.local("recall"),
+                actions=[AddRelicAction(RedKey()), LeaveRoomAction(room=self)],
+            ))
         
         # Special relic options (Girya, Peace Pipe, Shovel)
         if _has_relic("Girya", game_state):

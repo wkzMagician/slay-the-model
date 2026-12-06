@@ -59,6 +59,10 @@ class AddRelicAction(Action):
     def execute(self) -> None:
         """Execute: add relic to player"""
         from engine.game_state import game_state
+        from relics.global_relics.special import BlueKey, GreenKey, RedKey
+
+        if isinstance(self.relic, (RedKey, BlueKey, GreenKey)) and game_state.has_key(type(self.relic)):
+            return
         if self.relic and game_state.player:
             _handle_obtained_relic(self.relic)
             

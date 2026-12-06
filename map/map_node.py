@@ -7,6 +7,8 @@ from utils.types import RoomType
 
 class MapNode:
     """A single node on game map representing a room location."""
+
+    burning_elite = False
     
     def __init__(
         self,

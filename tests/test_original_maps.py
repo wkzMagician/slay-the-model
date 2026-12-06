@@ -13,6 +13,7 @@ from map.map_node import MapNode
 from map.original_map import GridNode, generate_paths, assign_rooms, assignable
 from relics.global_relics.common import JuzuBracelet, TinyChest
 from relics.global_relics.event import SsserpentHead
+from relics.global_relics.special import GreenKey
 from rooms.event import EventRoom
 from rooms.shop import ShopRoom
 from utils.types import RoomType
@@ -41,8 +42,11 @@ def test_original_jar_paths_rooms_and_normal_game_state_adapter(reference):
     game_state.initialize_map()
     manager = game_state.map_manager
     assert snapshot(manager.original_grid) == reference["nodes"]
-    assert manager.rng.export_state() == reference["room_state"]
     rows = manager.map_data.nodes
+    candidates = [(node.y, node.x) for row in grid for node in row if node.room_type == RoomType.ELITE]
+    expected_burning = [candidates[rng.randint(0, len(candidates) - 1)]] if candidates else []
+    assert [(y - 1, node.map_x) for y, row in enumerate(rows) for node in row if node.burning_elite] == expected_burning
+    assert manager.rng.export_state() == rng.export_state()
     assert len(rows) == (19 if reference["act"] == 3 and reference["ascension"] == 20 else 18)
     assert rows[0][0].connections_up == list(range(len(rows[1])))
     for y, original_row in enumerate(grid):
@@ -57,6 +61,11 @@ def test_original_jar_paths_rooms_and_normal_game_state_adapter(reference):
     assert manager.get_map_text_for_human()
     assert manager.get_map_for_ai()
     assert game_state.random_streams.export_state() == before
+
+    game_state.player.relics.append(GreenKey())
+    held = MapManager(int(reference["map_seed"]), act_id=reference["act"])
+    assert not any(node.burning_elite for row in held.generate_map().nodes for node in row)
+    assert held.rng.export_state() == reference["room_state"]
 
 
 @pytest.mark.parametrize("kind", [RoomType.MONSTER, RoomType.UNKNOWN, RoomType.REST, RoomType.ELITE, RoomType.MERCHANT])

@@ -46,6 +46,8 @@ ui:
   legend: 'Legend:'
   legend_monster: '[M]=Monster'
   legend_elite: '[E]=Elite'
+  legend_burning_elite: '[!]=Burning Elite'
+  burning_elite: Burning Elite
   legend_merchant: '[$]=Merchant'
   legend_event: '[?]=Event'
   legend_rest: '[R]=Rest'

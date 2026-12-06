@@ -265,16 +265,15 @@ class GameState:
         # Remaining floors is floor_in_act
         self.floor_in_act = total
     
+    def has_key(self, key_type: type) -> bool:
+        return self.player is not None and any(isinstance(relic, key_type) for relic in self.player.relics)
+
     @property
     def has_all_keys(self) -> bool:
         """Check if player has all 3 key relics for Act 4 access."""
         from relics.global_relics.special import RedKey, BlueKey, GreenKey
         
-        has_red = any(isinstance(r, RedKey) for r in self.player.relics)
-        has_blue = any(isinstance(r, BlueKey) for r in self.player.relics)
-        has_green = any(isinstance(r, GreenKey) for r in self.player.relics)
-        
-        return has_red and has_blue and has_green
+        return all(self.has_key(key) for key in (RedKey, BlueKey, GreenKey))
     
     def advance_floor(self):
         """

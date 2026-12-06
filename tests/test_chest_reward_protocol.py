@@ -11,6 +11,7 @@ from actions.display import InputRequestAction
 from actions.reward import AddGoldAction, AddRelicAction
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, get_rng
+from relics.global_relics.special import BlueKey
 from rooms.treasure import TreasureRoom
 from tests.test_combat_room_rewards import pending_rewards
 from utils.compatible_random import float32
@@ -95,7 +96,9 @@ def test_seeded_chest_init_menu_and_open_match_original(row, monkeypatch):
                    for action in rewards if isinstance(action, AddGoldAction)]
         assert amounts == ([] if row["gold"] is None else [row["gold"]])
         assert requested_tiers == [row["opened_tier"]]
-        assert sum(isinstance(action, AddRelicAction) for action in rewards) == 1
+        offers = [action.relic for action in rewards if isinstance(action, AddRelicAction)]
+        assert sum(not isinstance(relic, BlueKey) for relic in offers) == 1
+        assert sum(isinstance(relic, BlueKey) for relic in offers) == 1
         opener.execute()
         assert list(game_state.action_queue.queue) == queued
 

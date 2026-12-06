@@ -99,6 +99,7 @@ class MapManager:
     def generate_map(self) -> MapData:
         """Generate original normal-mode grid, then adapt navigation coordinates."""
         from engine.game_state import game_state
+        from relics.global_relics.special import GreenKey
         from .original_map import generate_paths, assign_rooms
 
         act_start = self._get_act_start_floor(self.act_id)
@@ -133,6 +134,10 @@ class MapManager:
                                [0] if offset < len(tail) - 1 else [])
                 node.map_x = 3
                 nodes.append([node])
+            if not game_state.has_key(GreenKey):
+                elites = [node for row in nodes for node in row if node.room_type == RoomType.ELITE]
+                if elites:
+                    self.rng.choice(elites).burning_elite = True
         self._act_floor_counts[self.act_id] = len(nodes) + int(self.act_id == 4)
         self.map_data.nodes = nodes
         return self.map_data
@@ -260,6 +265,11 @@ class MapManager:
 
                 AddGoldAction(amount=50).execute()
             room = self._create_room_instance(node.room_type, floor_in_act=floor_in_act)
+            if node.burning_elite:
+                from rooms.combat import CombatRoom
+
+                if isinstance(room, CombatRoom):
+                    room.burning_elite = True
         
         # Update current position
         self.map_data.set_current_position(floor_in_act, position)
@@ -453,7 +463,7 @@ class MapManager:
         
         # Legend
         tui_print(f"\n{t('ui.legend')}")
-        tui_print(f"  {t('ui.legend_monster')}  {t('ui.legend_elite')}  {t('ui.legend_merchant')}  {t('ui.legend_event')}")
+        tui_print(f"  {t('ui.legend_monster')}  {t('ui.legend_elite')}  {t('ui.legend_burning_elite')}  {t('ui.legend_merchant')}  {t('ui.legend_event')}")
         tui_print(f"  {t('ui.legend_rest')}  {t('ui.legend_treasure')}  {t('ui.legend_boss')}  {t('ui.legend_neo')}")
         tui_print(f"  {t('ui.legend_current')}   {t('ui.legend_available')}   {t('ui.legend_visited')}")
         tui_print(f"  {t('ui.map_connection_help', default='Indices are above nodes. Lines show exact connections to the next floor.')}")
@@ -526,6 +536,7 @@ class MapManager:
                 "floor": true_floor,
                 "position": node.position,
                 "room_type": room_type_localized,
+                "burning_elite": node.burning_elite,
                 "risk_level": self._get_risk_level(node.room_type),
                 "reward_level": self._get_reward_level(node.room_type)
             })
@@ -540,6 +551,7 @@ class MapManager:
                 floor_data.append({
                     "position": pos,
                     "room_type": room_type_localized,
+                    "burning_elite": node.burning_elite,
                     "visited": (floor, pos) in visited_positions,
                     "connections_up": node.connections_up
                 })
@@ -668,7 +680,7 @@ class MapManager:
         row = self._blank_map_row()
         slots = self._slots_for_nodes(floor_nodes)
         for pos, (node, slot) in enumerate(zip(floor_nodes, slots)):
-            symbol = self._get_room_symbol(node.room_type)
+            symbol = "!" if node.burning_elite else self._get_room_symbol(node.room_type)
             prefix = " "
 
             if floor == current_floor_act and pos == current_position:
@@ -838,7 +850,7 @@ class MapManager:
         # Legend
         lines.append("")
         lines.append(t("ui.legend", default="Legend:"))
-        lines.append(f"  {t('ui.legend_monster')}  {t('ui.legend_elite')}  {t('ui.legend_merchant')}  {t('ui.legend_event')}")
+        lines.append(f"  {t('ui.legend_monster')}  {t('ui.legend_elite')}  {t('ui.legend_burning_elite')}  {t('ui.legend_merchant')}  {t('ui.legend_event')}")
         lines.append(f"  {t('ui.legend_rest')}  {t('ui.legend_treasure')}  {t('ui.legend_boss')}  {t('ui.legend_neo')}")
         lines.append(f"  {t('ui.legend_current')}   {t('ui.legend_available')}   {t('ui.legend_visited')}")
         lines.append(f"  {t('ui.map_connection_help', default='Indices are above nodes. Lines show exact connections to the next floor.')}")

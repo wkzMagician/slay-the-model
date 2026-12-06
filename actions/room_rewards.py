@@ -25,9 +25,10 @@ class ClaimRoomRewardAction(Action):
 
 @register("action")
 class ChooseRoomRewardsAction(Action):
-    def __init__(self, room, rewards: list[Action]):
+    def __init__(self, room, rewards: list[Action], *, linked: tuple[Action, Action] | None = None):
         self.room = room
         self.rewards = rewards
+        self.linked = linked
 
     def execute(self) -> None:
         from actions.misc import LeaveRoomAction
@@ -42,6 +43,7 @@ class ChooseRoomRewardsAction(Action):
         has_sozu = any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics)
         blocked_potion = False
         options = []
+        linked = getattr(self, "linked", None)
         for index, reward in enumerate(self.rewards):
             enabled = True
             if isinstance(reward, AddGoldAction):
@@ -56,7 +58,12 @@ class ChooseRoomRewardsAction(Action):
                 name = LocalStr("ui.room_reward_card")
             else:
                 raise TypeError(f"Unsupported room reward: {type(reward).__name__}")
-            remaining = ChooseRoomRewardsAction(self.room, self.rewards[:index] + self.rewards[index + 1:])
+            if linked is not None and reward in linked:
+                remaining = ChooseRoomRewardsAction(self.room, [item for item in self.rewards if item not in linked])
+            else:
+                remaining = ChooseRoomRewardsAction(
+                    self.room, self.rewards[:index] + self.rewards[index + 1:], linked=linked,
+                )
             options.append(Option(
                 name, [ClaimRoomRewardAction(reward, remaining)], enabled=enabled,
                 disabled_reason=LocalStr("ui.potion_reward_no_slot") if not enabled else None,

@@ -173,7 +173,7 @@ class SelectMapNodeAction(Action):
             floor=true_floor,
             position=node.position
         )
-        room_type_text = localize_room_type(node.room_type)
+        room_type_text = t("ui.burning_elite") if node.burning_elite else localize_room_type(node.room_type)
         
         return LocalStr(
             key="ui.map_move_option",

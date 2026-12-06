@@ -101,6 +101,8 @@ ui:
   legend: '图例:'
   legend_monster: '[M]=怪物'
   legend_elite: '[E]=精英'
+  legend_burning_elite: '[!]=燃烧精英'
+  burning_elite: 燃烧精英
   legend_merchant: '[$]=商店'
   legend_event: '[?]=事件'
   legend_rest: '[R]=休息'
@@ -3830,7 +3832,7 @@ rooms:
     lift: 举重（获得力量）
     toke: 吸烟（移除一张卡牌）
     dig: 挖掘（获得遗物）
-    recall: 回忆（获得红宝石钥匙）
+    recall: 回想（获得红宝石钥匙）
     enter: 你进入一个安静的休息点。
   TreasureRoom:
     title: 宝藏房间
