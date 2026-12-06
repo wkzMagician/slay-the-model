@@ -32,3 +32,17 @@ class RegenerationPower(Power):
         add_actions([HealAction(amount=self.amount)])
         super().on_turn_end()
         return
+
+
+@register("power")
+class MonsterRegenerationPower(Power):
+    """Restore the same amount of health to the monster each turn."""
+
+    name = "Regeneration"
+    description = "Heal {amount} HP at end of turn."
+    stack_type = StackType.INTENSITY
+
+    def on_turn_end(self):
+        owner = self.owner
+        if owner is not None and not owner.is_dead() and not getattr(owner, "half_dead", False):
+            add_action(HealAction(amount=self.amount, target=owner))

@@ -3360,19 +3360,19 @@ enemies:
         description: Deal {damage} damage.
       SoulStrike:
         name: Soul Strike
-        description: Deal {damage} damage 3 times.
+        description: Deal {damage} damage {hits} times.
       Rebirth:
         name: Rebirth
         description: Heal to full HP. Remove all debuffs.
       DarkEcho:
         name: Dark Echo
-        description: Deal {damage} damage. Add 2 Dazed to your discard pile.
+        description: Deal {damage} damage.
       Sludge:
         name: Sludge
-        description: Deal {damage} damage. Add 2 Slimed to your discard pile.
+        description: Deal {damage} damage. Add a Void to a random position in your draw pile.
       Tackle:
         name: Attack
-        description: Deal {damage} damage.
+        description: Deal {damage} damage {hits} times.
   GiantHead:
     name: Giant Head
     intentions:

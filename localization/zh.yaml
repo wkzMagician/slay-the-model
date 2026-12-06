@@ -3453,19 +3453,19 @@ enemies:
         description: 造成 {damage} 点伤害。
       SoulStrike:
         name: 灵魂攻击
-        description: 造成 {damage} 点伤害，共 3 次。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
       Rebirth:
         name: 重生
         description: 恢复至满生命值。移除所有减益。
       DarkEcho:
         name: 黑暗回音
-        description: 造成 {damage} 点伤害。向你的弃牌堆添加 2 张迷茫。
+        description: 造成 {damage} 点伤害。
       Sludge:
         name: 污泥
-        description: 造成 {damage} 点伤害。向你的弃牌堆添加 2 张消瘦。
+        description: 造成 {damage} 点伤害。将 1 张虚空随机插入你的抽牌堆。
       Tackle:
         name: 攻击
-        description: 造成 {damage} 点伤害。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
   GiantHead:
     name: 大脑袋
     intentions:

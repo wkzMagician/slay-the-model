@@ -10,7 +10,7 @@ from enemies.act3.awakened_one_intentions import (
     Tackle,
 )
 from enemies.base import Enemy
-from powers.definitions.regeneration import RegenerationPower
+from powers.definitions.regeneration import MonsterRegenerationPower
 from powers.definitions.curiosity import CuriosityPower
 from powers.definitions.strength import StrengthPower
 from utils.types import EnemyType
@@ -64,11 +64,8 @@ class AwakenedOne(Enemy):
         from engine.game_state import game_state
         ascension = game_state.ascension
         
-        # Regeneration: 10 normally, 15 on A19+
-        # Note: RegenerationPower uses duration to determine heal amount
-        # (amount_equals_duration=True), so we pass regen_amount as duration
         regen_amount = 15 if ascension >= 19 else 10
-        self.add_power(RegenerationPower(duration=regen_amount, owner=self))
+        self.add_power(MonsterRegenerationPower(amount=regen_amount, owner=self))
         
         # Curiosity: 1 normally, 2 on A19+
         curiosity_amount = 2 if ascension >= 19 else 1

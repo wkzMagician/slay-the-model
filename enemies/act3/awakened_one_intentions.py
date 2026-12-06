@@ -10,7 +10,10 @@ from actions.combat import (
     ApplyPowerAction,
 )
 from actions.card import AddCardAction
+from actions.base import LambdaAction
+from cards.colorless.void import Void
 from enemies.intention import Intention
+from utils.types import PilePosType
 
 
 class Slash(Intention):
@@ -89,28 +92,31 @@ class DarkEcho(Intention):
 
 
 class Sludge(Intention):
-    """Deals 18 damage. Adds a Wound into your draw pile."""
+    """Deals 18 damage and inserts a Void into the draw pile."""
     
     def __init__(self, enemy):
         super().__init__("Sludge", enemy)
         self.base_damage = 18
     
     def execute(self) -> None:
-        """Execute the intention."""
         from engine.game_state import game_state
-        from cards.colorless.wound import Wound
-        from engine.game_state import game_state
-        add_actions(
-        [
+
+        add_actions([
             AttackAction(
                 damage=self.base_damage,
                 target=game_state.player,
                 source=self.enemy,
-                damage_type="attack"
+                damage_type="attack",
             ),
-            AddCardAction(card=Wound(), dest_pile="draw_pile", source="enemy")
-        ]
-        )
+            LambdaAction(self._add_void),
+        ])
+
+    @staticmethod
+    def _add_void() -> None:
+        from engine.game_state import game_state
+
+        if not game_state.player.is_dead():
+            add_action(AddCardAction(Void(), "draw_pile", source="enemy", position=PilePosType.RANDOM), to_front=True)
 
 
 class Tackle(Intention):

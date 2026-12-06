@@ -1,6 +1,6 @@
 import pytest
 
-from actions.card import AddCardAction
+from actions.card import AddCardAction, DrawCardsAction
 from actions.combat_damage import DealDamageAction
 from cards.colorless.beta import Beta
 from cards.colorless.burn import Burn
@@ -9,12 +9,14 @@ from cards.colorless.expunger import Expunger
 from cards.colorless.insight import Insight
 from cards.colorless.omega import Omega
 from cards.colorless.through_violence import ThroughViolence
+from cards.colorless.void import Void
 from cards.colorless.wound import Wound
 from cards.ironclad.strike import Strike
 from cards.watcher.alpha import Alpha
 from cards.watcher.conjure_blade import ConjureBlade
 from cards.watcher.evaluate import Evaluate
 from cards.watcher.reach_heaven import ReachHeaven
+from enemies.act3.awakened_one import AwakenedOne
 from enemies.act3.dagger import Dagger
 from enemies.act3.deca import Deca
 from enemies.act3.orb_walker import OrbWalker
@@ -63,6 +65,44 @@ def test_deca_beam_adds_dazed_only_after_surviving_both_hits(monkeypatch, hp, bl
     assert len(discard) == dazed_count and all(isinstance(card, Dazed) for card in discard)
     assert player.is_dead() == (dazed_count == 0)
     assert rng.export_state() == before
+
+
+@pytest.mark.parametrize("pile_size,hp,fairy", [(0, 40, False), (1, 40, False), (4, 40, False),
+                                               (4, 1, False), (4, 1, True)])
+def test_sludge_inserts_void_only_after_surviving_damage(pile_size, hp, fairy):
+    player = game_state.player
+    player.max_hp = 100
+    enemy = AwakenedOne()
+    combat = Combat(enemies=[enemy])
+    combat._init_combat()
+    game_state.drive_actions()
+    enemy._phase = 2
+    player.hp, player.block = hp, 0
+    if fairy:
+        player.potions.append(FairyInABottle())
+    draw = player.card_manager.get_pile("draw_pile")
+    before = [Strike() for _ in range(pile_size)]
+    draw[:] = before
+    rng = game_state.random_streams["card_random"]
+    reference = StreamRandom(78)
+    rng.restore_state(reference.export_state())
+
+    enemy.intentions["Sludge"].execute()
+    game_state.drive_actions()
+
+    if hp == 1 and not fairy:
+        assert player.is_dead()
+        assert draw == before
+    else:
+        index = reference.randint(0, pile_size - 1) if pile_size else 0
+        assert isinstance(draw[index], Void)
+        assert draw[:index] + draw[index + 1:] == before
+        draw[:] = [draw[index]]
+        player.energy = 3
+        DrawCardsAction(1).execute()
+        game_state.drive_actions()
+        assert player.energy == 2
+    assert rng.export_state() == reference.export_state()
 
 
 @pytest.mark.parametrize("pile_size", [0, 4])
