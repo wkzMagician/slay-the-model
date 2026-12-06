@@ -4,6 +4,7 @@ from actions.card import AddCardAction
 from actions.combat_damage import DealDamageAction
 from cards.colorless.beta import Beta
 from cards.colorless.burn import Burn
+from cards.colorless.dazed import Dazed
 from cards.colorless.expunger import Expunger
 from cards.colorless.insight import Insight
 from cards.colorless.omega import Omega
@@ -15,12 +16,53 @@ from cards.watcher.conjure_blade import ConjureBlade
 from cards.watcher.evaluate import Evaluate
 from cards.watcher.reach_heaven import ReachHeaven
 from enemies.act3.dagger import Dagger
+from enemies.act3.deca import Deca
 from enemies.act3.orb_walker import OrbWalker
 from engine.combat import Combat
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom
+from potions.global_potions import FairyInABottle
 from powers.definitions.study import StudyPower
 from utils.result_types import GameTerminalState
+
+
+@pytest.mark.parametrize(("hp", "block", "fairy", "hp_after_hits", "dazed_count"), [
+    (40, 24, False, [40, 40], 2),
+    (40, 0, False, [28, 16], 2),
+    (1, 0, False, [0, 0], 0),
+    (13, 0, False, [1, 0], 0),
+    (1, 0, True, [30, 18], 2),
+])
+def test_deca_beam_adds_dazed_only_after_surviving_both_hits(monkeypatch, hp, block, fairy, hp_after_hits, dazed_count):
+    monkeypatch.setattr(game_state, "ascension", 20)
+    player = game_state.player
+    player.max_hp = 100
+    enemy = Deca()
+    combat = Combat(enemies=[enemy])
+    combat._init_combat()
+    game_state.drive_actions()
+    player.hp, player.block = hp, block
+    if fairy:
+        player.potions.append(FairyInABottle())
+    discard = player.card_manager.get_pile("discard_pile")
+    hits = []
+    damage = DealDamageAction.execute
+    rng = game_state.random_streams["card_random"]
+    before = rng.export_state()
+
+    def observe(action):
+        assert not discard
+        damage(action)
+        hits.append(player.hp)
+
+    monkeypatch.setattr(DealDamageAction, "execute", observe)
+    enemy.intentions["Beam"].execute()
+    game_state.drive_actions()
+
+    assert hits == hp_after_hits
+    assert len(discard) == dazed_count and all(isinstance(card, Dazed) for card in discard)
+    assert player.is_dead() == (dazed_count == 0)
+    assert rng.export_state() == before
 
 
 @pytest.mark.parametrize("pile_size", [0, 4])

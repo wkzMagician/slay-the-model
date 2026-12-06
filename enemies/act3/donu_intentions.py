@@ -1,7 +1,5 @@
 """Donu Boss intentions for Act 3."""
-from engine.runtime_api import add_action, add_actions
-
-from typing import List
+from engine.runtime_api import add_actions
 
 from actions.combat import (
     AttackAction,
@@ -27,13 +25,12 @@ class CircleOfPower(Intention):
             return
         # Apply Strength to all enemies
         for enemy in combat.enemies:
-            if not enemy.is_dead:
+            if not enemy.is_dead():
                 actions.append(ApplyPowerAction(
                     power="strength",
                     target=enemy,
                     amount=self.base_strength_gain
                 ))
-        from engine.game_state import game_state
         add_actions(actions)
 class Beam(Intention):
     """Deals 10x2 damage."""
@@ -58,5 +55,4 @@ class Beam(Intention):
                 source=self.enemy,
                 damage_type="attack"
             ))
-        from engine.game_state import game_state
         add_actions(actions)
