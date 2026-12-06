@@ -95,6 +95,30 @@ def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
     assert state.map_manager.act_id == 4
     assert state.player.hp == healed
 
+    manager = state.map_manager
+    map_data = manager.map_data
+    campfire, shop = (row[0] for row in map_data.nodes[:2])
+    assert manager.get_available_moves() == [campfire]
+    assert map_data.get_current_node() is None
+    before = state.random_streams["misc"].export_state()
+    with pytest.raises(ValueError, match="available node"):
+        manager.move_to_node(shop.floor, shop.position)
+    assert state.random_streams["misc"].export_state() == before
+    assert map_data.visited_path == []
+
+    assert flow._execute_next_phase(state) is None and flow.flow_phase == "enter_room"
+    assert flow.current_room.room_type == RoomType.REST
+    assert map_data.get_current_node() is campfire
+    assert state.current_floor == campfire.floor and state.floor_in_act == 0
+    assert state.random_streams["misc"].export_state() == StreamRandom(state.random_streams.seed + campfire.floor).export_state()
+    assert flow._execute_next_phase(state) is None and flow.flow_phase == "select_room"
+
+    assert manager.get_available_moves() == [shop]
+    assert flow._execute_next_phase(state) is None and flow.flow_phase == "enter_room"
+    assert flow.current_room.room_type == RoomType.MERCHANT
+    assert state.current_floor == shop.floor and state.floor_in_act == 1
+    assert map_data.visited_path == [(0, campfire.position), (1, shop.position)]
+
 
 @pytest.mark.parametrize('act', [4, 5])
 def test_victory_without_keys_or_after_heart_remains_terminal(act):

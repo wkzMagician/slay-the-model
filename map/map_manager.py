@@ -189,10 +189,14 @@ class MapManager:
                      and getattr(relic, "charges", 0) > 0), None)
 
     def _can_move_to(self, node: MapNode) -> bool:
+        next_floor = self.map_data.current_floor + 1
+        if node.floor != self._get_act_start_floor(self.act_id) + next_floor:
+            return False
+        if self.act_id == 4 and next_floor == 0:
+            return True
         current = self.map_data.get_current_node()
         return (
             current is not None
-            and node.floor == self._get_act_start_floor(self.act_id) + self.map_data.current_floor + 1
             and (node.position in current.connections_up
                  or (bool(current.connections_up) and self._wing_boots() is not None))
         )
@@ -208,6 +212,8 @@ class MapManager:
             return []
         
         next_floor = self.map_data.current_floor + 1
+        if self.act_id == 4 and next_floor == 0:
+            return self.map_data.nodes[0][:]
         current = self.map_data.get_current_node()
         if current is None:
             return []
