@@ -647,7 +647,7 @@ events:
 
       You cannot make out the writing on the coffin, however, you do notice black fog seeping out from the sides.'
   the_moai_head:
-    jump_inside_detail: "Heal to full HP, then lose {hp} HP."
+    jump_inside_detail: "Lose {hp} Max HP, then heal to full HP."
     offer_golden_idol_detail: "Lose Golden Idol. Gain 333 Gold."
     title: The Moai Head
     offer_golden_idol: Offer Golden Idol

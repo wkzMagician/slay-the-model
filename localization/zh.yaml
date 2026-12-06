@@ -628,7 +628,7 @@ events:
 
       你辨认不出石棺上的字迹，但你能注意到有 黑色的雾气 从石棺的两侧渗透出来。'
   the_moai_head:
-    jump_inside_detail: "回复全部生命，然后失去 {hp} 点生命。"
+    jump_inside_detail: "失去 {hp} 点最大生命，然后回复至满生命。"
     offer_golden_idol_detail: "失去黄金神像。获得 333 金币。"
     title: 摩艾石像
     offer_golden_idol: 献上金神像
