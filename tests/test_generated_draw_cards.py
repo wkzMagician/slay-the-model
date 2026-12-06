@@ -1,21 +1,26 @@
 import pytest
 
 from actions.card import AddCardAction
+from actions.combat_damage import DealDamageAction
 from cards.colorless.beta import Beta
 from cards.colorless.burn import Burn
 from cards.colorless.expunger import Expunger
 from cards.colorless.insight import Insight
 from cards.colorless.omega import Omega
 from cards.colorless.through_violence import ThroughViolence
+from cards.colorless.wound import Wound
 from cards.ironclad.strike import Strike
 from cards.watcher.alpha import Alpha
 from cards.watcher.conjure_blade import ConjureBlade
 from cards.watcher.evaluate import Evaluate
 from cards.watcher.reach_heaven import ReachHeaven
+from enemies.act3.dagger import Dagger
 from enemies.act3.orb_walker import OrbWalker
+from engine.combat import Combat
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom
 from powers.definitions.study import StudyPower
+from utils.result_types import GameTerminalState
 
 
 @pytest.mark.parametrize("pile_size", [0, 4])
@@ -77,3 +82,50 @@ def test_laser_deals_damage_before_adding_burns(monkeypatch, pile_size):
     assert draw[:expected_index] + draw[expected_index + 1:] == before
     assert len(discard) == 2 and isinstance(discard[-1], Burn)
     assert rng.export_state() == reference.export_state()
+
+
+@pytest.mark.parametrize(("hp", "block"), [(40, 0), (40, 9), (1, 0)])
+def test_dagger_wound_is_added_after_nonlethal_damage(monkeypatch, hp, block):
+    player = game_state.player
+    enemy = Dagger()
+    combat = Combat(enemies=[enemy])
+    combat._init_combat()
+    game_state.drive_actions()
+    player.hp, player.block = hp, block
+    discard = player.card_manager.get_pile("discard_pile")
+    prior_card = Strike()
+    discard[:] = [prior_card]
+    original_damage = DealDamageAction.execute
+    original_add = AddCardAction.execute
+    order = []
+    rng = game_state.random_streams["card_random"]
+    rng_before = rng.export_state()
+
+    def observe_damage(action):
+        assert discard == [prior_card]
+        original_damage(action)
+        assert discard == [prior_card]
+        order.append("damage")
+
+    def observe_add(action):
+        assert order == ["damage"]
+        assert action.source == "enemy"
+        original_add(action)
+        order.append("wound")
+
+    monkeypatch.setattr(DealDamageAction, "execute", observe_damage)
+    monkeypatch.setattr(AddCardAction, "execute", observe_add)
+    assert enemy.current_intention is enemy.intentions["Wound"]
+    result = combat.execute_enemy_phase()
+
+    assert player.hp == max(0, hp - (9 - block))
+    assert player.block == 0
+    if player.is_dead():
+        assert result == GameTerminalState.GAME_LOSE
+        assert order == ["damage"]
+        assert discard == [prior_card]
+    else:
+        assert result is None
+        assert order == ["damage", "wound"]
+        assert discard[0] is prior_card and isinstance(discard[-1], Wound) and len(discard) == 2
+    assert rng.export_state() == rng_before

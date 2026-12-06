@@ -1,10 +1,9 @@
 """Dagger minion intentions for Slay the Model."""
-from engine.runtime_api import add_action, add_actions
-
-from typing import List
-
+from actions.base import LambdaAction
+from actions.card import AddCardAction
 from actions.combat import AttackAction, RemoveEnemyAction
 from enemies.intention import Intention
+from engine.runtime_api import add_actions
 
 
 class WoundIntention(Intention):
@@ -16,21 +15,20 @@ class WoundIntention(Intention):
     
     def execute(self) -> None:
         """Execute Wound intention."""
+        from engine.game_state import game_state
+        
+        add_actions([
+            AttackAction(self.base_damage, game_state.player, self.enemy, "attack"),
+            LambdaAction(self._add_wound),
+        ])
+
+    @staticmethod
+    def _add_wound() -> None:
         from cards.colorless import Wound
         from engine.game_state import game_state
-        
-        # Add Wound to player's discard pile
-        game_state.player.card_manager.get_pile("discard_pile").append(Wound())
-        
-        from engine.game_state import game_state
-        add_actions(
-        [AttackAction(
-            self.base_damage,
-            game_state.player,
-            self.enemy,
-            "attack"
-        )]
-        )
+
+        if not game_state.player.is_dead():
+            AddCardAction(Wound(), "discard_pile", source="enemy").execute()
 
 
 class ExplodeIntention(Intention):
