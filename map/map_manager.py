@@ -133,7 +133,7 @@ class MapManager:
                                [0] if offset < len(tail) - 1 else [])
                 node.map_x = 3
                 nodes.append([node])
-        self._act_floor_counts[self.act_id] = len(nodes)
+        self._act_floor_counts[self.act_id] = len(nodes) + int(self.act_id == 4)
         self.map_data.nodes = nodes
         return self.map_data
 
@@ -404,6 +404,9 @@ class MapManager:
         for prev_act in range(1, act_id):
             start_floor += floor_counts.get(prev_act, 18)
         
+        if act_id == 4:
+            # The campfire is the first room after the previous victory room.
+            start_floor += 1
         return start_floor
     
     def display_map_for_human(self):

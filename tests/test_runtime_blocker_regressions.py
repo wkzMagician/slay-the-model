@@ -16,7 +16,7 @@ from engine.combat import Combat
 from engine.game_flow import GameFlow
 from engine.input_protocol import InputRequest
 from engine.game_state import game_state as state
-from engine.random_streams import StreamRandom
+from engine.random_streams import ROOM_DOMAINS, StreamRandom
 from events.dead_adventurer import DeadAdventurer
 from events.hypnotizing_mushrooms import HypnotizingColoredMushrooms
 from events.mind_bloom import MindBloom
@@ -94,6 +94,8 @@ def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
     flow._execute_init_act_phase(state)
     assert state.map_manager.act_id == 4
     assert state.player.hp == healed
+    door_floor = 52 if ascension >= 20 else 51
+    assert state.current_floor == door_floor
 
     manager = state.map_manager
     map_data = manager.map_data
@@ -109,15 +111,26 @@ def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
     assert flow._execute_next_phase(state) is None and flow.flow_phase == "enter_room"
     assert flow.current_room.room_type == RoomType.REST
     assert map_data.get_current_node() is campfire
-    assert state.current_floor == campfire.floor and state.floor_in_act == 0
-    assert state.random_streams["misc"].export_state() == StreamRandom(state.random_streams.seed + campfire.floor).export_state()
+    assert state.current_floor == campfire.floor == door_floor + 1
+    assert (state.current_act, state.floor_in_act) == (4, 1)
+    room_rng = StreamRandom(state.random_streams.seed + campfire.floor).export_state()
+    assert all(state.random_streams[name].export_state() == room_rng for name in ROOM_DOMAINS)
     assert flow._execute_next_phase(state) is None and flow.flow_phase == "select_room"
 
     assert manager.get_available_moves() == [shop]
     assert flow._execute_next_phase(state) is None and flow.flow_phase == "enter_room"
     assert flow.current_room.room_type == RoomType.MERCHANT
-    assert state.current_floor == shop.floor and state.floor_in_act == 1
+    assert state.current_floor == shop.floor == door_floor + 2
+    assert (state.current_act, state.floor_in_act) == (4, 2)
     assert map_data.visited_path == [(0, campfire.position), (1, shop.position)]
+
+    for offset, kind in ((3, RoomType.ELITE), (4, RoomType.BOSS), (5, RoomType.VICTORY)):
+        [node] = manager.get_available_moves()
+        assert (node.floor, node.room_type) == (door_floor + offset, kind)
+        destination = manager.move_to_node(node.floor, node.position)
+        assert destination.room_type == kind and state.current_floor == node.floor
+        assert state.current_act == (4 if offset < 5 else 5)
+    assert destination.enter() == GameTerminalState.GAME_WIN
 
 
 @pytest.mark.parametrize('act', [4, 5])
