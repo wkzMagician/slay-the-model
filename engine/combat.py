@@ -14,7 +14,7 @@ from actions.display import DisplayTextAction, InputRequestAction
 from enemies.base import Enemy
 from utils.option import Option
 from utils.result_types import GameTerminalState
-from utils.types import CombatType
+from utils.types import CombatType, StatusType
 from localization import LocalStr, Localizable, t
 from engine.messages import (
     CombatEndedMessage,
@@ -642,7 +642,9 @@ class Combat(Localizable):
         self.combat_ended = False
         self.player_turn_ended = False
         
-        # Clear player powers at start of each combat (powers don't persist between combats)
+        # Reset combat state before any opening relics or powers take effect.
+        game_state.player.block = 0
+        game_state.player.status_manager.status = StatusType.NEUTRAL
         game_state.player.powers = []
         game_state.player.energy = game_state.player.max_energy
         
@@ -700,7 +702,6 @@ class Combat(Localizable):
         from engine.game_state import game_state
         from localization import t
         from actions.watcher import ChangeStanceAction
-        from utils.types import StatusType
         
         # Print player turn header
         tui_print(f"\n{t('ui.player_turn', default='=== Player Turn ===')}")
