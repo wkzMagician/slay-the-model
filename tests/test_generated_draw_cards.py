@@ -8,6 +8,7 @@ from cards.colorless.dazed import Dazed
 from cards.colorless.expunger import Expunger
 from cards.colorless.insight import Insight
 from cards.colorless.omega import Omega
+from cards.colorless.slimed import Slimed
 from cards.colorless.through_violence import ThroughViolence
 from cards.colorless.void import Void
 from cards.colorless.wound import Wound
@@ -20,6 +21,7 @@ from enemies.act3.awakened_one import AwakenedOne
 from enemies.act3.dagger import Dagger
 from enemies.act3.deca import Deca
 from enemies.act3.orb_walker import OrbWalker
+from enemies.act4.corrupt_heart import CorruptHeart
 from engine.combat import Combat
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom
@@ -102,6 +104,38 @@ def test_sludge_inserts_void_only_after_surviving_damage(pile_size, hp, fairy):
         DrawCardsAction(1).execute()
         game_state.drive_actions()
         assert player.energy == 2
+    assert rng.export_state() == reference.export_state()
+
+
+@pytest.mark.parametrize("pile_size", [0, 1, 4])
+def test_heart_debilitate_inserts_statuses_in_order_before_next_draw(pile_size):
+    player = game_state.player
+    enemy = CorruptHeart()
+    combat = Combat(enemies=[enemy])
+    combat._init_combat()
+    game_state.drive_actions()
+    draw = player.card_manager.get_pile("draw_pile")
+    hand = player.card_manager.get_pile("hand")
+    draw[:] = [Strike() for _ in range(pile_size)]
+    hand.clear()
+    rng = game_state.random_streams["card_random"]
+    reference = StreamRandom(78)
+    rng.restore_state(reference.export_state())
+    expected = [type(card) for card in draw]
+    for status in (Dazed, Slimed, Wound, Burn, Void):
+        index = reference.randint(0, len(expected) - 1) if expected else 0
+        expected.insert(index, status)
+
+    enemy.intentions["Debilitate"].execute()
+    game_state.drive_actions()
+
+    assert [type(card) for card in draw] == expected
+    assert rng.export_state() == reference.export_state()
+    top = draw[-1]
+    DrawCardsAction(1).execute()
+    game_state.drive_actions()
+    assert hand == [top]
+    assert [type(card) for card in draw] == expected[:-1]
     assert rng.export_state() == reference.export_state()
 
 

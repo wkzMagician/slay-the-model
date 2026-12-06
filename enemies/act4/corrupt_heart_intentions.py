@@ -39,12 +39,12 @@ class Debilitate(Intention):
             ApplyPowerAction(FrailPower(amount=2, duration=2, owner=player), player, source=self.enemy),
         ]
 
-        for status_cls in (Burn, Dazed, Slimed, Void, Wound):
+        for status_cls in (Dazed, Slimed, Wound, Burn, Void):
             actions.append(
                 AddCardAction(
                     card=status_cls(),
                     dest_pile="draw_pile",
-                    position=PilePosType.TOP,
+                    position=PilePosType.RANDOM,
                 )
             )
         from engine.game_state import game_state
