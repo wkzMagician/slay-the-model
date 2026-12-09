@@ -1,3 +1,5 @@
+from engine.messages import DamageResolvedMessage
+from engine.subscriptions import MessagePriority, subscribe
 """
 Shop Relics
 Relics available only at shop.
@@ -96,13 +98,14 @@ class HandDrill(Relic):
         super().__init__()
         self.rarity = RarityType.SHOP
 
-    def on_damage_dealt(self, damage, target, source=None, card=None, damage_type="direct"):
+    @subscribe(DamageResolvedMessage, priority=MessagePriority.PLAYER_RELIC)
+    def on_damage_resolved(self, result: DamageResolvedMessage):
+        from enemies.base import Enemy
         from engine.game_state import game_state
-        add_actions(
-        [ApplyPowerAction(power="Vulnerable", target=target,
-                                 amount=2, duration=2)]
-        )
-        return
+
+        if result.block_broken and result.source is game_state.player and isinstance(result.target, Enemy):
+            add_action(ApplyPowerAction(power="Vulnerable", target=result.target, amount=2, duration=2))
+
 
 @register("relic")
 class LeesWaffle(Relic):

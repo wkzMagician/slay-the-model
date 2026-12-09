@@ -21,6 +21,7 @@ from engine.messages import (
     EnemyHpDepletedMessage,
     EnemyDefeatedMessage,
     DamageDealtMessage,
+    DamageResolvedMessage,
     DirectHpLossMessage,
     EliteVictoryMessage,
     FatalDamageMessage,
@@ -255,6 +256,11 @@ def _build_contracts() -> dict[type[GameMessage], MessageContract]:
             message_type=DamageDealtMessage,
             param_names=("damage", "target", "source", "card", "damage_type"),
             binder=_bind(_AMOUNT, _TARGET, _SOURCE, _CARD, _DAMAGE_TYPE),
+        ),
+        DamageResolvedMessage: MessageContract(
+            message_type=DamageResolvedMessage,
+            param_names=("result",),
+            binder=_bind(lambda _bound_method, message: message),
         ),
         FatalDamageMessage: MessageContract(
             message_type=FatalDamageMessage,

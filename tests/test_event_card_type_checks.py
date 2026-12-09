@@ -4,7 +4,7 @@ from typing import cast
 
 from actions.card import RemoveCardAction, RemoveRandomCardAction
 from actions.card_choice import ChooseRemoveCardAction
-from actions.combat import LoseHPAction
+from actions.combat import DealDamageAction
 from actions.display import InputRequestAction
 from cards.colorless.doubt import Doubt
 from cards.ironclad.bash import Bash
@@ -16,7 +16,7 @@ from events.divine_fountain import DivineFountain
 from events.falling import Falling
 from events.wing_statue import WingStatue
 from tests.test_combat_utils import create_test_helper
-from utils.types import CardType
+from utils.types import CardType, DamageType
 
 
 def _input_request() -> InputRequestAction:
@@ -62,12 +62,10 @@ def test_wing_statue_offers_gold_for_an_attack_dealing_at_least_10():
 
     weak_options = _options(WingStatue())
     assert not weak_options[1].enabled
-    pray = next(
-        option
-        for option in weak_options
-        if any(isinstance(action, LoseHPAction) for action in option.actions)
-    )
-    assert any(isinstance(action, LoseHPAction) and action.amount == 7 for action in pray.actions)
+    pray = weak_options[0]
+    damage = next(action for action in pray.actions if isinstance(action, DealDamageAction))
+    assert damage.damage == 7 and damage.damage_type == DamageType.PHYSICAL
+    assert damage.source is damage.target is player
     assert any(isinstance(action, ChooseRemoveCardAction) for action in pray.actions)
 
     bash.upgrade()

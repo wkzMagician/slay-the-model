@@ -9,10 +9,11 @@ from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.reward import AddGoldAction, LoseGoldAction
-from actions.combat import LoseHPAction
+from actions.combat import DealDamageAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
+from utils.types import DamageType
 
 
 @register_event(category='event', event_id='world_of_goop', acts=[1], weight=100)
@@ -39,7 +40,10 @@ class WorldOfGoop(Event):
                 name=LocalStr('events.world_of_goop.gather'),
                 detail=LocalStr('events.world_of_goop.gather_detail'),
                 actions=[
-                    LoseHPAction(amount=11),
+                    DealDamageAction(
+                        11, target=game_state.player, source=game_state.player,
+                        damage_type=DamageType.PHYSICAL, damage_is_calculated=True,
+                    ),
                     AddGoldAction(amount=75)
                 ]
             ),

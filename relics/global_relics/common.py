@@ -18,7 +18,6 @@ from utils.types import RarityType, CardType
 from utils.registry import register
 
 # Already implemented relics
-from utils.damage_phase import DamagePhase
 
 @register("relic")
 class Akabeko(Relic):
@@ -506,13 +505,13 @@ class TheBoot(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.COMMON
-        self.damage_phase = DamagePhase.CAPPING  # Minimum damage clamping
-    
-    def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Increase damage to 5 if it's 4 or less from Attack cards."""
-        if card and hasattr(card, 'card_type') and card.card_type == CardType.ATTACK:
-            if base_damage <= 4:
-                return 5
+
+    def modify_unblocked_damage_dealt(self, base_damage: int, target) -> int:
+        """Raise one to four unblocked attack damage against an enemy to five."""
+        from enemies.base import Enemy
+
+        if isinstance(target, Enemy) and 0 < base_damage < 5:
+            return 5
         return base_damage
 
 @register("relic")

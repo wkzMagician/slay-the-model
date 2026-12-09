@@ -8,10 +8,11 @@ from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import UpgradeRandomCardAction
-from actions.combat import LoseHPAction
+from actions.combat import DealDamageAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
+from utils.types import DamageType
 
 
 @register_event(category='event', event_id='shining_light', acts=[1], weight=100)
@@ -42,7 +43,10 @@ class ShiningLight(Event):
                 enabled=upgrade_count > 0,
                 disabled_reason=LocalStr('events.shining_light.no_upgradable_cards'),
                 actions=[
-                    LoseHPAction(percent=hp_percent),
+                    DealDamageAction(
+                        int(game_state.player.max_hp * hp_percent), target=game_state.player, source=game_state.player,
+                        damage_type=DamageType.PHYSICAL, damage_is_calculated=True,
+                    ),
                     UpgradeRandomCardAction(count=2, selection_kind="shuffle"),
                 ]
             ),

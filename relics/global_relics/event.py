@@ -237,21 +237,7 @@ class OddMushroom(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.EVENT
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str = "direct") -> int:
-        """Reduce Vulnerable damage from 50% to 25%."""
-        from engine.game_state import game_state
 
-        player = getattr(game_state, "player", None)
-        if not player:
-            return base_damage
-
-        for power in getattr(player, "powers", []):
-            if getattr(power, "name", "") == "Vulnerable":
-                # Vulnerable multiplier has already been applied (x1.5).
-                # Convert to x1.25 by multiplying by 5/6.
-                return int(base_damage * 5 / 6)
-        return base_damage
 
 @register("relic")
 class SsserpentHead(Relic):

@@ -461,7 +461,7 @@ class Card(Localizable):
                 actions.append(HealAction(amount=heal_value))
             elif self.heal < 0:
                 hp_loss = abs(resolve_card_value(self, 'heal'))
-                actions.append(LoseHPAction(amount=hp_loss))
+                actions.append(LoseHPAction(amount=hp_loss, target=source, source=source, card=self))
             
             # 抽牌
             if self.draw > 0:

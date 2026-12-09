@@ -44,6 +44,7 @@ from powers.definitions.no_draw import NoDrawPower
 from powers.definitions.battle_trance_draw_power import BattleTranceDrawPower
 from powers.definitions.buffer import BufferPower
 from powers.definitions.rupture import RupturePower
+from powers.definitions.angry import AngryPower
 from powers.definitions.enrage import EnragePower
 from powers.definitions.entangled import EntangledPower
 from powers.definitions.curiosity import CuriosityPower

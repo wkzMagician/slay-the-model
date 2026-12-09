@@ -39,12 +39,12 @@ class BufferPower(Power):
         """Attempt to prevent damage. Returns True if damage is prevented.
         
         Args:
-            amount: The amount of damage to potentially prevent (ignored by Buffer)
+            amount: The positive amount of damage to potentially prevent.
         
         Decrements the buffer count and returns True if there was a buffer
         charge available.
         """
-        if self.amount > 0:
+        if amount > 0 and self.amount > 0:
             self.amount -= 1
             if self.owner and self.amount <= 0:
                 self.owner.remove_power(self)

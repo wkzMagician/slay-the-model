@@ -5,6 +5,7 @@ Increases damage taken by 50% per stack.
 from typing import Any
 from powers.base import Power, StackType
 from utils.registry import register
+from utils.damage_phase import DamagePhase
 
 
 @register("power")
@@ -13,6 +14,7 @@ class VulnerablePower(Power):
     
     name = "Vulnerable"
     description = "Increases damage taken by 50% per stack."
+    modify_phase = DamagePhase.MULTIPLICATIVE
     stack_type = StackType.DURATION
     decays_at_round_end = True
     amount_equals_duration = True
@@ -28,6 +30,12 @@ class VulnerablePower(Power):
             duration = amount
         super().__init__(amount=amount, duration=duration, owner=owner)
 
-    def get_damage_taken_multiplier(self) -> float:
-        """Return damage multiplier. Vulnerable increases damage taken by 50%."""
-        return 1.5
+    def modify_attack_damage_taken(self, damage: float, attacker, target) -> float:
+        from player.player import Player
+
+        if isinstance(target, Player):
+            if any(getattr(relic, "idstr", None) == "OddMushroom" for relic in target.relics):
+                return damage * 1.25
+        elif isinstance(attacker, Player) and any(getattr(relic, "idstr", None) == "PaperPhrog" for relic in attacker.relics):
+            return damage * 1.75
+        return damage * 1.5

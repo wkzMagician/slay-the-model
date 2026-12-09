@@ -10,8 +10,6 @@ from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDa
 from relics.base import Relic
 from utils.types import RarityType, CardType
 from utils.registry import register
-from utils.damage_phase import DamagePhase
-from utils.types import DamageType
 
 # NOTE: AddGoldAction and other reward actions must be imported lazily inside methods
 # to avoid circular import between actions.reward -> relics.base -> relics.global_relics.rare
@@ -421,11 +419,10 @@ class Torii(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.modify_phase = DamagePhase.CAPPING  # Caps qualifying attack damage to 1
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str | DamageType = DamageType.MAGICAL) -> int:
+
+    def modify_unblocked_damage_taken(self, base_damage: int, source=None) -> int:
         """Reduce small incoming attack damage to 1."""
-        if source is not None and damage_type in {"attack", DamageType.PHYSICAL} and 1 < base_damage <= 5:
+        if source is not None and 1 < base_damage <= 5:
             return 1
         return base_damage
 
@@ -436,9 +433,8 @@ class TungstenRod(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.damage_phase = DamagePhase.ADDITIVE  # -1 to all damage
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str = "direct") -> int:
+
+    def modify_final_hp_loss(self, base_damage: int) -> int:
         """Reduce all HP loss by 1."""
         if base_damage > 0:
             return max(0, base_damage - 1)

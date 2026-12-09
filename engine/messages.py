@@ -264,6 +264,18 @@ class DamageDealtMessage(GameMessage):
 
 
 @dataclass(frozen=True)
+class DamageResolvedMessage(GameMessage):
+    """A resolved hit, including block break and actual HP loss."""
+
+    target: "Creature"
+    source: Any
+    card: Optional["Card"]
+    damage_type: str
+    hp_lost: int
+    block_broken: bool
+
+
+@dataclass(frozen=True)
 class FatalDamageMessage(GameMessage):
     """A damage instance has already delivered a killing blow."""
 
@@ -359,6 +371,7 @@ EXPLICIT_SUBSCRIPTION_MESSAGE_TYPES = (
     EnemyHpDepletedMessage,
     EnemyDefeatedMessage,
     DamageDealtMessage,
+    DamageResolvedMessage,
     FatalDamageMessage,
     DirectHpLossMessage,
     EliteVictoryMessage,

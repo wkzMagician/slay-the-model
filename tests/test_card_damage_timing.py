@@ -365,8 +365,6 @@ def test_random_card_notifies_every_enemy_card_listener_once(
 
     assert len(choices) == card.attack_times
     if power_class is SlowPower:
-        # The pre-existing Slow trigger-order discrepancy is outside scope;
-        # this asserts notification counts, not damage-equivalence timing.
         assert [power.amount for power in powers] == [1, 1]
     elif power_class is TimeWarpPower:
         assert [power.counter for power in powers] == [1, 1]

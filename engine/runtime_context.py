@@ -245,7 +245,8 @@ class RuntimeContext:
 
         add_creature(getattr(message, "owner", None))
         add_creature(getattr(message, "target", None))
-        add_creature(getattr(message, "source", None))
+        if type(message).__name__ != "PhysicalAttackTakenMessage":
+            add_creature(getattr(message, "source", None))
         add_creature(getattr(message, "creature", None))
 
         for enemy in list(getattr(message, "enemies", []) or []):

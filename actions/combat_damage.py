@@ -223,6 +223,7 @@ class LoseHPAction(Action):
     def execute(self) -> None:
         from engine.game_state import game_state
         from engine.messages import AnyHpLostMessage, DirectHpLossMessage, HpLostMessage
+        from utils.dynamic_values import resolve_final_hp_loss
 
         lose_target = self.target if self.target else game_state.player
 
@@ -245,12 +246,12 @@ class LoseHPAction(Action):
                 damage_type=DamageType.HP_LOSS,
             )
 
-            if lose_target.try_prevent_damage(hp_loss):
+            if hp_loss > 0 and lose_target.try_prevent_damage(hp_loss):
                 print(t("ui.hp_loss_prevented", default="HP loss prevented.", amount=hp_loss))
                 return
 
             old_hp = lose_target.hp
-            lose_target.hp -= hp_loss
+            lose_target.hp -= resolve_final_hp_loss(hp_loss, lose_target)
             lost = old_hp - lose_target.hp
             print(t("ui.lost_hp", default=f"Lost {lost} HP.", amount=lost))
             publish_message(
@@ -368,11 +369,17 @@ class DealDamageAction(Action):
             AnyHpLostMessage,
             CreatureDiedMessage,
             DamageDealtMessage,
+            DamageResolvedMessage,
             FatalDamageMessage,
             PhysicalAttackDealtMessage,
             PhysicalAttackTakenMessage,
         )
-        from utils.dynamic_values import resolve_calculated_damage, resolve_potential_damage
+        from utils.dynamic_values import (
+            resolve_calculated_damage,
+            resolve_final_hp_loss,
+            resolve_potential_damage,
+            resolve_unblocked_damage,
+        )
 
         if not self.target or self.target.is_dead():
             return
@@ -390,24 +397,31 @@ class DealDamageAction(Action):
             )
 
         block_absorbed = min(self.target.block, damage_amount)
-        hp_loss = damage_amount - block_absorbed
+        self.target.block -= block_absorbed
+        block_broken = block_absorbed > 0 and self.target.block == 0
+        hp_loss = resolve_unblocked_damage(
+            damage_amount - block_absorbed, self.source, self.target, self.damage_type,
+        )
 
-        if hp_loss > 0 and hasattr(self.target, "try_prevent_damage") and self.target.try_prevent_damage(hp_loss):
-            self.target.block -= block_absorbed
+        if hp_loss > 0 and self.target.try_prevent_damage(hp_loss):
             target_name = getattr(self.target, "name", getattr(self.target, "character", "Unknown"))
             target_name = _localize_character_name(target_name)
             print(t("combat.buffer_prevented", default="{target_name}'s Buffer prevented the damage!", target_name=target_name))
+            publish_message(DamageResolvedMessage(
+                self.target, self.source, self.card, self.damage_type, 0, block_broken,
+            ))
             return
 
         old_hp = self.target.hp
         damage_dealt = self.target.take_damage(
-            damage_amount,
+            resolve_final_hp_loss(hp_loss, self.target),
             source=self.source,
             card=self.card,
             damage_type=self.damage_type,
         )
+        hp_lost = old_hp - self.target.hp
         if self.heal_from_damage is not None:
-            self.heal_from_damage.amount += max(0, old_hp - self.target.hp)
+            self.heal_from_damage.amount += hp_lost
 
         target_name = getattr(self.target, "name", None)
         if target_name is None:
@@ -426,19 +440,22 @@ class DealDamageAction(Action):
                 damage_type=self.damage_type,
             )
         )
-        if damage_dealt > 0:
+        publish_message(DamageResolvedMessage(
+            self.target, self.source, self.card, self.damage_type, hp_lost, block_broken,
+        ))
+        if hp_lost > 0:
             publish_message(
                 AnyHpLostMessage(
                     target=self.target,
-                    amount=damage_dealt,
+                    amount=hp_lost,
                     source=self.source,
                     card=self.card,
                 )
             )
-            if self.damage_type == DamageType.PHYSICAL:
+            if self.damage_type == DamageType.PHYSICAL and self.source is not self.target:
                 publish_message(
                     PhysicalAttackTakenMessage(
-                        amount=damage_dealt,
+                        amount=hp_lost,
                         target=self.target,
                         source=self.source,
                         card=self.card,

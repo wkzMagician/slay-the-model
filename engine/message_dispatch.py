@@ -5,7 +5,7 @@ from typing import List
 
 from engine.message_contracts import invoke_subscription_contract
 from engine.message_helpers import as_actions
-from engine.messages import GameMessage, PhysicalAttackTakenMessage
+from engine.messages import AnyHpLostMessage, GameMessage, PhysicalAttackTakenMessage
 from engine.subscriptions import iter_bound_subscribers
 
 
@@ -22,12 +22,14 @@ _PLAYER_TURN_MESSAGES = {"PlayerTurnStartedMessage", "PlayerTurnEndedMessage"}
 
 def _owner_hook_applies(participant, message: GameMessage, method_name: str) -> bool:
     """Apply owner checks to hooks that are scoped to a creature."""
-    if (
-        isinstance(message, PhysicalAttackTakenMessage)
-        and method_name == "on_physical_attack_taken"
-        and getattr(participant, "requires_owner_as_attack_target", False)
-    ):
-        return participant.owner is not None and participant.owner is message.target
+    if isinstance(message, PhysicalAttackTakenMessage) and method_name == "on_physical_attack_taken":
+        owner = getattr(participant, "owner", None)
+        if owner is not None or getattr(participant, "requires_owner_as_attack_target", False):
+            return owner is message.target
+        if participant is message.source:
+            return participant is message.target
+    if isinstance(message, AnyHpLostMessage) and getattr(participant, "requires_owner_as_hp_loss_target", False):
+        return participant.owner is message.target
     if method_name not in _OWNER_SCOPED_TURN_HOOKS:
         return True
     if type(message).__name__ not in _PLAYER_TURN_MESSAGES:

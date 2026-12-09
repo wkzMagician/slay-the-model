@@ -426,17 +426,6 @@ class PaperPhrog(Relic):
         super().__init__()
         self.namespace = "ironclad"
         self.rarity = RarityType.UNCOMMON
-        self.damage_phase = DamagePhase.MULTIPLICATIVE  # Vulnerable multiplier adjustment
-
-    def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Vulnerable increases damage by 75% instead of 50%."""
-        if target and hasattr(target, "powers"):
-            for power in target.powers:
-                if getattr(power, "name", "") == "Vulnerable":
-                    # Vulnerable multiplier (x1.5) is applied later in pipeline.
-                    # Pre-scale by 7/6 so total becomes x1.75.
-                    return int(base_damage * 7 / 6)
-        return base_damage
 
 
 @register("relic")

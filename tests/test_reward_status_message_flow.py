@@ -143,13 +143,12 @@ def test_lose_hp_action_publishes_hp_lost_message(monkeypatch):
     enemy = helper.create_enemy(Cultist, hp=30)
     helper.start_combat([enemy])
     player.add_power(RupturePower(amount=1, owner=player))
-    card = enemy  # just a non-None sentinel won't work with Rupture semantics
     from cards.ironclad.bloodletting import Bloodletting
     bloodletting = Bloodletting()
 
     published = _capture_published_message_types(helper.game_state, monkeypatch)
 
-    LoseHPAction(amount=3, target=player, card=bloodletting, source=bloodletting).execute()
+    LoseHPAction(amount=3, target=player, card=bloodletting, source=player).execute()
     helper.game_state.drive_actions()
 
     assert "HpLostMessage" in published

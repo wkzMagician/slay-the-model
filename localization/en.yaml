@@ -2095,6 +2095,12 @@ cards:
       name: 'Wreath of Flame'
       description: 'Your next Attack deals {magic.bonus} additional damage.'
 powers:
+  Angry:
+    name: "Angry"
+    description: "When attacked and dealt damage, gain {amount} Strength."
+  SharpHide:
+    name: "Sharp Hide"
+    description: "Whenever you play an Attack, take {amount} damage."
   GenericStrengthUpPower:
     name: Strength Up
     description: "At the end of each round, gains {amount} Strength."
