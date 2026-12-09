@@ -12,6 +12,7 @@ from actions.reward import AddRelicAction, LoseRelicAction
 from actions.combat import ModifyMaxHpAction as ModifyMaxHPAction, LoseHPAction
 from localization import LocalStr
 from utils.option import Option
+from utils.compatible_random import float32, java_round_float
 from engine.game_state import game_state
 from cards.colorless import Decay
 from relics.global_relics.event import GoldenIdol, BloodyIdol
@@ -36,6 +37,7 @@ class ForgottenAltar(Event):
         
         # HP sacrifice percentage
         hp_percent = 0.35 if game_state.ascension >= 15 else 0.25
+        hp_loss = java_round_float(float32(game_state.player.max_hp * float32(hp_percent)))
         
         # Build options
         options = []
@@ -53,10 +55,10 @@ class ForgottenAltar(Event):
         options.extend([
             Option(
                 name=LocalStr('events.forgotten_altar.sacrifice'),
-                detail=LocalStr('events.forgotten_altar.sacrifice_detail', percent=int(hp_percent * 100)),
+                detail=LocalStr('events.forgotten_altar.sacrifice_detail', amount=hp_loss),
                 actions=[
                     ModifyMaxHPAction(amount=5),
-                    LoseHPAction(percent=hp_percent)
+                    LoseHPAction(amount=hp_loss)
                 ]
             ),
             Option(

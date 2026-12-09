@@ -1,14 +1,13 @@
 """Centurion specific intentions."""
-from engine.runtime_api import add_action, add_actions
+from typing import TYPE_CHECKING
 
-import random
-from typing import List, TYPE_CHECKING
+from engine.random_streams import get_rng
+from engine.runtime_api import add_actions
 
 from enemies.intention import Intention
 
 if TYPE_CHECKING:
     from enemies.base import Enemy
-    from actions.base import Action
 
 
 class SlashIntention(Intention):
@@ -16,7 +15,9 @@ class SlashIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("slash", enemy)
-        self.base_damage = 12
+        from engine.game_state import game_state
+
+        self.base_damage = 14 if game_state.ascension >= 2 else 12
     
     def execute(self) -> None:
         """Execute Slash: deals damage to player."""
@@ -39,33 +40,36 @@ class SlashIntention(Intention):
 
 
 class ProtectIntention(Intention):
-    """Protect - Gives Mystic 15 Block, or self 15 Block if alone (20 on A3+)."""
+    """Give a random ally 15 Block (20 on A17+), or protect self if alone."""
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("protect", enemy)
-        self.base_block = 15
+        from engine.game_state import game_state
+
+        self.base_block = 20 if game_state.ascension >= 17 else 15
     
     def execute(self) -> None:
-        """Execute Protect: gives Block to Mystic or self."""
         from actions.combat import GainBlockAction
         from engine.game_state import game_state
-        
-        # Check if Mystic is alive
-        if game_state and game_state.combat:
-            for enemy in game_state.combat.enemies:
-                if enemy.__class__.__name__ == 'Mystic' and enemy.is_alive:
-                    from engine.game_state import game_state
-                    add_actions([GainBlockAction(block=self.base_block, target=enemy)])
-                    return
-        # If alone or no Mystic, give block to self
-        from engine.game_state import game_state
-        add_actions([GainBlockAction(block=self.base_block, target=self.enemy)])
+
+        combat = game_state.current_combat
+        allies = [
+            enemy for enemy in combat.enemies
+            if enemy is not self.enemy and enemy.is_alive
+            and (enemy.current_intention is None or enemy.current_intention.name != "escape")
+        ] if combat is not None else []
+        target = get_rng("ai").choice(allies) if allies else self.enemy
+        add_actions([GainBlockAction(block=self.base_block, target=target)])
+
+
 class FuryIntention(Intention):
     """Fury - Deals 6x3 damage (7x3 on A3+)."""
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("fury", enemy)
-        self.base_damage = 6
+        from engine.game_state import game_state
+
+        self.base_damage = 7 if game_state.ascension >= 2 else 6
         self.hits = 3
     
     def execute(self) -> None:

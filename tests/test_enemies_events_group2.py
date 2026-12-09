@@ -124,12 +124,16 @@ def test_enemy_ritual_stacks_without_resetting_first_round_or_using_amount_as_du
     assert strength.duration == -1
 
 
-@pytest.mark.parametrize('slime_cls,expected_frail,expected_slimed,damage', [
-    (SpikeSlimeM, 1, 1, 10), (SpikeSlimeL, 2, 2, 16),
+@pytest.mark.parametrize('slime_cls,ascension,expected_frail,expected_slimed,damage', [
+    (SpikeSlimeM, 0, 1, 1, 8), (SpikeSlimeM, 2, 1, 1, 10),
+    (SpikeSlimeL, 0, 2, 2, 16), (SpikeSlimeL, 17, 3, 2, 18),
 ])
-def test_spike_slime_applies_correct_frail_and_adds_slimed_after_damage(slime_cls, expected_frail, expected_slimed, damage):
+def test_spike_slime_applies_correct_frail_and_adds_slimed_after_damage(
+    slime_cls, ascension, expected_frail, expected_slimed, damage
+):
     helper = create_test_helper()
     player = helper.create_player()
+    game_state.ascension = ascension
     slime = slime_cls()
     helper.start_combat([slime])
     slime.intentions['lick'].execute()
@@ -204,7 +208,7 @@ def test_dead_adventurer_search_starts_fight_and_awards_remaining_loot_once(monk
     player.gold = 0
     event = DeadAdventurer()
     event.elite_type = 'lagavulin'
-    event.found_relic = True
+    event.rewards.remove("relic")
     fights = []
     def win(combat):
         fights.append(combat.enemies)
@@ -212,8 +216,7 @@ def test_dead_adventurer_search_starts_fight_and_awards_remaining_loot_once(monk
     monkeypatch.setattr(Combat, 'start', win)
     monkeypatch.setattr(get_rng("misc"), "randint", lambda low, high: low)
     event.trigger()
-    request = queued_choice()
-    game_state.action_queue.add_actions(request.options[0].actions)
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda request: [0])
     game_state.drive_actions()
     assert len(fights) == 1
     assert len(fights[0]) == 1

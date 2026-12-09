@@ -26,6 +26,7 @@ from relics.global_relics.boss import Ectoplasm
 from relics.global_relics.event import BloodyIdol, GoldenIdol, RedMask, SsserpentHead
 from rooms.combat import CombatRoom
 from rooms.treasure import TreasureRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_deferred_damage_protocols import play, prepare
 from utils.result_types import GameTerminalState
 from utils.types import RoomType
@@ -99,7 +100,7 @@ def test_lethal_boss_play_creates_modified_reward(role, ascension, act, base, id
     assert combat._check_combat_end() == GameTerminalState.COMBAT_WIN
     monkeypatch.setattr(get_rng('misc'), 'randint', lambda *_: base)
     actions = room._handle_victory()
-    action = next(action for action in actions if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(actions) if isinstance(action, AddGoldAction))
     reduced = next(row[2] for row in REFERENCE['boss_arithmetic'] if row[:2] == [base, ascension])
     expected = next(row for row in REFERENCE['receipts'] if row['base'] == reduced and row['source'] == 'combat'
                     and row['idol'] == idol and not row['ectoplasm'])
@@ -112,11 +113,11 @@ def test_lethal_boss_play_creates_modified_reward(role, ascension, act, base, id
 
 @pytest.mark.parametrize('role', ROLES)
 @pytest.mark.parametrize('act', [1, 2, 3])
-@pytest.mark.parametrize('roll', [1, 11, 13, 100])
+@pytest.mark.parametrize('room_type', [RoomType.MONSTER, RoomType.MERCHANT, RoomType.TREASURE, RoomType.EVENT])
 @pytest.mark.parametrize('idol,bloody,ectoplasm', [(False, False, False), (True, False, False), (False, True, False),
                                                  (True, True, False), (False, False, True), (True, False, True),
                                                  (False, True, True), (True, True, True)])
-def test_unknown_map_move_snake_uses_gold_receipt(role, act, roll, idol, bloody, ectoplasm, monkeypatch):
+def test_unknown_map_move_snake_uses_gold_receipt(role, act, room_type, idol, bloody, ectoplasm, monkeypatch):
     player = player_with_relics(role, idol, bloody, ectoplasm)
     player.relics.append(SsserpentHead())
     hp = player.hp
@@ -129,7 +130,7 @@ def test_unknown_map_move_snake_uses_gold_receipt(role, act, roll, idol, bloody,
     game_state.map_manager = manager
     game_state.current_act = act
     game_state.current_floor = start
-    monkeypatch.setattr(get_rng('event'), 'randint', lambda *_: roll)
+    monkeypatch.setattr(manager, '_roll_normal_unknown_type', lambda: room_type)
     MoveToMapNodeAction(start + 1, 0).execute()
     assert game_state.drive_actions() is None
     assert player.gold == 100 + (0 if ectoplasm else 50)
@@ -163,9 +164,11 @@ def test_actual_chest_excludes_golden_idol(size, monkeypatch):
     room = TreasureRoom()
     room.chest_type = size
     game_state.current_room = room
-    monkeypatch.setattr(get_rng('treasure'), 'random', lambda: .1)
+    monkeypatch.setattr(get_rng('treasure'), 'randint', lambda _lo, _hi: 0)
+    room.init()
     OpenChestAction(room).execute()
-    action = next(action for action in game_state.action_queue.queue if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(game_state.action_queue.queue)
+                  if isinstance(action, AddGoldAction))
     game_state.action_queue.clear()
     amount = cast(AddGoldAction, action).amount
     assert amount in {'small': range(23,29), 'medium': range(45,56), 'large': range(68,84)}[size]
@@ -210,7 +213,7 @@ def test_normal_and_elite_victory_reward_sources(room_type, base, role, ectoplas
     hp, gold = player.hp, player.gold
     assert play(Strike()) is None
     monkeypatch.setattr(get_rng('treasure'), 'randint', lambda *_: base)
-    action = next(action for action in room._handle_victory() if isinstance(action, AddGoldAction))
+    action = next(action for action in pending_rewards(room._handle_victory()) if isinstance(action, AddGoldAction))
     expected = next(row for row in REFERENCE['receipts'] if row['source'] == 'combat' and row['base'] == base
                     and row['idol'] and row['ectoplasm'] == ectoplasm)
     assert action.amount == expected['amount']
@@ -234,24 +237,34 @@ def test_existing_event_combat_gold_producers(event_name, idol, ectoplasm, monke
         event = DeadAdventurer()
         event.search_count = 1
         # Prepare the event's combat roll and bonus amount independently.
-        monkeypatch.setattr(get_rng('misc'), 'randint', lambda lo, hi: 1 if hi == 100 else 33)
+        monkeypatch.setattr(get_rng('misc'), 'randint', lambda lo, hi: 1 if hi == 99 else 33)
         event.trigger()
+        menu = cast(InputRequestAction, game_state.action_queue.queue[-1])
+        game_state.action_queue.clear()
+        menu.options[0].actions[0].execute()
     elif event_name == 'mysterious_sphere':
         monkeypatch.setattr(get_rng('misc'), 'randint', lambda *_: 50)
         MysteriousSphere().trigger()
+        for _ in range(2):
+            menu = cast(InputRequestAction, game_state.action_queue.queue[-1])
+            game_state.action_queue.clear()
+            menu.options[0].actions[0].execute()
     elif event_name == 'the_colosseum':
         event = TheColosseum()
         event.first_fight_done = True
         event.trigger()
+        menu = cast(InputRequestAction, game_state.action_queue.queue[-1])
+        game_state.action_queue.clear()
+        menu.options[0].actions[0].execute()
     else:
         MindBloom()._start_war(25)
-    if event_name == 'mind_bloom':
-        fight = next(action for action in game_state.action_queue.queue if isinstance(action, StartFightAction))
-    else:
+    if event_name == 'dead_adventurer':
         menu = cast(InputRequestAction, game_state.action_queue.queue[-1])
-        fight = next(action for action in menu.options[0].actions if isinstance(action, StartFightAction))
+        game_state.action_queue.clear()
+        menu.options[0].actions[0].execute()
+    fight = next(action for action in game_state.action_queue.queue if isinstance(action, StartFightAction))
     rewards = [action for action in cast(StartFightAction, fight).victory_actions if isinstance(action, AddGoldAction)]
-    bases = {'dead_adventurer': [30, 33], 'mysterious_sphere': [50], 'the_colosseum': [100], 'mind_bloom': [25]}[event_name]
+    bases = {'dead_adventurer': [33, 30], 'mysterious_sphere': [50], 'the_colosseum': [100], 'mind_bloom': [25]}[event_name]
     expected = [base + (int(base * .25 + .5) if idol else 0) for base in bases]
     assert [action.amount for action in rewards] == expected
     game_state.action_queue.clear()
@@ -264,10 +277,10 @@ def test_existing_event_combat_gold_producers(event_name, idol, ectoplasm, monke
 def test_dead_adventurer_immediate_search_gold_is_direct(monkeypatch):
     player = player_with_relics()
     event = DeadAdventurer()
-    monkeypatch.setattr(get_rng('misc'), 'choice', lambda _: 'gold')
-    actions = event._get_search_reward_actions()
-    for action in actions:
-        action.execute()
+    event.rewards = ['gold']
+    monkeypatch.setattr(get_rng('misc'), 'randint', lambda *_: 99)
+    monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [0])
+    event.trigger()
     assert game_state.drive_actions() is None
     assert player.gold == 130
 

@@ -1,13 +1,20 @@
 """Tests for combat room reward behavior."""
 
 import unittest
+from typing import cast
 from unittest.mock import Mock
 
-from actions.card import ChooseAddRandomCardAction, ChooseObtainCardAction
-from actions.reward import AddGoldAction, AddRandomPotionAction
+from actions.card_choice import ShowCardRewardAction
+from actions.misc import LeaveRoomAction
+from actions.room_rewards import ChooseRoomRewardsAction
 from engine.game_state import game_state
 from rooms.combat import CombatRoom
 from utils.types import CombatType, RoomType
+
+
+def pending_rewards(actions):
+    menu = next(action for action in actions if isinstance(action, ChooseRoomRewardsAction))
+    return cast(ChooseRoomRewardsAction, menu).rewards
 
 
 class TestCombatRoomRewards(unittest.TestCase):
@@ -27,11 +34,8 @@ class TestCombatRoomRewards(unittest.TestCase):
         actions = room._handle_victory()
 
         self.assertTrue(actions)
-        self.assertFalse(any(isinstance(a, AddGoldAction) for a in actions))
-        self.assertFalse(any(isinstance(a, ChooseAddRandomCardAction)
-                             for a in actions))
-        self.assertFalse(any(isinstance(a, AddRandomPotionAction)
-                             for a in actions))
+        self.assertEqual(len(actions), 2)
+        self.assertIsInstance(actions[-1], LeaveRoomAction)
 
     def test_act4_boss_victory_has_no_reward_actions(self):
         """Act 4 boss victory should not generate combat rewards."""
@@ -41,11 +45,8 @@ class TestCombatRoomRewards(unittest.TestCase):
         actions = room._handle_victory()
 
         self.assertTrue(actions)
-        self.assertFalse(any(isinstance(a, AddGoldAction) for a in actions))
-        self.assertFalse(any(isinstance(a, ChooseAddRandomCardAction)
-                             for a in actions))
-        self.assertFalse(any(isinstance(a, AddRandomPotionAction)
-                             for a in actions))
+        self.assertEqual(len(actions), 2)
+        self.assertIsInstance(actions[-1], LeaveRoomAction)
 
     def test_normal_combat_card_reward_can_skip(self):
         """Normal combat rewards should expose an explicit skip option."""
@@ -56,7 +57,7 @@ class TestCombatRoomRewards(unittest.TestCase):
 
         actions = room._handle_victory()
 
-        card_rewards = [a for a in actions if isinstance(a, ChooseObtainCardAction)]
+        card_rewards = [a for a in pending_rewards(actions) if isinstance(a, ShowCardRewardAction)]
         self.assertEqual(len(card_rewards), 1)
         self.assertTrue(card_rewards[0].can_skip)
 

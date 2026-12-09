@@ -16,7 +16,9 @@ class ChompChompIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("chomp_chomp", enemy)
-        self.base_damage = 7
+        from engine.game_state import game_state
+
+        self.base_damage = 8 if game_state.ascension >= 2 else 7
         self.hits = 3
     
     def execute(self) -> None:

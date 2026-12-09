@@ -37,7 +37,9 @@ class FierceBashIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("fierce_bash", enemy)
-        self.base_damage = 32
+        from engine.game_state import game_state
+
+        self.base_damage = 36 if game_state.ascension >= 4 else 32
     
     def execute(self) -> None:
         """Execute Fierce Bash: deals 32 damage to player."""
@@ -125,7 +127,9 @@ class DefensiveModeIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("defensive_mode", enemy)
-        self._sharp_hide_stacks = 3
+        from engine.game_state import game_state
+
+        self.base_amount = 4 if game_state.ascension >= 19 else 3
     
     def execute(self) -> None:
         """Execute Defensive Mode: gains Sharp Hide."""
@@ -137,7 +141,7 @@ class DefensiveModeIntention(Intention):
             ApplyPowerAction(
                 power="SharpHide",
                 target=self.enemy,
-                amount=self._sharp_hide_stacks,
+                amount=self.base_amount,
                 duration=-1
             )
         ]
@@ -149,7 +153,9 @@ class RollAttackIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("roll_attack", enemy)
-        self.base_damage = 9
+        from engine.game_state import game_state
+
+        self.base_damage = 10 if game_state.ascension >= 4 else 9
     
     def execute(self) -> None:
         """Execute Roll Attack: deals 9 damage to player."""

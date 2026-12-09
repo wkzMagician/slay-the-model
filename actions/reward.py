@@ -7,11 +7,12 @@ from actions.base import Action, LambdaAction
 from localization import LocalStr, t
 from utils.option import Option
 from utils.registry import register, get_registered_instance
-from utils.random import get_random_relic, get_random_potion
+from utils.random import get_random_relic, get_random_potion, roll_standard_relic_tier
 from utils.types import RarityType
 
 # Use TYPE_CHECKING to avoid circular import
 if TYPE_CHECKING:
+    from potions.base import Potion
     from relics.base import Relic
 
 
@@ -58,6 +59,10 @@ class AddRelicAction(Action):
     def execute(self) -> None:
         """Execute: add relic to player"""
         from engine.game_state import game_state
+        from relics.global_relics.special import BlueKey, GreenKey, RedKey
+
+        if isinstance(self.relic, (RedKey, BlueKey, GreenKey)) and game_state.has_key(type(self.relic)):
+            return
         if self.relic and game_state.player:
             _handle_obtained_relic(self.relic)
             
@@ -129,19 +134,31 @@ class AddRandomRelicAction(Action):
                 _handle_obtained_relic(relic)
             
 @register("action")
+class AddScreenlessRelicAction(Action):
+    """Award a relic using the event rule for rewards without a selection screen."""
+
+    def execute(self) -> None:
+        from engine.game_state import game_state
+
+        if game_state.player is None:
+            return
+        _handle_obtained_relic(game_state.relic_pools.draw_screenless(roll_standard_relic_tier()))
+
+
+@register("action")
 class AddEliteRelicAction(Action):
     """Grant an elite relic with the normal 50/33/17 tier distribution."""
 
     def __init__(self, non_campfire: bool = False):
         self.non_campfire = non_campfire
 
-    def execute(self) -> None:
+    def draw(self) -> "Relic | None":
         from engine.game_state import game_state
         from relics.global_relics.special import Circlet
 
         player = game_state.player
         if player is None:
-            return
+            return None
         roll = get_rng("relic").randint(0, 99)
         tiers = [RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]
         first = 0 if roll < 50 else (2 if roll > 82 else 1)
@@ -153,7 +170,12 @@ class AddEliteRelicAction(Action):
             from relics.spawn_rules import CAMPFIRE_RELICS
             while relic is not None and relic.idstr in CAMPFIRE_RELICS:
                 relic = get_random_relic(rarities=[tiers[first]], exclude=excluded)
-        _handle_obtained_relic(relic if relic is not None else Circlet())
+        return relic if relic is not None else Circlet()
+
+    def execute(self) -> None:
+        relic = self.draw()
+        if relic is not None:
+            _handle_obtained_relic(relic)
 
 
 @register("action")
@@ -179,15 +201,16 @@ class LoseRelicAction(Action):
         if not game_state.player:
             return
 
-        if self.relic and self.relic in game_state.player.relics:
-            game_state.player.relics.remove(self.relic)
-            return
-
-        if self.relic_type is not None:
-            for relic in list(game_state.player.relics):
-                if isinstance(relic, self.relic_type):
-                    game_state.player.relics.remove(relic)
-                    break
+        relics = game_state.player.relics
+        lost = self.relic
+        if lost not in relics:
+            lost = next((relic for relic in relics
+                         if self.relic_type is not None and isinstance(relic, self.relic_type)), None)
+        if lost is not None:
+            relics.remove(lost)
+            on_lose = getattr(lost, "on_lose", None)
+            if callable(on_lose):
+                on_lose()
 
 @register("action")
 class ChooseBossRelicAction(Action):
@@ -316,25 +339,100 @@ class LoseGoldAction(Action):
             
 @register("action")
 class AddRandomPotionAction(Action):
-    """Add a random potion to player
-    
-    Required:
-        character (str): Player character
-        
-    Optional:
-        None
-    """
-    def __init__(self, character: str, uniform: bool = False):
+    """Generate a potion with the producer's sampling rules, then offer it."""
+
+    def __init__(self, character: str, uniform: bool = False, *,
+                 limited: bool = False, rng_domain: str = "potion"):
         self.character = character
         self.uniform = uniform
+        self.limited = limited
+        self.rng_domain = rng_domain
     
+    def draw(self) -> "Potion | None":
+        return get_random_potion(
+            characters=[self.character],
+            uniform=self.uniform,
+            limited=self.limited,
+            rng=get_rng(self.rng_domain),
+        )
     def execute(self) -> None:
-        if self.uniform:
-            potion = get_random_potion(characters=[self.character], uniform=True)
-        else:
-            potion = get_random_potion(characters=[self.character])
+        potion = self.draw()
         if potion:
             AddPotionAction(potion=potion).execute()
+
+
+def roll_combat_potion_reward(reward_count: int) -> "Potion | None":
+    """Settle the potion drop before card rewards are generated."""
+    from actions.misc import _has_relic
+    from engine.game_state import game_state
+
+    chance = 100 if _has_relic("White Beast Statue", game_state) else game_state.potion_drop_chance
+    if reward_count >= 4:
+        chance = 0
+    if get_rng("potion").randint(0, 99) < chance:
+        game_state.potion_drop_chance -= 10
+        return AddRandomPotionAction(character=game_state.player.character).draw()
+    game_state.potion_drop_chance += 10
+    return None
+
+
+@register("action")
+class OfferRandomPotionRewardsAction(Action):
+    """Draw all potion rewards before asking the player to claim any."""
+
+    def __init__(self, count: int):
+        self.count = count
+
+    def execute(self) -> None:
+        rng = get_rng("potion")
+        rewards = []
+        for _ in range(self.count):
+            potion = get_random_potion(uniform=True, rng=rng)
+            if potion is not None:
+                rewards.append(potion)
+        if rewards:
+            add_action(ChoosePotionRewardsAction(rewards), to_front=True)
+
+
+@register("action")
+class ChoosePotionRewardsAction(Action):
+    """Offer the remaining fixed rewards, preserving them when a slot is freed."""
+
+    def __init__(self, rewards: list["Potion"]):
+        self.rewards = rewards
+
+    def execute(self) -> None:
+        from actions.display import InputRequestAction
+        from engine.game_state import game_state
+
+        player = game_state.player
+        full = len(player.potions) >= player.potion_limit
+        has_sozu = any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics)
+        can_claim = not full or has_sozu
+        options = []
+        for index, potion in enumerate(self.rewards):
+            remaining = self.rewards[:index] + self.rewards[index + 1:]
+            actions: list[Action] = [AddPotionAction(potion=potion, allow_replace=False)]
+            if remaining:
+                actions.append(ChoosePotionRewardsAction(remaining))
+            options.append(Option(
+                name=potion.local("name"),
+                actions=actions,
+                enabled=can_claim,
+                disabled_reason=LocalStr("ui.potion_reward_no_slot") if not can_claim else None,
+            ))
+        options.append(Option(name=LocalStr("ui.leave_potion_rewards"), actions=[]))
+        if not can_claim:
+            for index, potion in enumerate(player.potions):
+                options.append(Option(
+                    name=LocalStr("ui.discard_potion_reward_slot", name=potion.local("name")),
+                    actions=[LosePotionAction(index=index), self],
+                ))
+        add_action(
+            InputRequestAction(title=LocalStr("ui.potion_rewards_title"), options=options),
+            to_front=True,
+        )
+
 
 @register("action")
 class AddPotionAction(Action):
@@ -346,8 +444,9 @@ class AddPotionAction(Action):
     Optional:
         None
     """
-    def __init__(self, potion):
+    def __init__(self, potion, *, allow_replace: bool = True):
         self.potion = potion
+        self.allow_replace = allow_replace
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -362,6 +461,8 @@ class AddPotionAction(Action):
             return
 
         if len(player.potions) >= player.potion_limit:
+            if not self.allow_replace:
+                return
             options = [
                 Option(name=LocalStr("ui.skip_potion_option"), actions=[]),
             ]

@@ -23,7 +23,8 @@ class MapData:
         """
         self.act_id = act_id
         self.nodes: List[List[MapNode]] = []  # [floor][position]
-        self.current_floor: int = 0
+        # Act 4 starts before its first playable room. Other acts use an entry row.
+        self.current_floor: int = -1 if act_id == 4 else 0
         self.current_position: int = 0
         self.visited_path: List[tuple] = []  # [(floor, position), ...] - historical path
     

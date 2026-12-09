@@ -8,7 +8,7 @@ import pytest
 from events.event_pool import EventPool
 from map.encounter_pool import EncounterPool
 from engine.game_state import game_state
-from engine.random_streams import RandomStreams
+from engine.random_streams import RandomStreams, StreamRandom
 from utils.types import RoomType
 
 ORDER = json.loads((Path(__file__).parent / "fixtures/original_event_order.json").read_text())
@@ -17,29 +17,78 @@ ORDER = json.loads((Path(__file__).parent / "fixtures/original_event_order.json"
 @pytest.mark.parametrize("act", [1, 2, 3])
 @pytest.mark.parametrize("count", [0, 1, 2, 3, 4])
 @pytest.mark.parametrize("seed", [1, 42, 523])
-def test_native_room_factory_uses_chapter_specific_easy_count(monkeypatch, act, count, seed):
+def test_native_room_factory_consumes_chapter_queue_without_a_new_roll(act, count, seed):
     game_state.current_act = act
     game_state.random_streams = RandomStreams(seed)
     game_state.initialize_map()
-    game_state.normal_encounters_fought = count
-    game_state.encounter_history = []
     pool = game_state.map_manager.encounter_pool
-    seen = []
-    choose = pool.rng.choices
-
-    def observe(values, **kwargs):
-        seen.append(list(values))
-        return choose(values, **kwargs)
-
-    monkeypatch.setattr(pool.rng, "choices", observe)
-    room = game_state.map_manager._create_room_instance(RoomType.MONSTER, floor_in_act=5)
+    before = pool.rng.export_state()
+    queue = pool.normal_queue.copy()
     from rooms.combat import CombatRoom
-    assert isinstance(room, CombatRoom)
-    expected = pool.easy_pool if count < (3 if act == 1 else 2) else pool.hard_pool
-    assert seen == [list(expected)]
-    combat_room = cast(CombatRoom, room)
-    assert combat_room.enemies
-    assert combat_room.encounter_name in expected
+
+    for index in range(count + 1):
+        room = game_state.map_manager._create_room_instance(RoomType.MONSTER, floor_in_act=index + 1)
+        assert isinstance(room, CombatRoom)
+        combat_room = cast(CombatRoom, room)
+        expected_pool = pool.easy_pool if index < (3 if act == 1 else 2) else pool.hard_pool
+        assert combat_room.enemies
+        assert combat_room.encounter_name == queue[index]
+        assert combat_room.encounter_name in expected_pool
+    assert pool.normal_queue == queue[count + 1:]
+    assert pool.rng.export_state() == before
+
+
+@pytest.mark.parametrize("ascension", range(21))
+@pytest.mark.parametrize("act,floor,encounter", [
+    (2, 18, "Spheric Guardian"),
+    (2, 21, "Sentry and Spheric Guardian"),
+    (3, 38, "Spheric Guardian and 2 Shapes"),
+])
+def test_spheric_guardian_does_not_consume_room_hp_rng(ascension, act, floor, encounter):
+    game_state.ascension = ascension
+    streams = RandomStreams(42)
+    streams.enter_room(floor)
+    pool = EncounterPool(42, act_id=act, streams=streams)
+    pool.normal_queue = [encounter]
+    hp_reference = StreamRandom(42 + floor)
+    expected = []
+    ranges = {
+        "Sentry": (39, 45) if ascension >= 8 else (38, 42),
+        "Spiker": (44, 60) if ascension >= 7 else (42, 56),
+        "Repulsor": (31, 38) if ascension >= 7 else (29, 35),
+        "Exploder": (30, 35) if ascension >= 7 else (30, 30),
+    }
+    if encounter.startswith("Sentry"):
+        expected.append(("Sentry", hp_reference.randint(*ranges["Sentry"])))
+    elif act == 3:
+        misc_reference = StreamRandom(42 + floor)
+        for _ in range(2):
+            shape = misc_reference.choice(("Spiker", "Repulsor", "Exploder"))
+            expected.append((shape, hp_reference.randint(*ranges[shape])))
+    expected.append(("SphericGuardian", 20))
+
+    enemies, name = pool.get_normal_encounter(floor)
+    assert name == encounter and not pool.normal_queue
+    assert [(type(enemy).__name__, enemy.hp) for enemy in enemies] == expected
+    assert [enemy.max_hp for enemy in enemies] == [hp for _, hp in expected]
+    assert streams["monster_hp"].export_state() == hp_reference.export_state()
+
+
+def test_chapter_three_boss_rooms_read_both_prepared_slots():
+    game_state.current_act = 3
+    game_state.ascension = 20
+    game_state.random_streams = RandomStreams(0)
+    game_state.initialize_map()
+    manager = game_state.map_manager
+    pool = manager.encounter_pool
+    before = pool.rng.export_state()
+    from rooms.combat import CombatRoom
+
+    rooms = [cast(CombatRoom, manager._create_room_instance(RoomType.BOSS, floor_in_act=floor))
+             for floor in (16, 17)]
+
+    assert [room.encounter_name for room in rooms] == ["Awakened One", "Donu and Deca"]
+    assert pool.rng.export_state() == before
 
 
 @pytest.mark.parametrize("act,last,excluded", [
@@ -119,14 +168,14 @@ def test_actual_event_draw_receives_original_exordium_candidates(monkeypatch):
     for key in reversed(reference["project_ids"]):
         pool.register_event(DummyEvent, key)
     rng = pool._get_state().rng
-    choose = rng.choices
+    choose = rng.choice
     seen = []
 
-    def observe(values, **kwargs):
+    def observe(values):
         seen.append([metadata.event_id for metadata in values])
-        return choose(values, **kwargs)
+        return choose(values)
 
-    monkeypatch.setattr(rng, "choices", observe)
+    monkeypatch.setattr(rng, "choice", observe)
     chosen = pool.draw_metadata(1)
     assert seen == [reference["project_ids"]]
     assert chosen is not None

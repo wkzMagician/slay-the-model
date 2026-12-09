@@ -2,23 +2,33 @@
 Combat room implementation - manages Combat instance execution.
 """
 from engine.random_streams import get_rng
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
-from typing import TYPE_CHECKING, List
+from engine.runtime_api import add_action, add_actions, request_input, set_terminal_state
+from typing import List, cast
 
 from actions.base import Action
 from actions.display import DisplayTextAction
-from actions.reward import AddEliteRelicAction, AddGoldAction, AddRandomPotionAction
-from actions.card import AddRandomCardAction, ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.reward import AddEliteRelicAction, AddGoldAction, AddPotionAction, AddRelicAction, roll_combat_potion_reward
+from actions.room_rewards import ChooseRoomRewardsAction
+from actions.card import ChooseObtainCardAction
+from actions.card_choice import ShowCardRewardAction
 from actions.misc import LeaveRoomAction
+from engine.card_rewards import card_reward_count
 from utils.result_types import GameTerminalState
 from engine.combat import Combat
+from powers.definitions.metallicize import MetallicizePower
+from powers.definitions.regeneration import MonsterRegenerationPower
+from powers.definitions.strength import StrengthPower
+from relics.global_relics.special import GreenKey
 from rooms.base import Room
+from utils.compatible_random import java_round_float
 from utils.registry import register
-from utils.types import RoomType, RarityType, CardType, CombatType
+from utils.types import RoomType, CombatType
 
 @register("room")
 class CombatRoom(Room):
     """Combat room - manages the creation and execution of Combat"""
+    burning_elite = False
+    burning_elite_buff: int | None = None
 
     def __init__(self, enemies=None, room_type=RoomType.MONSTER, encounter_name: str = "", **kwargs):
         super().__init__(**kwargs)
@@ -44,6 +54,8 @@ class CombatRoom(Room):
                     if hook is not None:
                         hook(self.enemies)
                     break
+            if self.burning_elite and self.burning_elite_buff is None:
+                self._apply_burning_elite_buff(game_state.current_act)
 
         # Determine combat type based on room type
         combat_type = CombatType.BOSS if self.room_type == RoomType.BOSS else CombatType.ELITE if self.room_type == RoomType.ELITE else CombatType.NORMAL
@@ -52,6 +64,21 @@ class CombatRoom(Room):
             enemies=self.enemies,
             combat_type=combat_type
         )
+
+    def _apply_burning_elite_buff(self, act: int) -> None:
+        buff = get_rng("map").randint(0, 3)
+        self.burning_elite_buff = buff
+        for enemy in self.enemies:
+            if buff == 0:
+                enemy.add_power(StrengthPower(amount=act + 1))
+            elif buff == 1:
+                increase = java_round_float(enemy.max_hp * 0.25)
+                enemy.max_hp += increase
+                enemy.heal(increase)
+            elif buff == 2:
+                enemy.add_power(MetallicizePower(amount=act * 2 + 2))
+            else:
+                enemy.add_power(MonsterRegenerationPower(amount=act * 2 + 1))
     
     def enter(self):
         """Enter combat room and execute combat"""
@@ -96,7 +123,6 @@ class CombatRoom(Room):
         """Handle combat victory - add rewards"""
         from engine.game_state import game_state
         from engine.messages import EliteVictoryMessage
-        from actions.misc import _has_relic
         actions = []
         
         # Display victory message
@@ -112,14 +138,6 @@ class CombatRoom(Room):
         if self.room_type == RoomType.ELITE:
             if self.encounter_name:
                 game_state.elite_history.append(self.encounter_name)
-            publish_message(
-                EliteVictoryMessage(
-                    owner=game_state.player,
-                    room=self,
-                    encounter_name=self.encounter_name,
-                    entities=[],
-                )
-            )
 
         # Act 3/4 boss combats should not grant combat rewards.
         if (
@@ -129,59 +147,57 @@ class CombatRoom(Room):
             actions.append(LeaveRoomAction(room=self))
             return actions
 
-        combat = self.combat
-        assert combat is not None
+        assert self.combat is not None
 
-        # Calculate gold reward
+        rewards: list[Action] = []
         gold_amount = self._calculate_gold_reward()
         if gold_amount > 0:
-            actions.append(AddGoldAction(amount=gold_amount, source="combat"))
+            rewards.append(AddGoldAction(amount=gold_amount, source="combat"))
 
         if self.room_type == RoomType.ELITE:
-            actions.append(AddEliteRelicAction())
+            followups: list[Action] = [AddEliteRelicAction()]
+            game_state.publish_message(
+                EliteVictoryMessage(
+                    owner=game_state.player,
+                    room=self,
+                    encounter_name=self.encounter_name,
+                    entities=[],
+                ),
+                followups=followups,
+            )
+            for followup in followups:
+                if isinstance(followup, AddEliteRelicAction):
+                    relic = cast(AddEliteRelicAction, followup).draw()
+                    if relic is not None:
+                        rewards.append(AddRelicAction(relic))
+                else:
+                    actions.append(followup)
+            if self.burning_elite and not game_state.has_key(GreenKey):
+                rewards.append(AddRelicAction(GreenKey()))
 
-        # Add card reward (non-boss)
-        if self.room_type != RoomType.BOSS:
-            reward_options = 1 if _has_relic("Busted Crown", game_state) else 3
+        potion = roll_combat_potion_reward(len(rewards))
+        if potion is not None:
+            rewards.append(AddPotionAction(potion, allow_replace=False))
 
-            
-            reward_amount = 1
-            combat_type_str = "normal" if combat.combat_type == CombatType.NORMAL else "elite"
-            for relic in game_state.player.relics:
-                hook = getattr(relic, "modify_card_reward_count", None)
-                if hook is not None:
-                    reward_options = hook(reward_options, combat_type_str)
-                amount_hook = getattr(relic, "modify_card_reward_amount", None)
-                if amount_hook is not None:
-                    reward_amount = amount_hook(reward_amount, combat_type_str)
-            
-            # 3 choose 1, rarity determined by encounter type
-            for _ in range(reward_amount):
-                actions.append(ChooseObtainCardAction(
-                    total=reward_options,
-                    namespace=game_state.player.namespace,
-                    encounter_type=combat_type_str,
-                    use_rolling_offset=True,
-                    allow_upgraded=True,
-                ))
-        else:  # boss - 3 rare cards
-            actions.append(ChooseAddRandomCardAction(
-                pile='deck',
-                total=3,
+        encounter_type = {RoomType.ELITE: "elite", RoomType.BOSS: "boss"}.get(self.room_type, "normal")
+        reward_amount = 1
+        for relic in game_state.player.relics:
+            amount_hook = getattr(relic, "modify_card_reward_amount", None)
+            if amount_hook is not None:
+                reward_amount = amount_hook(reward_amount, encounter_type)
+        reward_options = card_reward_count(encounter_type)
+        for _ in range(reward_amount):
+            candidates = ChooseObtainCardAction(
+                total=reward_options,
                 namespace=game_state.player.namespace,
-                rarity=RarityType.RARE
-            ))
+                encounter_type=encounter_type,
+                use_rolling_offset=True,
+                allow_upgraded=True,
+            ).generate_candidates()
+            if candidates:
+                rewards.append(ShowCardRewardAction(candidates, "deck", can_skip=True, allow_singing_bowl=True))
 
-        # Add potion reward with probability check
-        # Base 40% chance, -10% after drop, +10% after no drop
-        chance = 100 if _has_relic("White Beast Statue", game_state) else game_state.potion_drop_chance
-        if get_rng("potion").randint(0, 99) < chance:
-            actions.append(AddRandomPotionAction(character=game_state.player.character))
-            game_state.potion_drop_chance -= 10
-        else:
-            game_state.potion_drop_chance += 10
-
-        actions.append(LeaveRoomAction(room=self))
+        actions.append(ChooseRoomRewardsAction(self, rewards))
         return actions
     
     def _calculate_gold_reward(self) -> int:

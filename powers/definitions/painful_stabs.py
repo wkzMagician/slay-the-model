@@ -1,24 +1,18 @@
-"""
-Painful Stabs power for Corrupt Heart boss.
-Adds a Wound to discard pile whenever player plays an Attack.
-"""
-from engine.runtime_api import add_action, add_actions
-from typing import List
-
-from actions.base import Action
+"""Add a Wound when the holder deals unblocked non-Thorns damage."""
 from actions.card import AddCardAction
 from cards.colorless.wound import Wound
+from engine.runtime_api import add_action
 from powers.base import Power, StackType
 from utils.registry import register
-from utils.types import CardType
+from utils.types import DamageType
 
 
 @register("power")
 class PainfulStabsPower(Power):
-    """Whenever the player plays an Attack, add a Wound."""
+    """Add a Wound to the player's discard pile on an unblocked hit."""
 
     name = "Painful Stabs"
-    description = "Whenever you play an Attack, shuffle a Wound into discard."
+    description = "When this enemy deals unblocked damage other than Thorns, add a Wound to your discard pile."
     stack_type = StackType.PRESENCE
     is_buff = True
 
@@ -30,10 +24,8 @@ class PainfulStabsPower(Power):
         """
         super().__init__(amount=amount, duration=duration, owner=owner)
 
-    def on_card_play(self, card, targets):
-        """Add a Wound to discard pile when player plays an Attack."""
-        if card is None or getattr(card, "card_type", None) != CardType.ATTACK:
+    def on_damage_dealt(self, damage, target, source=None, card=None, damage_type="direct"):
+        """React after the holder's damage has been resolved."""
+        if self.owner is None or source is not self.owner or damage <= 0 or damage_type == DamageType.THORNS:
             return
-        from engine.game_state import game_state
-        add_actions([AddCardAction(card=Wound(), dest_pile="discard_pile")])
-        return
+        add_action(AddCardAction(card=Wound(), dest_pile="discard_pile", source="enemy"))

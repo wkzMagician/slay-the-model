@@ -7,13 +7,14 @@ from typing import cast
 import pytest
 
 import actions.misc as chest_actions
-from actions.reward import AddRandomPotionAction
+from actions.reward import AddPotionAction
 from engine.combat import Combat
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, get_rng
 from player.player_factory import create_player
 from relics.global_relics.uncommon import WhiteBeastStatue
 from rooms.combat import CombatRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_special_card_reference import trace_rng
 from utils.compatible_random import float32
 from utils.types import CombatType, RoomType
@@ -39,7 +40,7 @@ def test_actual_original_reward_probability_components(row, monkeypatch):
         calls = trace_rng(rng, monkeypatch)
         for expected_id, expected_chance in row["stages"]:
             actions = room._handle_victory()
-            rewards = [action for action in actions if isinstance(action, AddRandomPotionAction)]
+            rewards = [action for action in pending_rewards(actions) if isinstance(action, AddPotionAction)]
             assert len(rewards) == int(expected_id is not None)
             for action in rewards:
                 action.execute()

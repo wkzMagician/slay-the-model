@@ -128,18 +128,20 @@ class DeadBranch(Relic):
         self.rarity = RarityType.RARE
 
     def on_card_exhausted(self, card, source_pile=None):
-        from actions.card import AddRandomCardAction
         from engine.game_state import game_state
+        from utils.random import get_random_card
 
-        owner = getattr(card, "owner", None) or getattr(game_state, "player", None)
-        if owner is None:
+        player = game_state.player
+        if player is None:
             return
         combat = getattr(game_state, "current_combat", None)
         if combat is None or not getattr(combat, "enemies", None):
             return
-        namespace = getattr(owner, "namespace", None)
-        add_actions([AddRandomCardAction(pile="hand", namespace=namespace)])
-        return
+        owner = getattr(card, "owner", None) or player
+        namespace = getattr(owner, "namespace", None) or player.namespace
+        generated = get_random_card(namespaces=[namespace], pool_kind="combat")
+        if generated is not None:
+            add_action(AddCardAction(generated, dest_pile="hand"))
 @register("relic")
 class DuVuDoll(Relic):
     """For each Curse in your deck, start each combat with 1 additional Strength."""

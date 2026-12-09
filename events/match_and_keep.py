@@ -3,108 +3,73 @@
 A card matching minigame where you flip cards and match pairs to add them to your deck.
 """
 from engine.random_streams import get_rng
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.runtime_api import add_action, add_actions
 
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
 from actions.base import Action
-from utils.registry import get_registered, register
+from utils.registry import register
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
+from engine.card_generation import shuffled_uncommon_colorless_card
+from engine.card_pools import CURSE_TRANSFORM_IDS, definitions
+from engine.card_previews import preview_deck_card
 from cards.base import Card
-from utils.registry import get_registered
-from utils.types import CardType, RarityType
+from utils.random import get_random_card
+from utils.types import RarityType
 
 
 # Global state for the matching minigame (per event instance)
 _matching_state = {}
+_STARTER_BY_CHARACTER = {
+    "ironclad": "Bash",
+    "silent": "Neutralize",
+    "defect": "Zap",
+    "watcher": "Eruption",
+}
 
 
 def _generate_card_pairs() -> List[Tuple[Card, Card]]:
-    """Generate 6 pairs of cards for the minigame.
-    
-    Always includes:
-    - 1 non-curse Colorless card pair
-    - 1 Curse pair
-    - 4 random card pairs from the current character
-    """
+    """Generate pairs in their pre-shuffle slot order."""
+    cards: list[Card] = []
+    namespace = game_state.player.namespace
+    catalog = definitions()
+    rng = get_rng("card")
+    for rarity in (RarityType.RARE, RarityType.UNCOMMON, RarityType.COMMON):
+        selected = get_random_card(
+            namespaces=[namespace], rarities=[rarity], rng=rng, pool_kind="current",
+        )
+        if selected is not None:
+            cards.append(selected)
+
+    high_ascension = game_state.ascension >= 15
+    if not high_ascension:
+        cards.append(shuffled_uncommon_colorless_card())
+
+    for _ in range(2 if high_ascension else 1):
+        curse_id = CURSE_TRANSFORM_IDS[rng.randint(0, len(CURSE_TRANSFORM_IDS) - 1)]
+        cards.append(catalog[curse_id].make_card())
+
+    starter_id = _STARTER_BY_CHARACTER.get(namespace)
+    if starter_id is not None:
+        cards.append(catalog[starter_id].make_card())
     pairs = []
-    character_namespace = game_state.player.namespace if game_state.player is not None else None
-    
-    # Get all registered cards
-    all_card_classes = list_registered('card')
-    
-    # Get a colorless card pair
-    colorless_cards = []
-    for card_idstr in all_card_classes:
-        card_cls = get_registered('card', card_idstr)
-        if card_cls:
-            card_instance = card_cls()
-            if (
-                card_instance.namespace == 'colorless'
-                and card_instance.rarity != RarityType.CURSE
-                and card_instance.card_type != CardType.CURSE
-            ):
-                colorless_cards.append(card_cls)
-    
-    if colorless_cards:
-        colorless_cls = get_rng("shuffle").choice(colorless_cards)
-        pairs.append((colorless_cls(), colorless_cls()))
-    
-    # Get a curse pair
-    curse_cards = []
-    for card_idstr in all_card_classes:
-        card_cls = get_registered('card', card_idstr)
-        if card_cls:
-            card_instance = card_cls()
-            if card_instance.rarity == RarityType.CURSE:
-                curse_cards.append(card_cls)
-    
-    if curse_cards:
-        curse_cls = get_rng("card").choice(curse_cards)
-        pairs.append((curse_cls(), curse_cls()))
-    
-    # Get 4 random pairs from the current character (Common, Uncommon, or Rare)
-    character_cards = []
-    for card_idstr in all_card_classes:
-        card_cls = get_registered('card', card_idstr)
-        if card_cls and character_namespace:
-            card_instance = card_cls()
-            if (card_instance.namespace == character_namespace and 
-                card_instance.rarity in [RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]):
-                character_cards.append(card_cls)
-    
-    # Weight by rarity (Common 50%, Uncommon 35%, Rare 15%)
-    weighted_cards = []
-    for card_cls in character_cards:
-        card = card_cls()
-        if card.rarity == RarityType.COMMON:
-            weighted_cards.extend([card_cls] * 50)
-        elif card.rarity == RarityType.UNCOMMON:
-            weighted_cards.extend([card_cls] * 35)
-        else:  # Rare
-            weighted_cards.extend([card_cls] * 15)
-    
-    # Select 4 unique card types for pairs
-    selected_classes = set()
-    while len(pairs) < 6 and weighted_cards:
-        card_cls = get_rng("card").choice(weighted_cards)
-        if card_cls not in selected_classes:
-            selected_classes.add(card_cls)
-            pairs.append((card_cls(), card_cls()))
-    
+    for card in cards:
+        preview_deck_card(card, game_state.player.relics)
+        pairs.append((card, card.copy()))
     return pairs
 
 
 def _create_shuffled_deck(pairs: List[Tuple[Card, Card]]) -> List[dict]:
     """Create a shuffled deck of 12 cards from 6 pairs."""
     cards = []
-    for pair in pairs:
-        for card in pair:
+    for member in (0, 1):
+        for pair in pairs:
+            card = pair[member]
             cards.append({
                 'card': card,
                 'idstr': card.idstr,
@@ -118,7 +83,11 @@ def _create_shuffled_deck(pairs: List[Tuple[Card, Card]]) -> List[dict]:
 @register_event(category='shrine', event_id='match_and_keep', acts='shared', weight=100)
 class MatchAndKeep(Event):
     """Match and Keep - card matching minigame."""
-    
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._board = _create_shuffled_deck(_generate_card_pairs())
+
     @classmethod
     def can_appear(cls) -> bool:
         """Can appear in any act."""
@@ -127,12 +96,12 @@ class MatchAndKeep(Event):
     def trigger(self) -> None:
         global _matching_state
         
-        # Initialize minigame state
-        pairs = _generate_card_pairs()
-        deck = _create_shuffled_deck(pairs)
-        
+        # Older saved event instances did not have a prepared board.
+        if not hasattr(self, "_board"):
+            self._board = _create_shuffled_deck(_generate_card_pairs())
+
         _matching_state = {
-            'deck': deck,
+            'deck': [entry.copy() for entry in self._board],
             'tries_remaining': 5,
             'matched_cards': [],
             'first_selection': None,
@@ -219,14 +188,10 @@ class MatchAndKeepAction(Action):
         )
     
     def _end_game(self) -> list:
-        """End the minigame and add matched cards to deck."""
+        """Summarize the matches and clear the board."""
         global _matching_state
         
         actions = []
-        
-        # Add all matched cards to player's deck
-        for card in _matching_state['matched_cards']:
-            actions.append(AddCardAction(card=card, dest_pile='deck'))
         
         # Display results
         if _matching_state['matched_cards']:
@@ -275,35 +240,27 @@ class FlipCardAction(Action):
         # Flip the card
         card_data['revealed'] = True
         
-        if _matching_state['first_selection'] is None:
+        first_index = _matching_state['first_selection']
+        if first_index is None:
             # First card of the pair
             _matching_state['first_selection'] = self.card_index
             # Continue selecting
             add_action(MatchAndKeepAction(), to_front=True)
             return
+
+        actions = []
+        first_card = deck[first_index]
+        if first_card['idstr'] == card_data['idstr']:
+            first_card['matched'] = True
+            card_data['matched'] = True
+            matched_card = first_card['card']
+            _matching_state['matched_cards'].append(matched_card)
+            actions.append(AddCardAction(card=matched_card.copy(), dest_pile='deck'))
         else:
-            # Second card - check for match
-            first_index = _matching_state['first_selection']
-            first_card = deck[first_index]
-            
-            if first_card['idstr'] == card_data['idstr']:
-                # Match found!
-                first_card['matched'] = True
-                card_data['matched'] = True
-                _matching_state['matched_cards'].append(card_data['card'])
-            else:
-                # No match - hide both cards after a moment
-                # In a real UI, this would show both cards briefly
-                # For now, we'll just reset them
-                first_card['revealed'] = False
-                card_data['revealed'] = False
-                _matching_state['tries_remaining'] -= 1
-            
-            _matching_state['first_selection'] = None
-            
-            # Continue the game
-            add_action(MatchAndKeepAction(), to_front=True)
-            return
+            first_card['revealed'] = False
+            card_data['revealed'] = False
 
-
-from utils.registry import list_registered
+        _matching_state['tries_remaining'] -= 1
+        _matching_state['first_selection'] = None
+        actions.append(MatchAndKeepAction())
+        add_actions(actions, to_front=True)

@@ -3,12 +3,12 @@
 Reach into the ooze, lose HP, then roll for a relic. Ascension 15 raises the HP cost.
 """
 from engine.random_streams import get_rng
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.runtime_api import add_actions
 
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddRandomRelicAction
+from actions.reward import AddScreenlessRelicAction
 from actions.base import LambdaAction
 from actions.combat import LoseHPAction
 from localization import LocalStr
@@ -30,11 +30,13 @@ class ScrapOoze(Event):
         return base_hp + self.attempt_count
 
     def _resolve_reach(self) -> None:
-        relic_chance = 0.25 + (self.attempt_count * 0.10)
-        if get_rng("misc").random() < relic_chance:
+        if self.event_ended or self.relic_obtained or game_state.player.is_dead():
+            return
+        relic_chance = 25 + self.attempt_count * 10
+        if get_rng("misc").randint(0, 99) >= 99 - relic_chance:
             self.relic_obtained = True
             add_actions([
-                AddRandomRelicAction(),
+                AddScreenlessRelicAction(),
                 LambdaAction(self.end_event),
             ])
             return

@@ -6,13 +6,13 @@ import pytest
 
 from actions.combat import StartFightAction
 from actions.display import InputRequestAction
-from cards.colorless.finesse import Finesse
 from cards.ironclad.bash import Bash
 from cards.ironclad.defend import Defend
 from cards.ironclad.strike import Strike
 from enemies.act1.slime_boss import SlimeBoss
 from enemies.act1.the_guardian import TheGuardian
 from enemies.act1.the_hexaghost import TheHexaghost
+from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_state import game_state
 from events.knowing_skull import KnowingSkull
@@ -21,9 +21,11 @@ from localization import resolve_text, set_language
 from potions.global_potions import EnergyPotion
 from relics.global_relics.boss import Sozu
 from relics.global_relics.rare import BirdFacedUrn
+from relics.global_relics.uncommon import MoltenEgg
 from tests.test_combat_utils import create_test_helper
+from utils.compatible_random import JavaRandom48
 from utils.result_types import GameTerminalState
-from utils.types import CombatType, RarityType
+from utils.types import CombatType
 
 
 @pytest.fixture
@@ -47,10 +49,11 @@ def queued_menu() -> InputRequestAction:
 def test_bloom_creates_real_boss_only_after_selection(player, monkeypatch, boss_class, ascension, gold):
     game_state.ascension = ascension
     seen = []
-    def choose(classes):
+    def shuffle(classes):
         seen.append(tuple(classes))
-        return boss_class
-    monkeypatch.setattr(get_rng("misc"), "choice", choose)
+        classes.remove(boss_class)
+        classes.insert(0, boss_class)
+    monkeypatch.setattr(get_rng("misc"), "shuffle", shuffle)
     event = MindBloom()
     event.trigger()
     menu = queued_menu()
@@ -62,7 +65,7 @@ def test_bloom_creates_real_boss_only_after_selection(player, monkeypatch, boss_
     assert isinstance(fight, StartFightAction)
     assert len(fight.enemies) == 1
     assert type(fight.enemies[0]) is boss_class
-    assert set(seen[0]) == {TheGuardian, TheHexaghost, SlimeBoss}
+    assert seen == [(TheGuardian, TheHexaghost, SlimeBoss)]
     assert fight.combat_type == CombatType.NORMAL
     assert event.event_ended
 
@@ -74,11 +77,8 @@ def test_bloom_win_grants_rare_relic_gold_and_optional_deck_reward_once(player, 
     game_state.current_act = 3
     game_state.current_floor = 38
     player.namespace = 'ironclad'
-    relic_calls = []
-    def draw_relic(**kwargs):
-        relic_calls.append(kwargs)
-        return BirdFacedUrn()
-    monkeypatch.setattr('actions.reward.get_random_relic', draw_relic)
+    rare_pool = ["BirdFacedUrn", "Calipers"]
+    game_state.relic_pools.remaining["RARE"] = rare_pool
     offered = [Strike(), Defend(), Bash()]
     monkeypatch.setattr('actions.card_choice.get_card_reward_options', lambda **kwargs: offered)
     requests = []
@@ -89,6 +89,8 @@ def test_bloom_win_grants_rare_relic_gold_and_optional_deck_reward_once(player, 
     fights = []
     def win(combat):
         fights.append(combat)
+        assert rare_pool == ["Calipers"]
+        assert not player.relics
         combat._init_combat()
         return GameTerminalState.COMBAT_WIN
     monkeypatch.setattr(Combat, 'start', win)
@@ -98,7 +100,7 @@ def test_bloom_win_grants_rare_relic_gold_and_optional_deck_reward_once(player, 
     game_state.action_queue.add_actions(menu.options[0].actions)
     assert game_state.drive_actions() is None
     assert len(fights) == 1
-    assert len(relic_calls) == 1 and relic_calls[0]['rarities'] == [RarityType.RARE]
+    assert rare_pool == ["Calipers"]
     assert player.gold == initial_gold + gold
     assert len(player.relics) == 1 and isinstance(player.relics[0], BirdFacedUrn)
     assert list(player.deck) == ([] if skip_card else [offered[1]])
@@ -112,15 +114,16 @@ def test_bloom_win_grants_rare_relic_gold_and_optional_deck_reward_once(player, 
 @pytest.mark.parametrize('result', [GameTerminalState.GAME_LOSE, GameTerminalState.COMBAT_ESCAPE])
 def test_bloom_failure_or_escape_does_not_grant_rewards(player, monkeypatch, result):
     monkeypatch.setattr(Combat, 'start', lambda _: result)
-    rewards = []
-    monkeypatch.setattr('actions.reward.get_random_relic', lambda **kwargs: rewards.append(kwargs))
+    rare_pool = ["BirdFacedUrn", "Calipers"]
+    game_state.relic_pools.remaining["RARE"] = rare_pool
     MindBloom().trigger()
     menu = queued_menu()
     initial_gold = player.gold
     game_state.action_queue.add_actions(menu.options[0].actions)
     outcome = game_state.drive_actions()
     assert outcome == (GameTerminalState.GAME_LOSE if result == GameTerminalState.GAME_LOSE else None)
-    assert not rewards and not player.relics and not player.deck
+    assert rare_pool == ["Calipers"]
+    assert not player.relics and not player.deck
     assert player.gold == initial_gold
 
 
@@ -153,12 +156,7 @@ def test_skull_mixed_choices_pay_and_increment_independently(
         seen_costs.append([option.actions[0].amount for option in request.options])
         return [next(choices)]
     monkeypatch.setattr(game_state, '_resolve_debug_selection', select)
-    monkeypatch.setattr('actions.reward.get_random_potion', lambda **kwargs: EnergyPotion())
-    card_calls = []
-    def draw_card(**kwargs):
-        card_calls.append(kwargs)
-        return Finesse()
-    monkeypatch.setattr('actions.card_transform.get_random_card', draw_card)
+    monkeypatch.setattr('events.knowing_skull.get_random_potion', lambda **kwargs: EnergyPotion())
     initial_gold = player.gold
     event = KnowingSkull()
     event.trigger()
@@ -169,16 +167,82 @@ def test_skull_mixed_choices_pay_and_increment_independently(
     assert player.gold == initial_gold + gold_gain
     assert len(player.potions) == potions and len(player.deck) == cards
     assert not player.card_manager.get_pile('hand')
-    assert all(call['namespaces'] == ['colorless'] and call['rarities'] == [RarityType.UNCOMMON] for call in card_calls)
     assert event.event_ended and game_state.action_queue.is_empty()
     fresh = KnowingSkull()
     assert (fresh.potion_cost, fresh.gold_cost, fresh.card_cost) == (6, 6, 6)
+
+
+@pytest.mark.parametrize("seed", range(16))
+def test_skull_card_purchases_reshuffle_current_colorless_pool_in_place(player, monkeypatch, seed):
+    pools = current_pools()
+    key = ("colorless", None)
+    pool = pools.current[key]
+    source = pools.source[key].copy()
+    expected_order = pool.copy()
+    catalog = definitions()
+    expected_cards = []
+    shuffle = game_state.random_streams["shuffle"]
+    shuffle.seed(seed)
+    reference = StreamRandom(seed)
+    card_rng = game_state.random_streams["card"]
+    before_card = card_rng.export_state()
+    event = KnowingSkull()
+
+    def select(request):
+        assert pools.current[key] is pool
+        assert pool == expected_order and pools.source[key] == source
+        assert [original_id(card) for card in player.deck] == expected_cards
+        assert shuffle.export_state() == reference.export_state()
+        assert card_rng.export_state() == before_card
+        purchases = len(expected_cards)
+        assert player.hp == (100, 94, 87)[purchases]
+        assert request.options[2].actions[0].amount == 6 + purchases
+        if purchases == 2:
+            return [3]
+        JavaRandom48(reference.random_long()).shuffle(expected_order)
+        expected_cards.append(next(card_id for card_id in expected_order if catalog[card_id].rarity == "UNCOMMON"))
+        return [2]
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", select)
+    event.trigger()
+    assert game_state.drive_actions() is None and event.event_ended
+    assert len(player.deck) == 2 and player.deck[0] is not player.deck[1]
+    assert shuffle.random_long() == reference.random_long()
+    assert card_rng.export_state() == before_card
+
+
+@pytest.mark.parametrize("initial", [[], ["Apotheosis", "HandOfGreed"], ["Swift Strike"]])
+def test_skull_card_purchases_consume_shuffle_and_apply_egg_with_no_alternative(player, monkeypatch, initial):
+    player.relics.append(MoltenEgg())
+    pool = current_pools().current[("colorless", None)]
+    pool[:] = initial
+    shuffle = game_state.random_streams["shuffle"]
+    shuffle.seed(4)
+    reference = StreamRandom(4)
+    expected_order = initial.copy()
+    for _ in range(2):
+        JavaRandom48(reference.random_long()).shuffle(expected_order)
+
+    choices = iter([2, 2, 3])
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda request: [next(choices)])
+    event = KnowingSkull()
+    event.trigger()
+    assert game_state.drive_actions() is None and event.event_ended
+    assert [original_id(card) for card in player.deck] == ["Swift Strike", "Swift Strike"]
+    assert all(card.upgrade_level == 1 for card in player.deck)
+    assert pool == expected_order and shuffle.export_state() == reference.export_state()
 
 
 @pytest.mark.parametrize('choice', [0, 1, 2, 3])
 @pytest.mark.parametrize('hp', [1, 6])
 def test_skull_lethal_payment_stops_before_reward_or_next_menu(player, monkeypatch, choice, hp):
     player.hp = hp
+    potion_rng = game_state.random_streams["potion"]
+    before_potion = potion_rng.export_state()
+    shuffle = game_state.random_streams["shuffle"]
+    before_shuffle = shuffle.export_state()
+    pool = current_pools().current[("colorless", None)]
+    before_pool = pool.copy()
     monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [choice])
     event = KnowingSkull()
     initial_gold = player.gold
@@ -186,6 +250,8 @@ def test_skull_lethal_payment_stops_before_reward_or_next_menu(player, monkeypat
     assert game_state.drive_actions() == GameTerminalState.GAME_LOSE
     assert player.is_dead() and event.event_ended
     assert player.gold == initial_gold and not player.deck and not player.potions
+    assert potion_rng.export_state() == before_potion
+    assert shuffle.export_state() == before_shuffle and pool == before_pool
     assert (event.potion_cost, event.gold_cost, event.card_cost) == (6, 6, 6)
     assert game_state.pending_input_request is None and game_state.action_queue.is_empty()
 
@@ -202,33 +268,37 @@ def test_skull_auto_selection_uses_paid_exit_and_terminates(player, monkeypatch)
     assert game_state.action_queue.is_empty()
 
 
-def test_skull_sozu_blocks_potion_but_not_payment_or_cost_growth(player, monkeypatch):
-    player.relics.append(Sozu())
-    monkeypatch.setattr('actions.reward.get_random_potion', lambda **kwargs: EnergyPotion())
-    choices = iter([0, 3])
-    monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [next(choices)])
-    event = KnowingSkull()
-    event.trigger()
-    game_state.drive_actions()
-    assert player.hp == 88 and not player.potions
-    assert event.potion_cost == 7 and event.event_ended
-
-
-def test_skull_full_potion_bar_uses_existing_replacement_prompt(player, monkeypatch):
-    originals = [EnergyPotion() for _ in range(player.potion_limit)]
+@pytest.mark.parametrize("sozu", [False, True])
+@pytest.mark.parametrize("full", [False, True])
+def test_skull_potion_payment_draw_and_inventory(player, monkeypatch, sozu, full):
+    player.character = "Ironclad"
+    if sozu:
+        player.relics.append(Sozu())
+    originals = [EnergyPotion() for _ in range(player.potion_limit)] if full else []
     player.potions.extend(originals)
-    monkeypatch.setattr('actions.reward.get_random_potion', lambda **kwargs: EnergyPotion())
-    choices = iter([0, 0, 3])  # Buy, skip replacement, leave.
-    requests = []
+    rng = game_state.random_streams["potion"]
+    rng.seed(42)
+    choices = iter([0, 0, 3])
+    menus = []
+
     def select(request):
-        requests.append(request)
+        assert request.title != "ui.potion_full_title"
+        menus.append((player.hp, request.options[0].detail.kwargs["hp"], rng.counter))
         return [next(choices)]
+
     monkeypatch.setattr(game_state, '_resolve_debug_selection', select)
     event = KnowingSkull()
     event.trigger()
-    game_state.drive_actions()
-    assert len(requests) == 3 and list(player.potions) == originals
-    assert player.hp == 88 and event.potion_cost == 7 and event.event_ended
+    assert game_state.drive_actions() is None
+    draw = 0 if sozu else 1
+    assert menus == [(100, 6, 0), (94, 7, draw), (87, 8, 2 * draw)]
+    if full or sozu:
+        assert list(player.potions) == originals
+    else:
+        assert [getattr(potion, "_original_potion_id", None) for potion in player.potions] == [
+            "SteroidPotion", "Fire Potion",
+        ]
+    assert player.hp == 81 and event.potion_cost == 8 and event.event_ended
 
 
 @pytest.mark.parametrize('language', ['en', 'zh'])

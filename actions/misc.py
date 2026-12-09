@@ -3,7 +3,7 @@ Miscellaneous actions (room, shop, treasure).
 """
 from engine.random_streams import StreamRandom, get_rng
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
-from typing import Optional, cast
+from typing import Optional, TYPE_CHECKING, cast
 from actions.base import Action, LambdaAction
 from actions.card import AddCardAction
 from actions.display import InputRequestAction
@@ -13,9 +13,12 @@ from utils.option import Option
 from utils.random import get_random_relic
 from utils.registry import register
 from utils.result_types import GameTerminalState
-from utils.types import RarityType
 from tui.print_utils import tui_print
 from utils.compatible_random import float32, java_round_float
+from utils.types import CardType
+
+if TYPE_CHECKING:
+    from relics.global_relics.uncommon import BottledRelic
 
 
 # ============================================================================
@@ -237,9 +240,12 @@ class OpenChestAction(Action):
 
     def execute(self) -> None:
         from engine.game_state import game_state
+        from actions.room_rewards import ChooseRoomRewardsAction
+        from relics.global_relics.special import BlueKey
         if self.treasure_room.chest_opened:
             return
 
+        self.treasure_room.init()
         self.treasure_room.chest_opened = True
         chest_open_actions = self.treasure_room.get_chest_open_actions()
         empty_chest = False
@@ -253,82 +259,36 @@ class OpenChestAction(Action):
                     empty_chest = True
                     break
 
-        if empty_chest:
-            add_actions(
-                [*chest_open_actions, LeaveRoomAction(room=self.treasure_room)],
-                to_front=True,
-            )
-            return
-
         # Handle chest contents based on type
         if self.treasure_room.chest_type == "boss":
             from actions.reward import ChooseBossRelicAction
 
-            add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
-            return
-
-        elif self.treasure_room.chest_type == "small":
-            actions = []
-            if get_rng("treasure").random() < 0.50:
-                gold = _chest_gold(25)
-                actions.append(AddGoldAction(amount=gold, source="treasure"))
-            if get_rng("treasure").random() < 0.75:
-                rarities = [RarityType.COMMON]
+            if empty_chest:
+                add_actions([*chest_open_actions, LeaveRoomAction(room=self.treasure_room)], to_front=True)
             else:
-                rarities = [RarityType.UNCOMMON]
-            relic = get_random_relic(rarities=rarities)
-            if relic:
-                actions.append(AddRelicByNameAction(relic_id=relic.idstr))
-
-            add_actions(
-                [*chest_open_actions, *actions, LeaveRoomAction(room=self.treasure_room)],
-                to_front=True,
-            )
-            return
-            
-        elif self.treasure_room.chest_type == "medium":
-            actions = []
-            if get_rng("treasure").random() < 0.35:
-                gold = _chest_gold(50)
-                actions.append(AddGoldAction(amount=gold, source="treasure"))
-            relic_random = get_rng("treasure").random()
-            if relic_random < 0.35:
-                rarities = [RarityType.COMMON]
-            elif relic_random < 0.85:
-                rarities = [RarityType.UNCOMMON]
-            else:
-                rarities = [RarityType.RARE]
-            relic = get_random_relic(rarities=rarities)
-            if relic:
-                actions.append(AddRelicByNameAction(relic_id=relic.idstr))
-
-            add_actions(
-                [*chest_open_actions, *actions, LeaveRoomAction(room=self.treasure_room)],
-                to_front=True,
-            )
+                add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
             return
 
-        elif self.treasure_room.chest_type == "large":
-            actions = []
-            if get_rng("treasure").random() < 0.50:
-                gold = _chest_gold(75)
-                actions.append(AddGoldAction(amount=gold, source="treasure"))
-            if get_rng("treasure").random() < 0.75:
-                rarities = [RarityType.UNCOMMON]
-            else:
-                rarities = [RarityType.RARE]
-            relic = get_random_relic(rarities=rarities)
+        rewards: list[Action] = [action for action in chest_open_actions if isinstance(action, AddRelicAction)]
+        effects = [action for action in chest_open_actions if not isinstance(action, AddRelicAction)]
+        linked = None
+        if not empty_chest:
+            base_gold, rarity = self.treasure_room.chest_reward
+            if base_gold:
+                rewards.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
+            relic = get_random_relic(rarities=[rarity])
             if relic:
-                actions.append(AddRelicByNameAction(relic_id=relic.idstr))
+                relic_reward = AddRelicAction(relic)
+                rewards.append(relic_reward)
+                if not game_state.has_key(BlueKey):
+                    key_reward = AddRelicAction(BlueKey())
+                    rewards.append(key_reward)
+                    linked = (relic_reward, key_reward)
 
-            add_actions(
-                [*chest_open_actions, *actions, LeaveRoomAction(room=self.treasure_room)],
-                to_front=True,
-            )
-            return
-        
-        else:
-            raise ValueError(f"Invalid chest type: {self.treasure_room.chest_type}")
+        add_actions(
+            [*effects, ChooseRoomRewardsAction(self.treasure_room, rewards, linked=linked)],
+            to_front=True,
+        )
 
 
 @register("action")
@@ -351,64 +311,32 @@ class SkipToBossAction(Action):
 
 @register("action")
 class BottledCardInputRequestAction(Action):
-    """Select a card from deck to bottle with a relic.
-    
-    Required:
-        relic (Relic): The relic that will store the selected card
-        card_type (CardType): Type of card to select (ATTACK, SKILL, or POWER)
-    """
-    
-    def __init__(self, relic, card_type):
+    """Present permanent deck instances of the relic's card type."""
+
+    def __init__(self, relic: "BottledRelic", card_type: CardType):
         self.relic = relic
         self.card_type = card_type
-    
+
     def execute(self) -> None:
+        from engine.card_pools import definitions, original_id
         from engine.game_state import game_state
-        from utils.random import get_random_card
-        
-        # Get all cards from deck
-        card_manager = game_state.player.card_manager
-        deck = card_manager.get_pile('deck')
-        
-        # Filter by card type
-        cards_to_choose = []
-        for card in deck:
-            if hasattr(card, 'card_type') and card.card_type == self.card_type:
-                cards_to_choose.append(card)
-        
-        # Show random cards of chosen type as options
-        # This matches original game behavior where you choose from a pool
-        namespace = game_state.player.namespace if game_state.player else None
-        
-        options = []
-        selected_card_ids = []
-        for _ in range(3):
-            random_card = get_random_card(
-                namespaces=[namespace] if namespace else None,
-                card_types=[self.card_type],
-                exclude_card_ids=selected_card_ids
-            )
-            if random_card:
-                selected_card_ids.append(random_card.idstr)
-                # Create a LambdaAction that will set the card when executed
-                set_card_action = LambdaAction(
-                    func=lambda c=random_card: setattr(self.relic, 'selected_card', c)
-                )
-                options.append(
-                    Option(
-                        name=random_card.display_name,
-                        actions=[set_card_action]
-                    )
-                )
-        
-        if not options:
-            print(f"No cards of type {self.card_type} available")
+
+        player = game_state.player
+        if player is None or self.relic not in player.relics or self.relic.selected_card is not None:
             return
-        
-        select_action = InputRequestAction(
-            title=LocalStr("ui.choose_card_to_bottle", default="Choose a card to bottle"),
-            options=options,
-            max_select=1,
-            must_select=True
-        )
-        add_action(select_action, to_front=True)
+
+        records = definitions()
+        protected = {"Necronomicurse", "CurseOfTheBell", "AscendersBane"}
+        options = []
+        for card in player.deck:
+            card_id = original_id(card)
+            record = records.get(card_id)
+            card_type = CardType[record.type] if record else card.card_type
+            if card_type == self.card_type and card_id not in protected:
+                options.append(Option(card.info(), [LambdaAction(self.relic.bind_card, args=(card,))]))
+
+        if options:
+            add_action(InputRequestAction(
+                title=LocalStr("ui.choose_card_to_bottle", default="Choose a card to bottle"),
+                options=options,
+            ), to_front=True)

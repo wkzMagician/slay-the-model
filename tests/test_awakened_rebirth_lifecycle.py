@@ -2,8 +2,7 @@
 
 Original AwakenedOne.takeTurn/getMove selects Dark Echo (40) after Rebirth,
 then Sludge/Tackle. Inputs are prepared; effects, RNG and AI are not replaced.
-Known PWR-004 regeneration heals the player: damage observations include HP
-at publication so that later healing cannot hide a missing attack.
+Damage observations include HP at publication to preserve action timing.
 """
 
 import random
@@ -11,6 +10,8 @@ import random
 import pytest
 
 from actions.combat_cards import PlayCardAction
+from cards.defect.loop import Loop
+from cards.ironclad.defend import Defend
 from cards.ironclad.strike import Strike
 from cards.silent.corpse_explosion import CorpseExplosion
 from cards.silent.deadly_poison import DeadlyPoison
@@ -67,6 +68,35 @@ def count(messages, kind, boss):
         and getattr(message, "creature", getattr(message, "target", None)) is boss
         for message, _ in messages
     )
+
+
+@pytest.mark.parametrize("ascension,regen,curiosity", [(18, 10, 1), (19, 15, 2)])
+def test_awakened_regeneration_and_curiosity_through_combat(ascension, regen, curiosity, monkeypatch):
+    helper, combat, boss, _, _ = setup(ascension, monkeypatch)
+    player = helper.game_state.player
+    boss.hp = 100
+    power = boss.get_power("Regeneration")
+    assert power is not None
+    for turn in (1, 2):
+        player.block = 1000
+        assert combat.execute_enemy_phase() is None
+        assert player.hp == 1000
+        assert boss.hp == 100 + turn * regen
+        assert (power.amount, power.duration) == (regen, -1)
+        next_player(helper, combat)
+
+    play(helper, Defend())
+    assert boss.strength == 2
+    play(helper, Loop())
+    assert boss.strength == 2 + curiosity
+    boss.hp = 1
+    play(helper, Strike())
+    assert boss.half_dead
+    assert combat.execute_enemy_phase() is None
+    next_player(helper, combat)
+    play(helper, Loop())
+    assert boss.strength == 2 + curiosity
+    assert boss.get_power("Curiosity") is None
 
 
 @pytest.mark.parametrize("ascension", [0, 4, 9, 19])

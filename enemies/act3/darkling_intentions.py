@@ -2,44 +2,47 @@
 from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions
 
-from typing import List
-
+from actions.base import Action
 from actions.combat import AttackAction, ApplyPowerAction, GainBlockAction
 from enemies.intention import Intention
 
 
 class Harden(Intention):
-    """Darkling Harden intention - gain block."""
+    """Gain Block and, from Ascension 17, Strength."""
 
     def __init__(self, enemy):
+        from engine.game_state import game_state
+
         super().__init__("Harden", enemy)
         self.base_block = 12
-        self.strength_gain = 0  # A17+: gains 2 Strength
+        self.base_strength_gain = 2 if game_state.ascension >= 17 else 0
+
+    def local(self, field: str, **kwargs):
+        if field == "description" and self.base_strength_gain:
+            field = "description_strength"
+        return super().local(field, **kwargs)
 
     def execute(self) -> None:
-        """Execute Harden intention."""
-        from engine.game_state import game_state
-        actions = []
-        actions.append(GainBlockAction(self.base_block, self.enemy))
-        # A17+: gains 2 Strength
-        if game_state.ascension >= 17:
+        actions: list[Action] = [GainBlockAction(self.base_block, self.enemy)]
+        if self.base_strength_gain:
             actions.append(ApplyPowerAction(
-                "strength", self.enemy, 2, -1
+                "strength", self.enemy, amount=self.base_strength_gain, source=self.enemy
             ))
-        from engine.game_state import game_state
         add_actions(actions)
+
+
 class Nip(Intention):
     """Darkling Nip intention - deals damage."""
 
     def __init__(self, enemy):
         super().__init__("Nip", enemy)
-        self.base_damage = 9  # Random 7-11, A17+: 9-13
         self._roll_damage()
 
     def _roll_damage(self):
-        """Roll damage at start of combat."""
+        """Roll damage once during construction, after HP."""
         from engine.game_state import game_state
-        if game_state.ascension >= 17:
+
+        if game_state.ascension >= 2:
             self.base_damage = get_rng("monster_hp").randint(9, 13)
         else:
             self.base_damage = get_rng("monster_hp").randint(7, 11)
@@ -63,7 +66,9 @@ class Chomp(Intention):
 
     def __init__(self, enemy):
         super().__init__("Chomp", enemy)
-        self.base_damage = 8
+        from engine.game_state import game_state
+
+        self.base_damage = 9 if game_state.ascension >= 2 else 8
         self.hit_count = 2
 
     def execute(self) -> None:
@@ -95,8 +100,10 @@ class Reincarnate(Intention):
 
     def execute(self) -> None:
         """Execute Reincarnate intention."""
-        # Heal to 50% max HP
-        heal_amount = self.enemy.max_hp // 2
-        self.enemy.hp = heal_amount
-        # Reset cannot be targeted state
+        from actions.combat import notify_enemy_spawned
+        from powers.definitions.life_link import LifeLinkPower
+
+        self.enemy.hp = self.enemy.max_hp // 2
         self.enemy._is_regrowing = False
+        self.enemy.add_power(LifeLinkPower(owner=self.enemy))
+        notify_enemy_spawned(self.enemy)

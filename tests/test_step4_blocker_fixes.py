@@ -1,19 +1,22 @@
 """Regressions for the four defects blocking lifecycle continuations."""
 from engine.random_streams import get_rng, StreamRandom
 import random
+from typing import cast
 
 import pytest
 
 from actions.combat import LoseMaxHPAction, ModifyMaxHpAction
 from actions.combat_cards import PlayCardAction
+from actions.card_choice import ShowCardRewardAction
 from actions.reward import AddEliteRelicAction
 from cards.ironclad.combust import Combust
 from cards.ironclad.strike import Strike
-from enemies.act1.acid_slime import AcidSlimeL
+from enemies.act1.acid_slime import AcidSlimeL, AcidSlimeM
 from enemies.act1.cultist import Cultist
 from enemies.act1.slime_boss import SlimeBoss
-from enemies.act1.spike_slime import SpikeSlimeL
+from enemies.act1.spike_slime import SpikeSlimeL, SpikeSlimeM
 from player.player import Player
+from player.player_factory import create_player
 from relics.base import Relic
 from relics.character.ironclad import MagicFlower
 from relics.global_relics.boss import BlackStar, BustedCrown
@@ -21,7 +24,9 @@ from relics.global_relics.event import MarkOfBloom
 from relics.global_relics.rare import PrayerWheel
 from relics.global_relics.uncommon import QuestionCard, SingingBowl
 from rooms.combat import CombatRoom
+from tests.test_combat_room_rewards import pending_rewards
 from tests.test_combat_utils import create_test_helper
+from tests.test_room_reward_choices import claim_index, leave_index
 from utils.types import RarityType, RoomType
 
 
@@ -70,10 +75,18 @@ def test_real_damage_split_preserves_child_hp_and_allows_following_action(parent
     h.game_state.drive_actions()
     assert parent.hp == residual
     assert parent.current_intention is not None and parent.current_intention.name == 'split'
+    hp_state = h.game_state.random_streams["monster_hp"].export_state()
     c.execute_enemy_phase()
     children = list(c.enemies)
     assert len(children) == 2 and parent not in children
     assert [(e.hp,e.max_hp) for e in children] == [(residual,residual)]*2
+    if parent_cls is AcidSlimeL:
+        assert all(isinstance(child, AcidSlimeM) for child in children)
+    elif parent_cls is SpikeSlimeL:
+        assert all(isinstance(child, SpikeSlimeM) for child in children)
+    else:
+        assert [type(child) for child in children] == [SpikeSlimeL, AcidSlimeL]
+    assert h.game_state.random_streams["monster_hp"].export_state() == hp_state
     assert c._check_combat_end() is None
     c._execute_next_phase()
     c._execute_next_phase()
@@ -182,31 +195,47 @@ def test_elite_rewards_are_obtained_once_and_survive_next_combat(black_star):
 @pytest.mark.parametrize('room_type', [RoomType.MONSTER,RoomType.ELITE])
 @pytest.mark.parametrize('modifiers,options', [([],3),([BustedCrown],1),([QuestionCard],4),([BustedCrown,QuestionCard],2)])
 def test_prayer_wheel_separates_reward_amount_and_options(room_type,modifiers,options):
-    from actions.card import ChooseObtainCardAction
     h = create_test_helper()
-    p = h.create_player()
+    p = h.game_state.player = create_player("ironclad")
     p.relics = [PrayerWheel()]+[r() for r in modifiers]
     room = CombatRoom(enemies=[Cultist()],room_type=room_type)
     room.init()
-    rewards = [a for a in room._handle_victory() if isinstance(a,ChooseObtainCardAction)]
+    rewards = [cast(ShowCardRewardAction, action) for action in pending_rewards(room._handle_victory())
+               if isinstance(action, ShowCardRewardAction)]
     assert len(rewards) == (2 if room_type==RoomType.MONSTER else 1)
-    assert [a.total for a in rewards] == [options]*len(rewards)
+    assert [len(reward.candidates) for reward in rewards] == [options] * len(rewards)
 
 
 @pytest.mark.parametrize('bowl', [False,True])
-def test_prayer_wheel_claims_both_actual_card_rewards(bowl):
+def test_prayer_wheel_claims_both_actual_card_rewards(bowl, monkeypatch):
     import cards.ironclad
     from cards.ironclad.defend import Defend
     h = create_test_helper()
-    p = h.create_player(hp=40,max_hp=100)
+    p = h.game_state.player = create_player("ironclad")
+    p.max_hp = 100
+    p.hp = 40
     p.relics = [PrayerWheel()]+([SingingBowl()] if bowl else [])
     p.card_manager.piles['deck'] = [Strike(),Defend()]
     room = CombatRoom(enemies=[Cultist()],room_type=RoomType.MONSTER)
     h.game_state.current_room = room
     room.init()
-    h.game_state.config.debug['select_type'] = 'last' if bowl else 'first'
+    original = h.game_state._resolve_debug_selection
+    card_rewards = 0
+
+    def choose(request):
+        nonlocal card_rewards
+        title = getattr(request.title, "key", None)
+        if title == "ui.room_rewards_title":
+            return [claim_index(request, ShowCardRewardAction) if card_rewards < 2 else leave_index(request)]
+        if title == "ui.choose_random_card_to_add":
+            card_rewards += 1
+            return [len(request.options) - 1 if bowl else 0]
+        return original(request)
+
+    monkeypatch.setattr(h.game_state, "_resolve_debug_selection", choose)
     h.game_state.add_actions(room._handle_victory())
     h.game_state.drive_actions()
+    assert card_rewards == 2
     assert len(p.card_manager.piles['deck']) == (2 if bowl else 4)
     assert (p.hp,p.max_hp) == ((44,104) if bowl else (40,100))
     room.leave()

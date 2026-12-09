@@ -10,7 +10,7 @@ from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import ChooseObtainCardAction, UpgradeAllCardsAction, AddCardAction
 from actions.base import LambdaAction
-from actions.reward import AddGoldAction, AddRandomRelicAction, AddRelicAction
+from actions.reward import AddGoldAction, AddRelicAction
 from actions.combat import HealAction, StartFightAction
 from utils.types import RarityType
 from enemies.act1.the_guardian import TheGuardian
@@ -18,6 +18,7 @@ from enemies.act1.the_hexaghost import TheHexaghost
 from enemies.act1.slime_boss import SlimeBoss
 from localization import LocalStr
 from utils.option import Option
+from utils.random import get_random_relic
 from engine.game_state import game_state
 from cards.colorless import Normality, Doubt
 from relics.global_relics.event import MarkOfBloom
@@ -83,11 +84,13 @@ class MindBloom(Event):
 
     def _start_war(self, gold: int) -> None:
         """Generate a real Act 1 boss only when the fight option is selected."""
-        boss_class = get_rng("misc").choice((TheGuardian, TheHexaghost, SlimeBoss))
+        bosses = [TheGuardian, TheHexaghost, SlimeBoss]
+        get_rng("misc").shuffle(bosses)
         add_action(StartFightAction(
-            enemies=[boss_class()],
+            enemies=[bosses[0]()],
+            pre_potion_reward_count=2,
             victory_actions=[
-                AddRandomRelicAction(rarity=RarityType.RARE),
+                AddRelicAction(get_random_relic(rarities=[RarityType.RARE])),
                 AddGoldAction(amount=gold, source="event_combat"),
                 ChooseObtainCardAction(
                     namespace=game_state.player.namespace, pile="deck", can_skip=True,

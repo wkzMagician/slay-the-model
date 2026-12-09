@@ -9,6 +9,7 @@ Global action queue architecture:
 from typing import List, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from actions.base import Action
     from engine.card_pools import CardPools
 
 from engine.input_protocol import InputRequest, InputSubmission
@@ -167,9 +168,13 @@ class GameState:
         self.run_clock.reset()
         self.run_clock.start()
 
-    def publish_message(self, message) -> None:
-        """Publish a runtime message and queue follow-up actions immediately."""
-        self.action_queue.add_actions(self.message_bus.publish(message))
+    def publish_message(self, message, *, followups: list["Action"] | None = None) -> None:
+        """Publish a runtime message and append its actions to the chosen queue."""
+        actions = self.message_bus.publish(message)
+        if followups is None:
+            self.action_queue.add_actions(actions)
+        else:
+            followups.extend(actions)
 
     def add_action(self, action, to_front: bool = False) -> None:
         """Queue a single action through the runtime scheduler."""
@@ -206,7 +211,7 @@ class GameState:
             Number of floors in this act
         """
         if act == 4:
-            return 5  # Act 4: 5 floors (0-4)
+            return 6  # Entry at the previous victory room, then five room transitions.
         elif act == 3 and self.ascension >= 20:
             return 19  # Act 3 A20+: 19 floors (0-18)
         else:
@@ -260,16 +265,15 @@ class GameState:
         # Remaining floors is floor_in_act
         self.floor_in_act = total
     
+    def has_key(self, key_type: type) -> bool:
+        return self.player is not None and any(isinstance(relic, key_type) for relic in self.player.relics)
+
     @property
     def has_all_keys(self) -> bool:
         """Check if player has all 3 key relics for Act 4 access."""
         from relics.global_relics.special import RedKey, BlueKey, GreenKey
         
-        has_red = any(isinstance(r, RedKey) for r in self.player.relics)
-        has_blue = any(isinstance(r, BlueKey) for r in self.player.relics)
-        has_green = any(isinstance(r, GreenKey) for r in self.player.relics)
-        
-        return has_red and has_blue and has_green
+        return all(self.has_key(key) for key in (RedKey, BlueKey, GreenKey))
     
     def advance_floor(self):
         """
@@ -327,6 +331,9 @@ class GameState:
         self.run_clock.start()
         self.map_manager = MapManager(self.random_streams.map_seed(self.current_act),
                                       act_id=self.current_act, random_streams=self.random_streams)
+        self.map_manager.encounter_pool.prepare_chapter(
+            seen_bosses=getattr(self.config, "seen_bosses", None),
+            daily_run=getattr(self.config, "daily_run", False))
         self.map_data = self.map_manager.generate_map()
 
     def execute_all_actions(self):

@@ -15,7 +15,7 @@ class BoltIntention(Intention):
     
     def __init__(self, enemy: 'Enemy', dazed_count: int = 2):
         super().__init__("bolt", enemy)
-        self.dazed_count = dazed_count
+        self.base_cards = dazed_count
     
     def execute(self) -> None:
         """Execute Bolt: add Dazed cards to player's discard pile."""
@@ -26,7 +26,7 @@ class BoltIntention(Intention):
         actions = []
         
         if game_state and game_state.player:
-            for _ in range(self.dazed_count):
+            for _ in range(self.base_cards):
                 actions.append(
                     AddCardAction(
                         card=Dazed(),

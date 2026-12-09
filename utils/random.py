@@ -213,7 +213,7 @@ def _get_registry_relic(characters: Optional[List[str]] = None,
     return selected_relic_cls() if selected_relic_cls else None
 
 def _get_registry_potion(characters: Optional[List[str]] = None,
-                      rarities: Optional[List[RarityType]] = None):
+                      rarities: Optional[List[RarityType]] = None, *, rng=None):
     """
     Get a random potion from registry based on criteria.
     
@@ -263,9 +263,10 @@ def _get_registry_potion(characters: Optional[List[str]] = None,
 
     if not filtered_potion_idstrs:
         return None
+    rng = rng if rng is not None else get_rng("potion")
 
     if not rarities:
-        rarity_roll = get_rng("potion").random()
+        rarity_roll = rng.random()
         if rarity_roll < 0.65:
             rolled_rarity = RarityType.COMMON
         elif rarity_roll < 0.90:
@@ -282,9 +283,16 @@ def _get_registry_potion(characters: Optional[List[str]] = None,
         if rarity_filtered:
             filtered_potion_idstrs = rarity_filtered
 
-    selected_potion_idstr = get_rng("potion").choice(filtered_potion_idstrs)
+    selected_potion_idstr = rng.choice(filtered_potion_idstrs)
     selected_potion_cls = get_registered("potion", selected_potion_idstr)
     return selected_potion_cls() if selected_potion_cls else None
+
+
+def roll_standard_relic_tier() -> RarityType:
+    """Roll the ordinary 50/33/17 relic tier once."""
+    rng = cast(StreamRandom, get_rng("relic"))
+    roll = rng.random_int(0, 99)
+    return RarityType.COMMON if roll < 50 else RarityType.UNCOMMON if roll < 83 else RarityType.RARE
 
 
 def get_random_relic(characters=None, rarities=None, exclude=None, *, from_end=False):
@@ -296,8 +304,7 @@ def get_random_relic(characters=None, rarities=None, exclude=None, *, from_end=F
         return _get_registry_relic(characters, rarities, exclude)
     rng = cast(StreamRandom, get_rng("relic"))
     if set(tiers) == {RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE}:
-        roll = rng.random_int(0, 99)
-        tier = RarityType.COMMON if roll < 50 else RarityType.UNCOMMON if roll < 83 else RarityType.RARE
+        tier = roll_standard_relic_tier()
     else:
         tier = tiers[0] if len(tiers) == 1 else rng.choice(tiers)
     if tier == RarityType.BOSS:
@@ -305,22 +312,23 @@ def get_random_relic(characters=None, rarities=None, exclude=None, *, from_end=F
     return game_state.relic_pools.draw(tier, exclude or (), characters, from_end=from_end)
 
 
-def get_random_potion(characters=None, rarities=None, *, uniform=False, limited=False):
+def get_random_potion(characters=None, rarities=None, *, uniform=False, limited=False, rng=None):
     from engine.game_state import game_state
     from potions.pool import catalog, draw_potion
     roles = {value.lower() for value in characters} if characters else {game_state.player.namespace}
     if len(roles) != 1 or not roles.issubset(catalog()["pools"]):
-        return _get_registry_potion(characters, rarities)
-    return draw_potion(next(iter(roles)), rarities, uniform=uniform, limited=limited)
+        return _get_registry_potion(characters, rarities, rng=rng)
+    return draw_potion(next(iter(roles)), rarities, uniform=uniform, limited=limited, rng=rng)
 
 
-def get_random_events(act: int = 1, count: int = 1) -> List[Any]:
+def get_random_events(act: int = 1, count: int = 1, *, rng: StreamRandom | None = None) -> List[Any]:
     """
     Get random events from the event pool based on current Act.
     
     args:
         act (int): Current Act number (1-3) for filtering.
         count (int): Number of events to return (default: 1).
+        rng: Optional generator for selecting events from the run's pool.
         
     returns:
         List[Any]: List of event instances matching criteria.
@@ -329,7 +337,7 @@ def get_random_events(act: int = 1, count: int = 1) -> List[Any]:
     
     events = []
     for _ in range(max(0, count)):
-        metadata = event_pool.draw_metadata(act)
+        metadata = event_pool.draw_metadata(act, rng=rng)
         if metadata is None:
             break
         events.append(metadata.event_class())

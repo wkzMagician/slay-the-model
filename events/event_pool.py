@@ -90,21 +90,28 @@ class EventPool:
                 if self._matches_act(self._event_registry[key], act)
                 and self._is_event_available(self._event_registry[key], act)]
 
-    def draw_metadata(self, act: int = 1) -> EventMetadata | None:
+    def draw_metadata(self, act: int = 1, *, rng: random.Random | StreamRandom | None = None) -> EventMetadata | None:
+        from engine.event_order import original_event_ids
+
         if act not in (1, 2, 3):
             return None
         state = self._get_state()
         state.enter_act(act)
+        rng = state.rng if rng is None else rng
         available = self.get_available_events(act)
         if not available:
             return None
         shrines = [m for m in available if m.category in ('shrine', 'special')]
         events = [m for m in available if m.category == 'event']
-        primary, fallback = (shrines, events) if state.rng.random() < self.SHRINE_CHANCE else (events, shrines)
+        primary, fallback = (shrines, events) if rng.random() < self.SHRINE_CHANCE else (events, shrines)
         candidates = primary or fallback
         if not candidates:
             return None
-        selected = state.rng.choices(candidates, weights=[m.weight for m in candidates], k=1)[0]
+        original_ids = set(original_event_ids(act))
+        if all(m.event_id in original_ids and m.weight == 100 for m in candidates):
+            selected = rng.choice(candidates)
+        else:
+            selected = rng.choices(candidates, weights=[m.weight for m in candidates], k=1)[0]
         self.mark_event_used(selected.event_id)
         return selected
 

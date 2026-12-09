@@ -88,11 +88,21 @@ ui:
   choose_cards_to_transform: 选择一张卡牌转化
   choose_cards_to_remove: 选择一张卡牌移除
   skip_potion_option: 跳过
+  potion_rewards_title: 药水奖励
+  room_rewards_title: 房间奖励
+  room_reward_gold: "{amount} 金币"
+  room_reward_card: 选择一张卡牌
+  leave_room_rewards: 放弃剩余奖励并离开
+  leave_potion_rewards: 放弃剩余药水并离开
+  potion_reward_no_slot: 丢弃一瓶持有的药水可腾出槽位。
+  discard_potion_reward_slot: 丢弃{name}
   combat_enter: === 战斗开始 ===
   map_view: 地图 - 第 {act} 幕（第 {floor} 层）
   legend: '图例:'
   legend_monster: '[M]=怪物'
   legend_elite: '[E]=精英'
+  legend_burning_elite: '[!]=燃烧精英'
+  burning_elite: 燃烧精英
   legend_merchant: '[$]=商店'
   legend_event: '[?]=事件'
   legend_rest: '[R]=休息'
@@ -260,7 +270,9 @@ events:
       “别管那两个家伙……总之，你想不想尝试一下我们的 力量 呢？”'
   cursed_tome:
     stop_detail: "失去 {hp} 点生命。离开。"
-    take_detail: "失去 {hp} 点生命。获得一件随机书籍遗物。"
+    take_detail: "失去 {hp} 点生命。揭示一件随机书籍遗物奖励。"
+    claim_book: "领取{book}"
+    skip_book_detail: "放弃奖励并离开。"
     continue_detail: "失去 {hp} 点生命。继续阅读。"
     title: 诅咒书本
     continue: 继续
@@ -275,6 +287,7 @@ events:
     search_detail: "搜索金币或遗物。{chance}% 概率遭遇精英伏击。"
     title: 冒险者尸体
     search: 搜索
+    fight: 战斗
     leave: 离开
     description: 在搜刮冒险者时你被偷袭了！
     elite_appears: 一名精英从阴影中现身！
@@ -282,8 +295,11 @@ events:
   designer_in_spire:
     punch_detail: "失去 {hp} 点生命。"
     full_service_detail: "支付 {gold} 金币。移除一张牌并随机升级一张牌。"
-    clean_up_detail: "支付 {gold} 金币。50% 概率选择移除一张牌，否则随机变化 2 张牌。"
-    adjustments_detail: "支付 {gold} 金币。50% 概率选择升级一张牌，否则随机升级 2 张牌。"
+    clean_remove_detail: "支付 {gold} 金币。选择移除一张牌。"
+    clean_transform_detail: "支付 {gold} 金币。选择两张牌进行变化。"
+    adjust_one_detail: "支付 {gold} 金币。选择升级一张牌。"
+    adjust_random_detail: "支付 {gold} 金币。随机升级至多两张牌。"
+    not_enough_cards: "牌组中符合条件的牌不足。"
     title: “尖端”设计师
     adjustments: 小修一下
     clean_up: 清洁一下
@@ -320,9 +336,11 @@ events:
 
       “请留步。”'
   falling:
-    strike_detail: "随机移除牌组中的一张攻击牌。"
-    channel_detail: "随机移除牌组中的一张能力牌。"
-    land_detail: "随机移除牌组中的一张技能牌。"
+    strike_with_card: "猛击（失去 {card}）"
+    channel_with_card: "释放（失去 {card}）"
+    land_with_card: "落地（失去 {card}）"
+    no_eligible_card: "没有可失去的此类型卡牌。"
+    leave: 离开
     title: 坠落
     land: 落地
     channel: 释放
@@ -333,7 +351,7 @@ events:
       你开始坠落。'
   forgotten_altar:
     desecrate_detail: "被诅咒：腐朽。"
-    sacrifice_detail: "增加 5 点最大生命，然后失去最大生命值的 {percent}%。"
+    sacrifice_detail: "增加 5 点最大生命，然后失去 {amount} 点生命。"
     offer_golden_idol_detail: "失去黄金神像。获得鲜血神像。"
     title: 被遗忘的祭坛
     offer_golden_idol: 献上金神像
@@ -364,6 +382,7 @@ events:
   hypnotizing_mushrooms:
     title: 蘑菇
     stomp: 踩扁
+    fight: 开战
     stomp_effect: 与 3 只真菌兽战斗。获得怪异蘑菇。
     eat: 吃下
     eat_effect: 恢复 25% 生命值。获得寄生诅咒。
@@ -450,7 +469,8 @@ events:
 
       这些感觉稍纵即逝，你准备怎么做？'
   mysterious_sphere:
-    open_sphere_detail: "与 2 个球体行者战斗。胜利后获得一件随机稀有遗物、45–55 金币和一张随机牌。"
+    open_sphere_detail: "与两只圆球行者战斗。胜利后获得一件随机稀有遗物、{minimum}–{maximum} 金币和卡牌奖励。"
+    fight: 战斗
     title: 神秘圆球
     open_sphere: 打开圆球
     leave: 离开
@@ -518,16 +538,24 @@ events:
     enter: 进入传送门
     leave: 离开
   sensory_stone:
-    recall_3_detail: "失去 10 点生命。获得 3 张随机无色牌。"
-    recall_2_detail: "失去 5 点生命。获得 2 张随机无色牌。"
-    recall_1_detail: "获得一张随机无色牌。"
+    recall_3_detail: "失去 10 点生命。获得 3 份无色卡牌奖励。"
+    recall_2_detail: "失去 5 点生命。获得 2 份无色卡牌奖励。"
+    recall_1_detail: "获得 1 份无色卡牌奖励。"
+    rewards_title: "感知石奖励"
+    reward_number: "第 {number} 份无色卡牌奖励"
+    leave_rewards: "放弃剩余奖励并离开"
     title: 感知石
     recall_1: 回忆1
     recall_2: 回忆2
     recall_3: 回忆3
     description: 你在高塔深处前进时，你遇到一个悬浮在空中缓慢 旋转 且 变幻 着的 发光超立方体 。
+    memory_1: "你想起黄昏时空荡荡的教室。门框上有一道粉笔印，记着你那时的身高。"
+    memory_2: "你想起给借来的自行车系上红丝带，好在雨中一眼认出它。"
+    memory_3: "你想起端着一碗汤走过院子。走到门口时，汤已经不冒热气了。"
+    memory_4: "你想起末班渡船离岸。甲板上的灯已经看不见了，码头上还有人在挥手。"
   shining_light:
-    enter_detail: "失去 {hp} 点生命。随机升级 2 张牌。"
+    enter_detail: "失去 {hp} 点生命。随机升级 {count} 张牌。"
+    no_upgradable_cards: "没有可升级的牌。"
     title: 闪耀之光
     enter: 走进
     leave: 离开
@@ -564,6 +592,11 @@ events:
 
       你被 打晕了 ……'
   the_joust:
+    start: 开始决斗
+    reveal: 查看结果
+    leave: 离开
+    owner_wins: "主人赢得了决斗。"
+    murderer_wins: "凶手赢得了决斗。"
     owner_detail: "支付 50 金币。30% 概率获得 250 金币。"
     murderer_detail: "支付 50 金币。70% 概率获得 100 金币。"
     title: 长枪决斗
@@ -597,7 +630,7 @@ events:
 
       你辨认不出石棺上的字迹，但你能注意到有 黑色的雾气 从石棺的两侧渗透出来。'
   the_moai_head:
-    jump_inside_detail: "回复全部生命，然后失去 {hp} 点生命。"
+    jump_inside_detail: "失去 {hp} 点最大生命，然后回复至满生命。"
     offer_golden_idol_detail: "失去黄金神像。获得 333 金币。"
     title: 摩艾石像
     offer_golden_idol: 献上金神像
@@ -642,6 +675,7 @@ events:
     description: 在你面前是一个被遗忘神灵的精致神龛。
   upgrade_shrine:
     pray_detail: "升级牌组中的一张牌。"
+    no_upgradable_cards: "没有可升级的牌。"
     title: 升级神龛
     pray: 祈祷
     leave: 离开
@@ -689,7 +723,7 @@ events:
 
       你满腹狐疑地打量着他，开始思考应该怎么做……'
   winding_halls:
-    retrace_detail: "失去最大生命值的 5%。"
+    retrace_detail: "失去 {hp} 点最大生命。"
     focus_detail: "回复 {heal} 点生命。被诅咒：苦恼。"
     embrace_madness_detail: "失去 {hp} 点生命。获得 2 张疯狂。"
     title: 蜿蜒走廊
@@ -701,6 +735,7 @@ events:
 
       更糟糕的是，你的脑中似乎还有许多声音在对你轻声低语。'
   wing_statue:
+    destroy_detail: "获得 50–80 金币。"
     require_attack: "需要一张伤害至少为 {damage} 的攻击牌。"
     pray_detail: "失去 {hp} 点生命。从牌组中移除一张牌。"
     title: 翅膀雕像
@@ -2025,6 +2060,9 @@ cards:
       name: 火焰纹
       description: 你的下一张攻击牌额外造成{magic.bonus}点伤害。
 powers:
+  GenericStrengthUpPower:
+    name: 强化
+    description: "每轮结束时获得 {amount} 点力量。"
   RitualPower:
     name: 仪式
     description: "在你的回合结束时，获得 {amount} 点力量。"
@@ -2123,7 +2161,7 @@ powers:
     description: 每当你打出一张能力牌，抽 {amount} 张牌。
   HelloWorldPower:
     name: 你好
-    description: 在你的回合开始时，将 1 张随机普通牌加入手牌。
+    description: 在你的回合开始时，将 {amount} 张随机普通牌加入手牌。
   LockOnPower:
     name: 跟踪锁定
     description: 该目标受到的充能球效果提高 50%。
@@ -2944,7 +2982,7 @@ enemies:
         description: 造成 {damage} 点伤害。
       rake:
         name: 耙伤
-        description: 造成 {damage} 点伤害。对你施加 1 层虚弱。
+        description: 造成 {damage} 点伤害。对你施加 {amount} 层虚弱。
   RedSlaver:
     name: 奴隶贩子
     intentions:
@@ -2953,7 +2991,7 @@ enemies:
         description: 造成 {damage} 点伤害。
       scrape:
         name: 刮伤
-        description: 造成 {damage} 点伤害。
+        description: 造成 {damage} 点伤害。对你施加 {amount} 层易伤。
       entangle:
         name: 丢网
         description: 对你施加 1 层缠身。
@@ -3048,6 +3086,9 @@ enemies:
         description: 施加 1 届虚弱和 1 层脆弱。
       attack:
         description: 造成 {damage} 点伤害
+      daze:
+        name: 晕眩
+        description: 向抽牌堆随机加入 {amount} 张晕眩。
       push:
         description: 将手牌推回抽牌堆
   Exploder:
@@ -3066,7 +3107,7 @@ enemies:
     intentions:
       roar:
         name: 咆哮
-        description: 施加 3 层虚弱和 3 层脆弱。
+        description: 施加 {amount} 层虚弱和 {amount} 层脆弱。
       slam:
         name: 猛击
         description: 造成 {damage} 点伤害。
@@ -3075,16 +3116,16 @@ enemies:
         description: "造成 {damage} 点伤害 {hits} 次。"
       drool:
         name: 流口水
-        description: 获得 3 点力量。
+        description: 获得 {strength_gain} 点力量。
   BookOfStabbing:
     name: 扎人的书
     intentions:
       multi_stab:
         name: 多重刺击
         description: "造成 {damage} 点伤害 {hits} 次。"
-      stab:
+      big_stab:
         name: 刺击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害。
   Byrd:
     name: 异鸟
     intentions:
@@ -3108,22 +3149,31 @@ enemies:
         description: 造成 {damage} 点伤害
       fury:
         name: 狂暴
-        description: 造成 {damage} 点伤害 X 次
+        description: 造成 {damage} 点伤害 {hits} 次。
       defend:
         name: 防御
         description: 获得 {block} 点格挡
+      protect:
+        name: 保护
+        description: 给予 {block} 点格挡。
   Chosen:
     name: 被拣选者
     intentions:
       poke:
         name: 戳刺
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
       hex:
         name: 诅咒
         description: 施加诅咒
       decrepify:
         name: 衰弱
         description: 施加 {amount} 层虚弱
+      debilitate:
+        name: 削弱
+        description: 造成 {damage} 点伤害。施加 2 层易伤。
+      zap:
+        name: 电击
+        description: 造成 {damage} 点伤害。
   Mystic:
     name: 神秘术士
     intentions:
@@ -3132,10 +3182,10 @@ enemies:
         description: 造成 {damage} 点伤害
       heal:
         name: 治疗
-        description: 为盟友恢复 {heal} 点生命值
+        description: 为所有存活的敌人回复 {heal} 点生命。
       buff:
         name: 强化
-        description: 强化盟友
+        description: 给予所有存活的敌人 {strength_gain} 点力量。
   OrbWalker:
     name: 圆球行者
     intentions:
@@ -3145,6 +3195,9 @@ enemies:
       spawn:
         name: 攻击
         description: 生成一个球
+      claw:
+        name: 爪击
+        description: 造成 {damage} 点伤害。
   ShelledParasite:
     name: 带壳寄生怪
     intentions:
@@ -3153,7 +3206,10 @@ enemies:
         description: 造成 {damage} 点伤害两次
       life_suck:
         name: 吸取生命
-        description: 造成 {damage} 点伤害并恢复 {heal} 点生命值
+        description: 造成 {damage} 点伤害，并恢复等同于未被格挡伤害的生命值。
+      felt:
+        name: 重击
+        description: 造成 {damage} 点伤害并施加 {amount} 层脆弱。
       sleep:
         name: 睡眠
         description: 无所作为
@@ -3166,14 +3222,17 @@ enemies:
       bite:
         name: 噬咬
         description: 造成 {damage} 点伤害
+      tail_whip:
+        name: 甩尾
+        description: 造成 {damage} 点伤害。
       perplexing_glare:
         name: 困惑瞪视
         description: 施加混乱
   TheCollector:
     name: 收藏家
     intentions:
-      attack:
-        name: 攻击
+      Fireball:
+        name: 火球
         description: 造成 {damage} 点伤害
       spawn:
         name: 召唤
@@ -3181,6 +3240,9 @@ enemies:
       debuff:
         name: 减益
         description: 施加 {amount} 层虚弱和易伤
+      Buff:
+        name: 强化
+        description: 获得 {block} 点格挡，给予所有存活的敌人 {strength_gain} 点力量。
   TheGuardian:
     name: 守护者
     intentions:
@@ -3198,7 +3260,7 @@ enemies:
         description: 对所有角色造成 {damage} 点伤害。
       defensive_mode:
         name: 防御模式
-        description: 获得 {block} 点格挡。
+        description: 获得 {amount} 层尖刺外皮。
       roll_attack:
         name: 攻击
         description: 造成 {damage} 点伤害。
@@ -3211,7 +3273,7 @@ enemies:
       preparing:
         name: 准备
         description: 准备一次大的攻击下回合。
-      slime_boss_slam:
+      slam:
         name: 猛撞
         description: 造成 {damage} 点伤害。
       goop_spray:
@@ -3258,7 +3320,7 @@ enemies:
     intentions:
       bellow:
         name: 吼叫
-        description: 获得 2 点激怒。
+        description: 获得 {amount} 点激怒。
       skull_bash:
         name: 颅骨重击
         description: 造成 {damage} 点伤害。施加 2 层易伤。
@@ -3270,7 +3332,7 @@ enemies:
     intentions:
       bolt:
         name: 攻击
-        description: 向你弃牌堆添加 2 张晕眩。
+        description: 向你弃牌堆添加 {cards} 张晕眩。
       beam:
         name: 攻击
         description: 造成 {damage} 点伤害。
@@ -3393,19 +3455,19 @@ enemies:
         description: 造成 {damage} 点伤害。
       SoulStrike:
         name: 灵魂攻击
-        description: 造成 {damage} 点伤害，共 3 次。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
       Rebirth:
         name: 重生
         description: 恢复至满生命值。移除所有减益。
       DarkEcho:
         name: 黑暗回音
-        description: 造成 {damage} 点伤害。向你的弃牌堆添加 2 张迷茫。
+        description: 造成 {damage} 点伤害。
       Sludge:
         name: 污泥
-        description: 造成 {damage} 点伤害。向你的弃牌堆添加 2 张消瘦。
+        description: 造成 {damage} 点伤害。将 1 张虚空随机插入你的抽牌堆。
       Tackle:
         name: 攻击
-        description: 造成 {damage} 点伤害。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
   GiantHead:
     name: 大脑袋
     intentions:
@@ -3452,7 +3514,7 @@ enemies:
         name: 召唤
         description: 召唤匕首。
   SpireGrowth:
-    name: 扭曲团块
+    name: 塔内增生组织
     intentions:
       Smash:
         name: "重击"
@@ -3464,8 +3526,8 @@ enemies:
         name: 攻击
         description: 造成 {damage} 点伤害。
       Constrict:
-        name: 紧箍
-        description: 对你施加紧箍。
+        name: 缠绕
+        description: 对你施加 {amount} 层缠绕。
       QuickGrow:
         name: 快速生长
         description: 获得 1 点力量。
@@ -3490,6 +3552,7 @@ enemies:
       Harden:
         name: 硬化
         description: 获得 {block} 点格挡。
+        description_strength: 获得 {block} 点格挡和 {strength_gain} 点力量。
       Rebirth:
         name: 重生
         description: 复活所有死亡的黑暗雏鸟。
@@ -3498,7 +3561,13 @@ enemies:
     intentions:
       Bash:
         name: 重击
-        description: 造成 {damage} 点伤害。施加 1 层易伤。
+        description: 造成 {damage} 点伤害，使玩家失去 1 点力量或集中。
+      Fortify:
+        name: 防御
+        description: 使所有敌人获得 {block} 点格挡。
+      Smash:
+        name: 盾击
+        description: 造成 {damage} 点伤害并获得格挡。
       ShieldBash:
         name: 盾击
         description: 造成 {damage} 点伤害。
@@ -3510,7 +3579,13 @@ enemies:
     intentions:
       Skewer:
         name: 穿刺
-        description: 造成 {damage} 点伤害，共 4 次。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
+      BurnStrike:
+        name: 灼烧
+        description: 造成 {damage} 点伤害，共 {hits} 次，并添加 2 张灼伤。
+      Piercer:
+        name: 刺穿
+        description: 使所有敌人获得 {strength_gain} 点力量。
       Sear:
         name: 灼烧
         description: 造成 {damage} 点伤害。向你的弃牌堆添加 2 张燃烧。
@@ -3520,9 +3595,9 @@ enemies:
   CorruptHeart:
     name: 腐化之心
     intentions:
-      BloodShot:
+      Blood Shots:
         name: 血弹
-        description: 造成 {damage} 点伤害，共 12 次。
+        description: 造成 {damage} 点伤害，共 {hits} 次。
       Debilitate:
         name: 削弱
         description: 施加 2 层易伤、2 层虚弱和 2 层脆弱。
@@ -3576,19 +3651,22 @@ enemies:
         description: 获得 {block} 点格挡
       debuff_attack:
         name: 减益
-        description: 施加 {amount} 层脆弱
+        description: 造成 {damage} 点伤害并施加 {amount} 层脆弱。
       slam:
         name: 猛击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
+      harden:
+        name: 硬化
+        description: 造成 {damage} 点伤害并获得 {block} 点格挡。
   SnakePlant:
     name: 蛇花
     intentions:
       thorns:
         name: 虚弱孢子
         description: 获得 {block} 点格挡
-      chomp:
+      chomp_chomp:
         name: 攻击
-        description: 造成 {damage} 点伤害
+        description: 造成 {damage} 点伤害 {hits} 次。
   GremlinLeader:
     name: 地精首领
     intentions:
@@ -3607,9 +3685,9 @@ enemies:
       scythe:
         name: 镰刀
         description: 造成 {damage} 点伤害
-      attack:
-        name: 攻击
-        description: 造成 {damage} 点伤害
+      Scouring Whip:
+        name: 鞭打
+        description: 造成 {damage} 点伤害。
       protect:
         name: 保护
         description: 获得 {block} 点格挡
@@ -3628,6 +3706,15 @@ enemies:
       attack:
         name: 攻击
         description: 造成 {damage} 点伤害
+      Flail:
+        name: 连击
+        description: 造成 {damage} 点伤害 {hits} 次。
+      Boost:
+        name: 强化
+        description: 获得 {strength_gain} 点力量和 {block} 点格挡。
+      hyper_beam:
+        name: 超能光束
+        description: 造成 {damage} 点伤害。
   BronzeOrb:
     name: 铜球
     intentions:
@@ -3637,8 +3724,8 @@ enemies:
       hyperbeam:
         name: 超级光束
         description: 对所有敌人造成 {damage} 点伤害
-      attack:
-        name: 攻击
+      Beam:
+        name: 光束
         description: 造成 {damage} 点伤害
   WrithingMass:
     name: 扭曲团块
@@ -3745,7 +3832,7 @@ rooms:
     lift: 举重（获得力量）
     toke: 吸烟（移除一张卡牌）
     dig: 挖掘（获得遗物）
-    recall: 回忆（获得红宝石钥匙）
+    recall: 回想（获得红宝石钥匙）
     enter: 你进入一个安静的休息点。
   TreasureRoom:
     title: 宝藏房间

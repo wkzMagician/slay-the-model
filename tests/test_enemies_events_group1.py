@@ -1,5 +1,5 @@
 """E-02, E-04, E-07: encounter variants, Sentry scaling, and Library access."""
-from engine.random_streams import get_rng, StreamRandom
+from engine.random_streams import get_rng, RandomStreams, StreamRandom, using_streams
 from typing import cast
 
 import pytest
@@ -13,21 +13,24 @@ from enemies.act1.spike_slime import SpikeSlimeL
 from engine.game_state import game_state
 from events.event_pool import event_pool
 from events.the_library import TheLibrary
+from localization import LocalStr, set_language
 from map.encounter_pool import (
     _create_large_slime, _create_sentries, _create_sentry_spheric_guardian,
 )
 from tests.test_combat_utils import create_test_helper
 
 
-@pytest.mark.parametrize('roll,expected', [
-    (0.0, AcidSlimeL), (0.499999, AcidSlimeL),
-    (0.5, SpikeSlimeL), (0.999999, SpikeSlimeL),
+@pytest.mark.parametrize('seed,expected', [
+    (0, AcidSlimeL), (42, AcidSlimeL),
+    (3, SpikeSlimeL), (12345, SpikeSlimeL),
 ])
-def test_large_slime_factory_uses_equal_probability_branches(monkeypatch, roll, expected):
-    monkeypatch.setattr(get_rng("misc"), "random", lambda: roll)
-    enemies = _create_large_slime()
+def test_large_slime_factory_uses_seeded_boolean_branch(seed, expected):
+    streams = RandomStreams(seed)
+    with using_streams(streams):
+        enemies = _create_large_slime()
     assert len(enemies) == 1
     assert isinstance(enemies[0], expected)
+    assert streams["misc"].counter == 1
 
 
 @pytest.mark.parametrize('ascension,hp_max,damage,dazed', [
@@ -60,7 +63,7 @@ def test_explicit_zero_ascension_overrides_high_run_ascension(monkeypatch, high_
     assert sentry.ascension == 0
     assert sentry.hp == expected_hp
     assert getattr(sentry.intentions['beam'], 'base_damage') == 9
-    assert getattr(sentry.intentions['bolt'], 'dazed_count') == 2
+    assert sentry.intentions['bolt'].base_cards == 2
 
 
 @pytest.mark.parametrize('factory,expected_middle', [
@@ -75,7 +78,27 @@ def test_encounter_factories_inherit_ascension_for_every_sentry(factory, expecte
         assert sentry.ascension == 18
         assert 39 <= sentry.hp <= 45
         assert getattr(sentry.intentions['beam'], 'base_damage') == 10
-        assert getattr(sentry.intentions['bolt'], 'dazed_count') == 3
+        assert sentry.intentions['bolt'].base_cards == 3
+
+
+@pytest.mark.parametrize("language", ["en", "zh"])
+@pytest.mark.parametrize("ascension,expected", [(17, 2), (18, 3)])
+def test_sentry_bolt_description_shares_its_discard_count(language, ascension, expected):
+    helper = create_test_helper()
+    player = helper.create_player()
+    sentry = Sentry(ascension=ascension)
+    helper.start_combat([sentry])
+    set_language(language)
+    bolt = sentry.intentions["bolt"]
+    description = cast(LocalStr, bolt.description)
+    assert description.kwargs["cards"] == expected
+    assert str(expected) in description.resolve()
+    assert "{cards}" not in description.resolve()
+
+    bolt.execute()
+    helper.game_state.drive_actions()
+
+    assert len(player.card_manager.get_pile("discard_pile")) == expected
 
 
 @pytest.mark.parametrize('ascension', [0, 14, 15, 20])

@@ -22,8 +22,10 @@ from powers.definitions.self_repair import SelfRepairPower
 from relics.character.ironclad import BlackBlood, BurningBlood
 from relics.global_relics.rare import LizardTail
 from relics.global_relics.event import MarkOfBloom
+from relics.global_relics.common import Anchor
 from tests.test_combat_utils import create_test_helper
 from utils.result_types import GameTerminalState
+from utils.types import StatusType
 
 
 def setup(hp=2, enemy_hp=1):
@@ -33,6 +35,25 @@ def setup(hp=2, enemy_hp=1):
     combat = helper.start_combat([enemy])
     helper.game_state.drive_actions()
     return helper.game_state, player, enemy, combat
+
+
+@pytest.mark.parametrize("stance", [StatusType.CALM, StatusType.WRATH, StatusType.DIVINITY])
+@pytest.mark.parametrize("anchor", [False, True])
+def test_new_combat_resets_stance_and_block_before_opening_effects(stance, anchor):
+    helper = create_test_helper()
+    player = helper.create_player(hp=50, max_hp=80)
+    player.block = 14
+    player.status_manager.status = stance
+    if anchor:
+        player.relics.append(Anchor())
+
+    helper.start_combat([Cultist()])
+    helper.game_state.drive_actions()
+
+    assert player.status_manager.status is StatusType.NEUTRAL
+    assert player.block == (10 if anchor else 0)
+    assert player.energy == player.max_energy
+    assert (player.hp, player.max_hp) == (50, 80)
 
 
 @pytest.mark.parametrize("recovery", ["none", "blood", "black", "repair"])

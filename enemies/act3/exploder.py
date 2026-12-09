@@ -1,4 +1,5 @@
 """Exploder enemy for Act 3."""
+from engine.random_streams import get_rng
 
 from enemies.act3.exploder_intentions import Attack, Explode
 from enemies.base import Enemy
@@ -9,9 +10,12 @@ class Exploder(Enemy):
     """Exploder enemy - explodes after 2 attacks."""
 
     enemy_type = EnemyType.NORMAL
+    select_intention_after_enemy_turn = True
 
     def __init__(self):
-        super().__init__(hp_range=(30, 30)) # todo: 30-35 a7
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(30, 35) if game_state.ascension >= 7 else (30, 30))
         self.add_intention(Attack(self))
         self.add_intention(Explode(self))
         self._turn_count = 0
@@ -26,6 +30,7 @@ class Exploder(Enemy):
         
         Pattern: Attack -> Attack -> Explode
         """
+        get_rng("ai").randint(0, 99)
         self._turn_count += 1
 
         if self._turn_count <= 2:

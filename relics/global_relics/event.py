@@ -2,16 +2,20 @@
 Event Relics
 Relics obtained through events.
 """
+from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions
-from typing import List
+from typing import List, TYPE_CHECKING
 from actions.base import Action, LambdaAction
-from actions.card import ChooseAddRandomCardAction
+from actions.card import AddCardAction, ChooseAddRandomCardAction
 from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDamageAction, ApplyPowerAction, ModifyMaxHpAction
 # GainGoldAction imported lazily when needed to avoid circular import
 from relics.base import Relic
 from relics.global_relics.special import NeowsLament
 from utils.types import CardType, RarityType
 from utils.registry import register
+
+if TYPE_CHECKING:
+    from cards.base import Card
 
 @register("relic")
 class CultistHeadpiece(Relic):
@@ -174,23 +178,39 @@ class Enchiridion(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.EVENT
+        self._opening_power: Card | None = None
 
-    def on_combat_start(self, floor: int):
-        """Add a random Power to hand with 0 cost"""
-        from actions.card import AddRandomCardAction
+    def on_combat_start_pre_draw(self, floor: int):
         from engine.game_state import game_state
-        from utils.types import CardType
-        
-        from engine.game_state import game_state
-        add_actions(
-        [AddRandomCardAction(
-            pile='hand',
-            card_type=CardType.POWER,
-            namespace=game_state.player.namespace,
-            cost_until_end_of_turn=0
-        )]
+        from utils.random import get_random_card
+
+        self._opening_power = None
+        card = get_random_card(
+            namespaces=[game_state.player.namespace], card_types=[CardType.POWER], pool_kind="combat"
         )
-        return
+        if card is None:
+            return
+        if card._cost >= 0:
+            self._opening_power = card
+            card.cost_until_end_of_turn = 0
+        # The pre-battle grant precedes queued pre-draw selections such as Toolbox.
+        add_action(AddCardAction(card, dest_pile="hand"), to_front=True)
+
+    def on_player_turn_start(self):
+        if self._opening_power is not None:
+            # The initial turn start clears cost overrides before it publishes this hook.
+            self._opening_power.cost_until_end_of_turn = 0
+
+    def on_player_turn_end(self):
+        self._clear_opening_cost()
+
+    def on_combat_end(self):
+        self._clear_opening_cost()
+
+    def _clear_opening_cost(self):
+        if self._opening_power is not None:
+            self._opening_power.cost_until_end_of_turn = None
+            self._opening_power = None
 
 @register("relic")
 class NlothHungryFace(Relic):
@@ -251,18 +271,22 @@ class WarpedTongs(Relic):
         super().__init__()
         self.rarity = RarityType.EVENT
         
-    def on_player_turn_start(self):
-        """Upgrade a random card in hand for rest of combat"""
-        from actions.card import UpgradeRandomCardAction
+    def on_player_turn_post_draw(self):
+        add_action(LambdaAction(self._upgrade_hand_card))
+
+    @staticmethod
+    def _upgrade_hand_card() -> None:
+        from actions.card import UpgradeCardAction
         from engine.game_state import game_state
-        
-        hand = game_state.player.card_manager.get_pile('hand')
-        if hand:
-            # Upgrade a random upgradable card in hand
-            from engine.game_state import game_state
-            add_actions([UpgradeRandomCardAction(count=1, namespace=game_state.player.namespace)])
-            return
-        return
+
+        candidates = [
+            card for card in game_state.player.card_manager.get_pile("hand")
+            if card.card_type != CardType.STATUS and card.can_upgrade()
+        ]
+        if candidates:
+            get_rng("shuffle").shuffle(candidates)
+            UpgradeCardAction(candidates[0]).execute()
+
 @register("relic")
 class RedMask(Relic):
     """At start of each combat, apply 1 Weakness to ALL enemies."""

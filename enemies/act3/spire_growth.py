@@ -17,55 +17,37 @@ class SpireGrowth(Enemy):
     """
     
     enemy_type = EnemyType.NORMAL
+    select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(170, 170)) # todo: 190 a7
-        self._turn_count = 0
-        self._last_was_constrict = False
-        self._consecutive_quick_tackle = 0
-        self._consecutive_smash = 0
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(190, 190) if game_state.ascension >= 7 else (170, 170))
         
         # Register intentions
         self.add_intention(Constrict(self))
         self.add_intention(QuickTackle(self))
         self.add_intention(Smash(self))
     
-    def determine_next_intention(self, floor: int) -> Optional[str]:
-        """Determine next intention based on pattern."""
-        self._turn_count += 1
-        
-        # If Constrict was used last turn or player has Constricted, use Smash
-        has_constricted = self._player_has_constricted()
-        
-        if self._last_was_constrict or has_constricted:
-            # Check consecutive constraint
-            if self._consecutive_smash < 2:
-                self._last_was_constrict = False
-                self._consecutive_quick_tackle = 0
-                self._consecutive_smash += 1
-                return self.intentions["Smash"]
-        
-        # 50/50 Quick Tackle or Constrict
-        if get_rng("ai").random() < 0.5:
-            # Check consecutive constraint
-            if self._consecutive_quick_tackle < 2:
-                self._last_was_constrict = False
-                self._consecutive_smash = 0
-                self._consecutive_quick_tackle += 1
-                return self.intentions["Quick Tackle"]
-            else:
-                # Must use Constrict
-                self._last_was_constrict = True
-                self._consecutive_quick_tackle = 0
-                self._consecutive_smash = 0
-                return self.intentions["Constrict"]
+    def determine_next_intention(self, floor: int):
+        from engine.game_state import game_state
+
+        roll = get_rng("ai").randint(0, 99)
+        history = self.history_intentions
+        can_constrict = not self._player_has_constricted() and history[-1:] != ["Constrict"]
+        if game_state.ascension >= 17 and can_constrict:
+            move = "Constrict"
+        elif roll < 50 and history[-2:] != ["Quick Tackle", "Quick Tackle"]:
+            move = "Quick Tackle"
+        elif can_constrict:
+            move = "Constrict"
+        elif history[-2:] != ["Smash", "Smash"]:
+            move = "Smash"
         else:
-            self._last_was_constrict = True
-            self._consecutive_quick_tackle = 0
-            self._consecutive_smash = 0
-            return self.intentions["Constrict"]
-    
+            move = "Quick Tackle"
+        return self.intentions[move]
+
     def _player_has_constricted(self) -> bool:
         """Check if player has Constricted power."""
         from engine.game_state import game_state
-        return game_state.player.has_power("constricted")
+        return game_state.player is not None and game_state.player.has_power("Constricted")

@@ -2,17 +2,17 @@
 Shop Relics
 Relics available only at shop.
 """
-from engine.random_streams import get_rng
+from engine.random_streams import StreamRandom, get_rng
 from engine.runtime_api import add_action, add_actions
-from typing import List
+from typing import List, cast
 from actions.base import Action, LambdaAction
-from actions.card import ChooseCopyCardAction, ChooseObtainCardAction, DrawCardsAction
+from actions.card import ChooseAddRandomCardAction, ChooseCopyCardAction, ChooseObtainCardAction, DrawCardsAction
 from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDamageAction, ApplyPowerAction, ModifyMaxHpAction
 from relics.base import Relic
 from utils.types import RarityType, CardType
 from utils.registry import register
 
-# NOTE: AddRandomPotionAction must be imported lazily inside methods
+# Reward actions are imported lazily inside methods.
 # to avoid circular import between actions.reward -> relics.base -> relics.global_relics.shop
 
 @register("relic")
@@ -24,15 +24,15 @@ class Cauldron(Relic):
         self.rarity = RarityType.SHOP
     
     def on_obtain(self):
-        # Lazy import to avoid circular dependency
-        from actions.reward import AddRandomPotionAction
+        from actions.reward import AddPotionAction
         from engine.game_state import game_state
-        actions = []
-        for _ in range(5):
-            actions.append(AddRandomPotionAction(game_state.player.namespace))
-        from engine.game_state import game_state
-        add_actions(actions)
-        return
+        from utils.random import get_random_potion
+
+        characters = [game_state.player.namespace]
+        add_actions([
+            AddPotionAction(get_random_potion(characters=characters, uniform=True))
+            for _ in range(5)
+        ])
 @register("relic")
 class ChemicalX(Relic):
     """Whenever you play a cost X Card, its effects are increased by 2."""
@@ -228,7 +228,7 @@ class StrangeSpoonShop(Relic):
     def should_prevent_exhaust(self, card=None) -> bool:
         """50% chance to discard a card instead of exhausting it."""
 
-        return get_rng("card_random").random() < 0.5
+        return cast(StreamRandom, get_rng("card_random")).random_boolean()
 
 
 @register("relic")
@@ -253,20 +253,8 @@ class Toolbox(Relic):
         super().__init__()
         self.rarity = RarityType.SHOP
     
-    def on_combat_start(self, floor: int):
-        """Add 1 random Colorless card to hand at start of combat"""
-        from actions.card import AddRandomCardAction
-        from engine.game_state import game_state
-        # Add a random colorless card to hand with 0 cost for the turn
-        from engine.game_state import game_state
-        add_actions(
-        [AddRandomCardAction(
-            pile='hand', 
-            namespace='colorless',
-            cost_until_end_of_turn=0
-        )]
-        )
-        return
+    def on_combat_start_pre_draw(self, floor: int):
+        add_action(ChooseAddRandomCardAction(namespace="colorless", must_select=True))
 
 
 @register("relic")

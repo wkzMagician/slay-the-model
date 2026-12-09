@@ -55,23 +55,52 @@ class RemoveEnemyAction(Action):
 class AddEnemyAction(Action):
     """Add an enemy to combat."""
 
-    def __init__(self, enemy: "Enemy"):
+    def __init__(self, enemy: "Enemy | type[Enemy]", *, position: int | None = None):
         self.enemy = enemy
+        self.position = position
 
     def execute(self) -> None:
         from enemies.base import Enemy
         from engine.game_state import game_state
 
-        if game_state.current_combat:
+        combat = game_state.current_combat
+        if combat:
             enemy = self.enemy() if isinstance(self.enemy, type) else self.enemy
-            if isinstance(enemy, Enemy):
-                game_state.current_combat.add_enemy(enemy)
-                player = getattr(game_state, "player", None)
-                if player is not None:
-                    for relic in list(getattr(player, "relics", [])):
-                        hook = getattr(relic, "on_spawn_monster", None)
-                        if callable(hook):
-                            hook(enemy, player)
+            if isinstance(enemy, Enemy) and enemy not in combat.enemies:
+                if self.position is not None:
+                    enemy.formation_position = self.position
+                combat.add_enemy(enemy)
+                notify_enemy_spawned(enemy)
+                if enemy in combat.enemies and not enemy.is_dead():
+                    enemy.initialize_spawn_intention(game_state.current_floor)
+
+
+def notify_enemy_spawned(enemy: "Enemy") -> None:
+    """Notify the player's relics about a summon or a returning enemy."""
+    from engine.game_state import game_state
+
+    player = game_state.player
+    if player is not None:
+        for relic in list(player.relics):
+            hook = getattr(relic, "on_spawn_monster", None)
+            if callable(hook):
+                hook(enemy, player)
+
+
+class RollEnemyIntentionAction(Action):
+    """Resolve an intent roll already queued by an enemy's move."""
+
+    def __init__(self, enemy: "Enemy"):
+        self.enemy = enemy
+
+    def execute(self) -> None:
+        from engine.game_state import game_state
+
+        combat = game_state.current_combat
+        if combat is not None and not combat.combat_ended and any(
+            not enemy.is_dead() for enemy in combat.enemies
+        ):
+            self.enemy.advance_intention_after_turn(game_state.current_floor)
 
 
 @register("action")
@@ -133,7 +162,11 @@ class TriggerRelicAction(Action):
 
 @register("action")
 class StartFightAction(Action):
-    """Start a fight with the specified enemies."""
+    """Start a fight and run its event-specific follow-up actions.
+
+    The optional reward count enables the standard potion roll and counts the
+    event's reward entries before potion and card rewards are generated.
+    """
 
     def __init__(
         self,
@@ -141,15 +174,20 @@ class StartFightAction(Action):
         combat_type: CombatType = CombatType.NORMAL,
         victory_actions: List[Action] | None = None,
         escape_actions: List[Action] | None = None,
+        *,
+        pre_potion_reward_count: int | None = None,
+        show_potion_reward: bool = True,
     ):
         self.enemies = enemies
         self.combat_type = combat_type
         self.victory_actions = victory_actions or []
         self.escape_actions = escape_actions or []
+        self.pre_potion_reward_count = pre_potion_reward_count
+        self.show_potion_reward = show_potion_reward
 
     def execute(self) -> None:
+        from actions.reward import ChoosePotionRewardsAction, roll_combat_potion_reward
         from engine.combat import Combat
-        from engine.game_state import game_state
 
         if not self.enemies:
             return
@@ -158,17 +196,16 @@ class StartFightAction(Action):
         result = combat.start()
 
         if result == GameTerminalState.COMBAT_WIN:
-            for action in self.victory_actions:
-                add_action(action)
-            game_state.drive_actions()
-            return
-        if result == GameTerminalState.COMBAT_ESCAPE:
+            reward_count = getattr(self, "pre_potion_reward_count", None)
+            if reward_count is not None:
+                potion = roll_combat_potion_reward(reward_count)
+                if potion is not None and self.show_potion_reward:
+                    add_action(ChoosePotionRewardsAction([potion]))
+            add_actions(self.victory_actions)
+        elif result == GameTerminalState.COMBAT_ESCAPE:
             add_actions(self.escape_actions)
-            game_state.drive_actions()
-            return
-        if result == GameTerminalState.GAME_LOSE:
+        elif result == GameTerminalState.GAME_LOSE:
             set_terminal_state(result)
-            return
 
 
 @register("action")

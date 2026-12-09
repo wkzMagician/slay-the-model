@@ -16,7 +16,9 @@ class PokeIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("poke", enemy)
-        self.base_damage = 5
+        from engine.game_state import game_state
+
+        self.base_damage = 6 if game_state.ascension >= 2 else 5
         self.hits = 2
     
     def execute(self) -> None:
@@ -67,7 +69,9 @@ class DebilitateIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("debilitate", enemy)
-        self.base_damage = 10
+        from engine.game_state import game_state
+
+        self.base_damage = 12 if game_state.ascension >= 2 else 10
         self.vulnerable_stacks = 2
     
     def execute(self) -> None:
@@ -136,7 +140,9 @@ class ZapIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("zap", enemy)
-        self.base_damage = 18
+        from engine.game_state import game_state
+
+        self.base_damage = 21 if game_state.ascension >= 2 else 18
     
     def execute(self) -> None:
         """Execute Zap: deals 18 damage to player."""

@@ -3,12 +3,15 @@
 import unittest
 from unittest.mock import Mock
 
+from enemies.act2.book_of_stabbing import BookOfStabbing
+from relics.global_relics.common import PreservedInsect
 from rooms.combat import CombatRoom
 from rooms.rest import RestRoom
 from rooms.shop import ShopRoom
 from rooms.treasure import TreasureRoom
 from rooms.event import EventRoom
 from engine.game_state import game_state
+from utils.types import RoomType
 
 
 class TestRooms(unittest.TestCase):
@@ -23,6 +26,22 @@ class TestRooms(unittest.TestCase):
         """Test CombatRoom can be created."""
         room = CombatRoom(enemies=[], room_type="MONSTER", encounter_name="test")
         self.assertIsInstance(room, CombatRoom)
+
+    def test_preserved_insect_caps_current_hp_only_in_elite_rooms(self):
+        game_state.player.relics = [PreservedInsect()]
+        for room_type, expected_hp in ((RoomType.ELITE, 128), (RoomType.MONSTER, 171)):
+            with self.subTest(room_type=room_type):
+                healthy = BookOfStabbing()
+                healthy.max_hp = healthy.hp = 171
+                injured = BookOfStabbing()
+                injured.max_hp = 171
+                injured.hp = 90
+
+                room = CombatRoom(enemies=[healthy, injured], room_type=room_type)
+                room.init()
+
+                self.assertEqual((healthy.hp, healthy.max_hp), (expected_hp, 171))
+                self.assertEqual((injured.hp, injured.max_hp), (90, 171))
 
     def test_create_rest_room(self):
         """Test RestRoom can be created."""

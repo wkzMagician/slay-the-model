@@ -31,6 +31,14 @@ ui:
   choose_boss_relic: Choose a Boss Relic
   done: Done
   skip_potion_option: Skip
+  potion_rewards_title: Potion rewards
+  room_rewards_title: Room rewards
+  room_reward_gold: "{amount} gold"
+  room_reward_card: Choose a card
+  leave_room_rewards: Leave remaining rewards
+  leave_potion_rewards: Leave remaining potions
+  potion_reward_no_slot: Discard a held potion to free a slot.
+  discard_potion_reward_slot: Discard {name}
   replace_potion_option: Replace {name}
   potion_full_title: Select a potion to swap
   combat_enter: === Combat Begins ===
@@ -38,6 +46,8 @@ ui:
   legend: 'Legend:'
   legend_monster: '[M]=Monster'
   legend_elite: '[E]=Elite'
+  legend_burning_elite: '[!]=Burning Elite'
+  burning_elite: Burning Elite
   legend_merchant: '[$]=Merchant'
   legend_event: '[?]=Event'
   legend_rest: '[R]=Rest'
@@ -270,7 +280,9 @@ events:
       "Ignore the others... Would you like a taste of our power?"'
   cursed_tome:
     stop_detail: "Lose {hp} HP. Leave."
-    take_detail: "Lose {hp} HP. Obtain a random book relic."
+    take_detail: "Lose {hp} HP. Reveal a random book reward."
+    claim_book: "Claim {book}"
+    skip_book_detail: "Leave the reward behind."
     continue_detail: "Lose {hp} HP. Continue reading."
     title: Cursed Tome
     continue: Continue
@@ -285,6 +297,7 @@ events:
     search_detail: "Search for Gold or a relic. {chance}% chance of an elite ambush."
     title: Dead Adventurer
     search: Search
+    fight: Fight
     leave: Leave
     description: While searching the adventurer you are caught off guard!
     elite_appears: An elite appears from the shadows!
@@ -292,8 +305,11 @@ events:
   designer_in_spire:
     punch_detail: "Lose {hp} HP."
     full_service_detail: "Pay {gold} Gold. Remove a card and upgrade a random card."
-    clean_up_detail: "Pay {gold} Gold. 50%: choose a card to remove; otherwise transform 2 random cards."
-    adjustments_detail: "Pay {gold} Gold. 50%: choose a card to upgrade; otherwise upgrade 2 random cards."
+    clean_remove_detail: "Pay {gold} Gold. Choose a card to remove."
+    clean_transform_detail: "Pay {gold} Gold. Choose two cards to transform."
+    adjust_one_detail: "Pay {gold} Gold. Choose a card to upgrade."
+    adjust_random_detail: "Pay {gold} Gold. Upgrade up to two random cards."
+    not_enough_cards: "Your deck has too few eligible cards."
     title: Designer In-Spire
     adjustments: Adjustments
     clean_up: Clean Up
@@ -330,9 +346,11 @@ events:
 
       "Stop."'
   falling:
-    strike_detail: "Remove a random Attack from your deck."
-    channel_detail: "Remove a random Power from your deck."
-    land_detail: "Remove a random Skill from your deck."
+    strike_with_card: "Strike (lose {card})"
+    channel_with_card: "Channel (lose {card})"
+    land_with_card: "Land (lose {card})"
+    no_eligible_card: "No eligible card of this type."
+    leave: Leave
     title: Falling
     land: Land
     channel: Channel
@@ -343,7 +361,7 @@ events:
       You begin to fall.'
   forgotten_altar:
     desecrate_detail: "Become Cursed: Decay."
-    sacrifice_detail: "Gain 5 Max HP, then lose {percent}% of your Max HP."
+    sacrifice_detail: "Gain 5 Max HP, then lose {amount} HP."
     offer_golden_idol_detail: "Lose Golden Idol. Obtain Bloody Idol."
     title: Forgotten Altar
     offer_golden_idol: Offer Golden Idol
@@ -374,6 +392,7 @@ events:
   hypnotizing_mushrooms:
     title: Mushrooms
     stomp: Stomp
+    fight: Fight
     stomp_effect: Fight 3 Fungi Beasts. Gain Odd Mushroom.
     eat: Eat
     eat_effect: Heal 25% of your HP. Become Cursed with Parasite.
@@ -464,7 +483,8 @@ events:
 
       The sensation is quickly fleeting. What do you do?'
   mysterious_sphere:
-    open_sphere_detail: "Fight 2 Orb Walkers. Victory: a random Rare relic, 45-55 Gold, and a random card."
+    open_sphere_detail: "Fight 2 Orb Walkers. Victory: a random Rare relic, {minimum}–{maximum} Gold, and a card reward."
+    fight: Fight
     title: Mysterious Sphere
     open_sphere: Open Sphere
     leave: Leave
@@ -535,16 +555,24 @@ events:
     enter: Enter the portal
     leave: Leave
   sensory_stone:
-    recall_3_detail: "Lose 10 HP. Obtain 3 random Colorless cards."
-    recall_2_detail: "Lose 5 HP. Obtain 2 random Colorless cards."
-    recall_1_detail: "Obtain a random Colorless card."
+    recall_3_detail: "Lose 10 HP. Receive 3 Colorless card rewards."
+    recall_2_detail: "Lose 5 HP. Receive 2 Colorless card rewards."
+    recall_1_detail: "Receive 1 Colorless card reward."
+    rewards_title: "Sensory Stone rewards"
+    reward_number: "Colorless card reward {number}"
+    leave_rewards: "Leave remaining rewards"
     title: Sensory Stone
     recall_1: Recall 1
     recall_2: Recall 2
     recall_3: Recall 3
     description: Navigating through the Beyond, you discover a glowing tesseract spinning and shifting gently in the air.
+    memory_1: "You remember an empty classroom at dusk. A chalk mark on the doorframe shows how tall you were."
+    memory_2: "You remember tying a red ribbon to a borrowed bicycle so you could find it in the rain."
+    memory_3: "You remember carrying a bowl of soup across a yard. By the time you reached the door, it had stopped steaming."
+    memory_4: "You remember the last ferry pulling away. Someone on the pier kept waving long after the deck lights disappeared."
   shining_light:
-    enter_detail: "Lose {hp} HP. Upgrade 2 random cards."
+    enter_detail: "Lose {hp} HP. Upgrade {count} random card(s)."
+    no_upgradable_cards: "No cards can be upgraded."
     title: Shining Light
     enter: Enter
     leave: Leave
@@ -581,6 +609,11 @@ events:
 
       You were knocked unconscious...'
   the_joust:
+    start: Start the joust
+    reveal: See the result
+    leave: Leave
+    owner_wins: "The owner wins the joust."
+    murderer_wins: "The murderer wins the joust."
     owner_detail: "Pay 50 Gold. 30% chance to gain 250 Gold."
     murderer_detail: "Pay 50 Gold. 70% chance to gain 100 Gold."
     title: The Joust
@@ -616,7 +649,7 @@ events:
 
       You cannot make out the writing on the coffin, however, you do notice black fog seeping out from the sides.'
   the_moai_head:
-    jump_inside_detail: "Heal to full HP, then lose {hp} HP."
+    jump_inside_detail: "Lose {hp} Max HP, then heal to full HP."
     offer_golden_idol_detail: "Lose Golden Idol. Gain 333 Gold."
     title: The Moai Head
     offer_golden_idol: Offer Golden Idol
@@ -668,6 +701,7 @@ events:
     description: Before you lies an elaborate shrine to a forgotten spirit.
   upgrade_shrine:
     pray_detail: "Upgrade a card in your deck."
+    no_upgradable_cards: "There are no cards to upgrade."
     title: Upgrade Shrine
     pray: Upgrade a card
     leave: Leave
@@ -717,7 +751,7 @@ events:
 
       You eye him suspiciously and consider your options...'
   winding_halls:
-    retrace_detail: "Lose 5% of your Max HP."
+    retrace_detail: "Lose {hp} Max HP."
     focus_detail: "Heal {heal} HP. Become Cursed: Writhe."
     embrace_madness_detail: "Lose {hp} HP. Obtain 2 Madness."
     title: Winding Halls
@@ -730,6 +764,7 @@ events:
 
       The constant whispering voices in the back of your head aren''t helping things either.'
   wing_statue:
+    destroy_detail: "Gain 50–80 Gold."
     require_attack: "Requires an Attack with at least {damage} damage."
     pray_detail: "Lose {hp} HP. Remove a card from your deck."
     title: Wing Statue
@@ -2057,6 +2092,9 @@ cards:
       name: 'Wreath of Flame'
       description: 'Your next Attack deals {magic.bonus} additional damage.'
 powers:
+  GenericStrengthUpPower:
+    name: Strength Up
+    description: "At the end of each round, gains {amount} Strength."
   RitualPower:
     name: Ritual
     description: "At the end of your turn, gain {amount} Strength."
@@ -2155,7 +2193,7 @@ powers:
     description: Whenever you play a Power, draw {amount} card(s).
   HelloWorldPower:
     name: Hello
-    description: At the start of your turn, add 1 random common card to your hand.
+    description: At the start of your turn, add {amount} random common card(s) to your hand.
   LockOnPower:
     name: Lock-On
     description: Orb effects on this target are increased by 50%.
@@ -2977,7 +3015,7 @@ enemies:
         description: Deal {damage} damage.
       rake:
         name: Rake
-        description: Deal {damage} damage. Apply 1 Weak to you.
+        description: Deal {damage} damage. Apply {amount} Weak to you.
   RedSlaver:
     name: Slaver
     intentions:
@@ -2986,7 +3024,7 @@ enemies:
         description: Deal {damage} damage.
       scrape:
         name: Scrape
-        description: Deal {damage} damage.
+        description: Deal {damage} damage. Apply {amount} Vulnerable to you.
       entangle:
         name: Entangle
         description: Apply 1 Entangle to you.
@@ -3074,7 +3112,7 @@ enemies:
         description: Deal {damage} damage to ALL characters.
       defensive_mode:
         name: Defensive Mode
-        description: Gain {block} Block.
+        description: Gain {amount} Sharp Hide.
       roll_attack:
         name: Attack
         description: Deal {damage} damage.
@@ -3090,7 +3128,7 @@ enemies:
       preparing:
         name: Preparing
         description: Preparing a big attack next turn.
-      slime_boss_slam:
+      slam:
         name: Slam
         description: Deal {damage} damage.
   TheHexaghost:
@@ -3134,7 +3172,7 @@ enemies:
     intentions:
       bellow:
         name: Bellow
-        description: Gain 2 Enrage.
+        description: Gain {amount} Enrage.
       skull_bash:
         name: Skull Bash
         description: Deal {damage} damage. Apply 2 Vulnerable to you.
@@ -3146,7 +3184,7 @@ enemies:
     intentions:
       bolt:
         name: Attack
-        description: Add 2 Dazed to your discard pile.
+        description: Add {cards} Dazed to your discard pile.
       beam:
         name: Attack
         description: Deal {damage} damage.
@@ -3225,6 +3263,9 @@ enemies:
         description: Apply 1 Weak and 1 Frail.
       attack:
         description: Deal {damage} damage
+      daze:
+        name: Daze
+        description: Add {amount} Dazed to random positions in the draw pile.
       push:
         description: Push cards in hand to draw pile
   Exploder:
@@ -3243,7 +3284,7 @@ enemies:
     intentions:
       roar:
         name: Roar
-        description: Apply 3 Weak and 3 Frail.
+        description: Apply {amount} Weak and {amount} Frail.
       slam:
         name: Slam
         description: Deal {damage} damage.
@@ -3252,7 +3293,7 @@ enemies:
         description: "Deal {damage} damage {hits} time(s)."
       drool:
         name: Drool
-        description: Gain 3 Strength.
+        description: Gain {strength_gain} Strength.
   TheChamp:
     name: The Champ
     intentions:
@@ -3321,19 +3362,19 @@ enemies:
         description: Deal {damage} damage.
       SoulStrike:
         name: Soul Strike
-        description: Deal {damage} damage 3 times.
+        description: Deal {damage} damage {hits} times.
       Rebirth:
         name: Rebirth
         description: Heal to full HP. Remove all debuffs.
       DarkEcho:
         name: Dark Echo
-        description: Deal {damage} damage. Add 2 Dazed to your discard pile.
+        description: Deal {damage} damage.
       Sludge:
         name: Sludge
-        description: Deal {damage} damage. Add 2 Slimed to your discard pile.
+        description: Deal {damage} damage. Add a Void to a random position in your draw pile.
       Tackle:
         name: Attack
-        description: Deal {damage} damage.
+        description: Deal {damage} damage {hits} times.
   GiantHead:
     name: Giant Head
     intentions:
@@ -3380,7 +3421,7 @@ enemies:
         name: Summon
         description: Summon Daggers.
   SpireGrowth:
-    name: Writhing Mass
+    name: Spire Growth
     intentions:
       Smash:
         name: "Smash"
@@ -3393,7 +3434,7 @@ enemies:
         description: Deal {damage} damage.
       Constrict:
         name: Constrict
-        description: Apply Constrict to you.
+        description: Apply {amount} Constricted.
       QuickGrow:
         name: Quick Grow
         description: Gain 1 Strength.
@@ -3418,6 +3459,7 @@ enemies:
       Harden:
         name: Harden
         description: Gain {block} Block.
+        description_strength: Gain {block} Block and {strength_gain} Strength.
       Rebirth:
         name: Rebirth
         description: Revive all dead Darklings.
@@ -3426,7 +3468,13 @@ enemies:
     intentions:
       Bash:
         name: Bash
-        description: Deal {damage} damage. Apply 1 Vulnerable.
+        description: Deal {damage} damage and reduce Strength or Focus by 1.
+      Fortify:
+        name: Fortify
+        description: Give every enemy {block} Block.
+      Smash:
+        name: Smash
+        description: Deal {damage} damage and gain Block.
       ShieldBash:
         name: Shield Bash
         description: Deal {damage} damage.
@@ -3438,7 +3486,13 @@ enemies:
     intentions:
       Skewer:
         name: Skewer
-        description: Deal {damage} damage 4 times.
+        description: Deal {damage} damage {hits} times.
+      BurnStrike:
+        name: Burn Strike
+        description: Deal {damage} damage {hits} times and add 2 Burns.
+      Piercer:
+        name: Piercer
+        description: Give every enemy {strength_gain} Strength.
       Sear:
         name: Sear
         description: Deal {damage} damage. Add 2 Burn to your discard pile.
@@ -3448,9 +3502,9 @@ enemies:
   CorruptHeart:
     name: Corrupt Heart
     intentions:
-      BloodShot:
+      Blood Shots:
         name: Blood Shots
-        description: Deal {damage} damage 12 times.
+        description: Deal {damage} damage {hits} times.
       Debilitate:
         name: Debilitate
         description: Apply 2 Vulnerable, 2 Weak, and 2 Frail.
@@ -3481,9 +3535,9 @@ enemies:
       multi_stab:
         name: Multi Stab
         description: "Deal {damage} damage {hits} times."
-      stab:
-        name: Stab
-        description: Deal {damage} damage
+      big_stab:
+        name: Big Stab
+        description: Deal {damage} damage.
   Byrd:
     name: Byrd
     intentions:
@@ -3507,22 +3561,31 @@ enemies:
         description: Deal {damage} damage
       fury:
         name: Fury
-        description: Deal {damage} damage X times
+        description: Deal {damage} damage {hits} times.
       defend:
         name: Defend
         description: Gain {block} Block
+      protect:
+        name: Protect
+        description: Grant {block} Block.
   Chosen:
     name: Chosen
     intentions:
       poke:
         name: Poke
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
       hex:
         name: Hex
         description: Apply Hex
       decrepify:
         name: Decrepify
         description: Apply {amount} Weak
+      debilitate:
+        name: Debilitate
+        description: Deal {damage} damage. Apply 2 Vulnerable.
+      zap:
+        name: Zap
+        description: Deal {damage} damage.
   Mystic:
     name: Mystic
     intentions:
@@ -3531,10 +3594,10 @@ enemies:
         description: Deal {damage} damage
       heal:
         name: Heal
-        description: Heal ally for {heal} HP
+        description: Heal all living enemies for {heal} HP.
       buff:
         name: Buff
-        description: Strengthen ally
+        description: Grant all living enemies {strength_gain} Strength.
   OrbWalker:
     name: Orb Walker
     intentions:
@@ -3544,6 +3607,9 @@ enemies:
       spawn:
         name: Attack
         description: Spawn an orb
+      claw:
+        name: Claw
+        description: Deal {damage} damage.
   ShelledParasite:
     name: Shelled Parasite
     intentions:
@@ -3552,7 +3618,10 @@ enemies:
         description: Deal {damage} damage twice
       life_suck:
         name: Life Suck
-        description: Deal {damage} damage and Heal for {heal}
+        description: Deal {damage} damage and heal for the unblocked damage.
+      felt:
+        name: Fell
+        description: Deal {damage} damage and apply {amount} Frail.
       sleep:
         name: Sleep
         description: Do nothing
@@ -3565,14 +3634,17 @@ enemies:
       bite:
         name: Bite
         description: Deal {damage} damage
+      tail_whip:
+        name: Tail Whip
+        description: Deal {damage} damage.
       perplexing_glare:
         name: Perplexing Glare
         description: Apply Confused
   TheCollector:
     name: The Collector
     intentions:
-      attack:
-        name: Attack
+      Fireball:
+        name: Fireball
         description: Deal {damage} damage
       spawn:
         name: Spawn
@@ -3580,6 +3652,9 @@ enemies:
       debuff:
         name: Debuff
         description: Apply {amount} Weak and Vulnerable
+      Buff:
+        name: Buff
+        description: Gain {block} Block and grant all living enemies {strength_gain} Strength.
   TorchHead:
     name: Torch Head
     intentions:
@@ -3609,19 +3684,22 @@ enemies:
         description: Gain {block} Block
       debuff_attack:
         name: Debuff
-        description: Apply {amount} Frail
+        description: Deal {damage} damage and apply {amount} Frail.
       slam:
         name: Slam
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
+      harden:
+        name: Harden
+        description: Deal {damage} damage and gain {block} Block.
   SnakePlant:
     name: Snake Plant
     intentions:
       thorns:
         name: Enfeebling Spores
         description: Gain {block} Block
-      chomp:
+      chomp_chomp:
         name: Attack
-        description: Deal {damage} damage
+        description: Deal {damage} damage {hits} times.
   GremlinLeader:
     name: Gremlin Leader
     intentions:
@@ -3640,9 +3718,9 @@ enemies:
       scythe:
         name: Scythe
         description: Deal {damage} damage
-      attack:
-        name: Attack
-        description: Deal {damage} damage
+      Scouring Whip:
+        name: Scouring Whip
+        description: Deal {damage} damage.
       protect:
         name: Protect
         description: Gain {block} Block
@@ -3661,6 +3739,15 @@ enemies:
       attack:
         name: Attack
         description: Deal {damage} damage
+      Flail:
+        name: Flail
+        description: Deal {damage} damage {hits} times.
+      Boost:
+        name: Boost
+        description: Gain {strength_gain} Strength and {block} Block.
+      hyper_beam:
+        name: Hyper Beam
+        description: Deal {damage} damage.
   BronzeOrb:
     name: Orb
     intentions:
@@ -3670,8 +3757,8 @@ enemies:
       hyperbeam:
         name: Hyperbeam
         description: Deal {damage} damage to ALL enemies
-      attack:
-        name: Attack
+      Beam:
+        name: Beam
         description: Deal {damage} damage
   WrithingMass:
     name: Writhing Mass

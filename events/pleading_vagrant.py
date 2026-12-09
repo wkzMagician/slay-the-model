@@ -8,7 +8,7 @@ from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
-from actions.reward import AddRandomRelicAction, LoseGoldAction
+from actions.reward import AddScreenlessRelicAction, LoseGoldAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
@@ -35,7 +35,7 @@ class PleadingVagrant(Event):
                 detail=LocalStr('events.pleading_vagrant.offer_gold_detail'),
                 actions=[
                     LoseGoldAction(amount=85),
-                    AddRandomRelicAction()
+                    AddScreenlessRelicAction()
                 ],
                 enabled=game_state.player.gold >= 85
             ),
@@ -43,7 +43,7 @@ class PleadingVagrant(Event):
                 name=LocalStr('events.pleading_vagrant.rob'),
                 detail=LocalStr('events.pleading_vagrant.rob_detail'),
                 actions=[
-                    AddRandomRelicAction(),
+                    AddScreenlessRelicAction(),
                     AddCardAction(card=Shame())
                 ]
             ),

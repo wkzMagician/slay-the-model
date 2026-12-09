@@ -452,18 +452,17 @@ class PotionBelt(Relic):
         return current_floor <= 48
 @register("relic")
 class PreservedInsect(Relic):
-    """Enemies in Elite rooms have 25% less HP."""
+    """Enemies in Elite rooms start with at most 75% of their maximum HP."""
     
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.COMMON
 
     def apply_elite_hp_reduction(self, enemies) -> None:
-        """Reduce elite enemies' max HP by 25% at combat setup."""
+        """Cap current HP at combat setup."""
         for enemy in enemies:
-            reduced_max_hp = max(1, int(enemy.max_hp * 0.75))
-            enemy.max_hp = reduced_max_hp
-            enemy.hp = min(enemy.hp, reduced_max_hp)
+            hp_cap = enemy.max_hp * 3 // 4
+            enemy.hp = min(enemy.hp, hp_cap)
     
 @register("relic")
 class RegalPillow(Relic):

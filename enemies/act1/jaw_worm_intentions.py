@@ -13,14 +13,16 @@ if TYPE_CHECKING:
 
 
 class ChompIntention(Intention):
-    """Chomp - Deals 11 damage."""
+    """Chomp deals damage based on Ascension."""
     
     def __init__(self, enemy: 'Enemy'):
+        from engine.game_state import game_state
+
         super().__init__("chomp", enemy)
-        self.base_damage = 11
+        self.base_damage = 12 if game_state.ascension >= 2 else 11
     
     def execute(self) -> None:
-        """Execute Chomp: deals 11 damage to player."""
+        """Deal Chomp damage to the player."""
         from actions.combat import AttackAction
         from engine.game_state import game_state
         
@@ -40,12 +42,15 @@ class ChompIntention(Intention):
 
 
 class BellowIntention(Intention):
-    """Bellow - Gains 3 Strength and 6 Block."""
+    """Bellow grants Strength and Block based on Ascension."""
     
     def __init__(self, enemy: 'Enemy'):
+        from engine.game_state import game_state
+
         super().__init__("bellow", enemy)
-        self.base_strength_gain = 3
-        self.base_block = 6
+        ascension = game_state.ascension
+        self.base_strength_gain = 5 if ascension >= 17 else 4 if ascension >= 2 else 3
+        self.base_block = 9 if ascension >= 17 else 6
     
     def execute(self) -> None:
         """Execute Bellow: gains 3 Strength and 6 Block."""

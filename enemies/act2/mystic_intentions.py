@@ -16,7 +16,9 @@ class AttackIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("attack", enemy)
-        self.base_damage = 8
+        from engine.game_state import game_state
+
+        self.base_damage = 9 if game_state.ascension >= 2 else 8
         self.frail_stacks = 2
     
     def execute(self) -> None:
@@ -46,11 +48,14 @@ class AttackIntention(Intention):
 
 
 class BuffIntention(Intention):
-    """Buff - All enemies gain 2 Strength (2 on A3+)."""
+    """Grant Strength to all living enemies."""
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("buff", enemy)
-        self.strength_gain = 2
+        from engine.game_state import game_state
+
+        ascension = game_state.ascension
+        self.base_strength_gain = 4 if ascension >= 17 else 3 if ascension >= 2 else 2
     
     def execute(self) -> None:
         """Execute Buff: all enemies gain Strength."""
@@ -67,7 +72,7 @@ class BuffIntention(Intention):
                         ApplyPowerAction(
                             power="strength",
                             target=enemy,
-                            amount=self.strength_gain,
+                            amount=self.base_strength_gain,
                             duration=-1
                         )
                     )
@@ -77,11 +82,13 @@ class BuffIntention(Intention):
         add_actions(actions)
         
 class HealIntention(Intention):
-    """Heal - All enemies heal 16 HP (16 on A3+)."""
+    """Heal all living enemies."""
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("heal", enemy)
-        self.heal_amount = 16
+        from engine.game_state import game_state
+
+        self.base_heal = 20 if game_state.ascension >= 17 else 16
     
     def execute(self) -> None:
         """Execute Heal: all enemies heal."""
@@ -96,7 +103,7 @@ class HealIntention(Intention):
                 if enemy.hp > 0:
                     actions.append(
                         HealAction(
-                            amount=self.heal_amount,
+                            amount=self.base_heal,
                             target=enemy
                         )
                     )

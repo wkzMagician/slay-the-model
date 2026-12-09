@@ -43,7 +43,9 @@ class RedLouseGrowIntention(Intention):
     
     def __init__(self, enemy: 'Enemy'):
         super().__init__("grow", enemy)
-        self.base_strength_gain = 3
+        from engine.game_state import game_state
+
+        self.base_strength_gain = 4 if game_state.ascension >= 17 else 3
     
     def execute(self) -> None:
         """Execute Grow: gains Strength."""

@@ -17,6 +17,9 @@ class UpgradeShrine(Event):
     """Upgrade shrine - upgrade a card."""
     
     def trigger(self) -> None:
+        from engine.game_state import game_state
+
+        has_upgradable_cards = any(card.can_upgrade() for card in game_state.player.deck)
         actions = []
         
         # Display event description
@@ -29,7 +32,9 @@ class UpgradeShrine(Event):
             Option(
                 name=LocalStr('events.upgrade_shrine.pray'),
                 detail=LocalStr('events.upgrade_shrine.pray_detail'),
-                actions=[ChooseUpgradeCardAction()]
+                actions=[ChooseUpgradeCardAction(pile="deck", amount=1)],
+                enabled=has_upgradable_cards,
+                disabled_reason=LocalStr('events.upgrade_shrine.no_upgradable_cards'),
             ),
             Option(
                 name=LocalStr('events.upgrade_shrine.leave'),
@@ -44,5 +49,4 @@ class UpgradeShrine(Event):
         ))
         
         self.end_event()
-        from engine.game_state import game_state
         add_actions(actions)

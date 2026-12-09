@@ -8,6 +8,7 @@ from utils.types import CardType, PilePosType, RarityType
 from utils.random import get_card_reward_options
 from engine.random_streams import get_rng
 from engine.card_generation import fixed_choices, foreign_choices, library_choices, neow_choices
+from engine.card_rewards import card_reward_count
 if TYPE_CHECKING:
     from cards.base import Card
 
@@ -824,14 +825,34 @@ class ChooseTransformAndUpgradeAction(Action):
         )
         add_action(select_action, to_front=True)
 
-@register("action")      
+def card_reward_options(candidates: list["Card"], pile: str, *, allow_singing_bowl: bool) -> list[Option]:
+    from engine.game_state import game_state
+
+    options = [
+        Option(name=card.info(), actions=[AddCardAction(card=card, dest_pile=pile)])
+        for card in candidates
+    ]
+    if allow_singing_bowl and any(
+        getattr(relic, "idstr", None) == "SingingBowl"
+        and callable(getattr(relic, "can_choose_max_hp_instead_of_card", None))
+        and getattr(relic, "can_choose_max_hp_instead_of_card")()
+        for relic in game_state.player.relics
+    ):
+        options.append(Option(
+            name=LocalStr("ui.gain_max_hp_instead", default="Gain +2 Max HP"),
+            actions=[ModifyMaxHpAction(amount=2)],
+        ))
+    return options
+
+
+@register("action")
 class ChooseObtainCardAction(Action):
     """Choose a 1/N card to add to deck
     
     Required:
         total (int): Total amount of cards to choose from
         namespace (str): Card namespace
-        encounter_type (str): Type of encounter for rarity weights ("normal", "elite", "shop").
+        encounter_type (str): Rarity protocol ("normal", "elite", "boss", "shop").
         use_rolling_offset (bool): Update rarity compensation while generating candidates.
         exclude_set (Optional[List[str]]): List of card idstrs to exclude (prevents duplicates)
         pile (str): Destination pile for selected card
@@ -855,12 +876,10 @@ class ChooseObtainCardAction(Action):
         self.can_skip = can_skip
         self.selection_kind = selection_kind
     
-    def execute(self) -> None:
+    def generate_candidates(self) -> list["Card"]:
         from engine.game_state import game_state
         if not game_state.player:
-            return
-
-        from actions.display import InputRequestAction
+            return []
 
         reward_namespace = self.namespace
         has_prismatic_shard = any(
@@ -870,7 +889,6 @@ class ChooseObtainCardAction(Action):
         if has_prismatic_shard:
             reward_namespace = None
 
-        options = []
         if self.selection_kind == "library":
             candidates = library_choices(self.total)
         elif self.selection_kind == "combat":
@@ -885,29 +903,29 @@ class ChooseObtainCardAction(Action):
             )
         else:
             raise ValueError(f"Unknown card reward protocol: {self.selection_kind}")
-        for random_card in candidates:
-            option = random_card.info() # random_card.display_name
-            options.append(
-                Option(
-                    name = option,
-                    actions = [
-                        AddCardAction(card=random_card, dest_pile=self.pile),
-                    ]
-                )
-            )
-        can_singing_bowl = any(
-            getattr(relic, "idstr", None) == "SingingBowl"
-            and callable(getattr(relic, "can_choose_max_hp_instead_of_card", None))
-            and getattr(relic, "can_choose_max_hp_instead_of_card")()
-            for relic in game_state.player.relics
-        )
-        if can_singing_bowl and self.selection_kind != "library":
-            options.append(
-                Option(
-                    name=LocalStr("ui.gain_max_hp_instead", default="Gain +2 Max HP"),
-                    actions=[ModifyMaxHpAction(amount=2)],
-                )
-            )
+        return candidates
+
+    def execute(self) -> None:
+        ShowCardRewardAction(
+            self.generate_candidates(), self.pile, self.can_skip,
+            allow_singing_bowl=self.selection_kind != "library",
+        ).execute()
+
+
+@register("action")
+class ShowCardRewardAction(Action):
+    """Show candidates that were generated when the reward became available."""
+
+    def __init__(self, candidates: list["Card"], pile: str, can_skip: bool, *, allow_singing_bowl: bool):
+        self.candidates = candidates
+        self.pile = pile
+        self.can_skip = can_skip
+        self.allow_singing_bowl = allow_singing_bowl
+
+    def execute(self) -> None:
+        from actions.display import InputRequestAction
+
+        options = card_reward_options(self.candidates, self.pile, allow_singing_bowl=self.allow_singing_bowl)
         if not options:
             return
         select_action = InputRequestAction(
@@ -917,6 +935,24 @@ class ChooseObtainCardAction(Action):
             must_select = not self.can_skip,
         )
         add_action(select_action, to_front=True)
+
+
+class EventCombatCardRewardAction(Action):
+    """Offer the standard card reward for a victory inside an event room."""
+
+    def execute(self) -> None:
+        from engine.game_state import game_state
+
+        player = game_state.player
+        if player is None:
+            return
+        # Event rooms use ordinary rarity and get one reward regardless of elite triggers.
+        ChooseObtainCardAction(
+            total=card_reward_count(),
+            namespace=player.namespace,
+            use_rolling_offset=True,
+            allow_upgraded=True,
+        ).execute()
 
 
 @register("action")

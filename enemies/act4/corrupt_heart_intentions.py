@@ -39,12 +39,12 @@ class Debilitate(Intention):
             ApplyPowerAction(FrailPower(amount=2, duration=2, owner=player), player, source=self.enemy),
         ]
 
-        for status_cls in (Burn, Dazed, Slimed, Void, Wound):
+        for status_cls in (Dazed, Slimed, Wound, Burn, Void):
             actions.append(
                 AddCardAction(
                     card=status_cls(),
                     dest_pile="draw_pile",
-                    position=PilePosType.TOP,
+                    position=PilePosType.RANDOM,
                 )
             )
         from engine.game_state import game_state
@@ -127,7 +127,7 @@ class BuffHeart(Intention):
             actions.append(LambdaAction(func=self._add_painful_stabs))
         elif buff_count == 4:
             actions.append(ApplyPowerAction(StrengthPower(amount=10, owner=self.enemy), self.enemy))
-        elif buff_count == 5:
+        else:
             actions.append(ApplyPowerAction(StrengthPower(amount=50, owner=self.enemy), self.enemy))
 
         from engine.game_state import game_state

@@ -1,4 +1,7 @@
+import pytest
+
 from actions.combat import DealDamageAction
+from enemies.act1.cultist import Cultist
 from enemies.act1.gremlin_nob import GremlinNob
 from enemies.act1.louse import RedLouse
 from enemies.act1.lagavulin import Lagavulin
@@ -262,6 +265,26 @@ def test_donu_and_deca_ascension_values_match_source():
     assert deca._add_plated_armor is True
 
 
+@pytest.mark.parametrize("ascension,armor", [(18, 0), (19, 3), (20, 3)])
+def test_donu_and_deca_buff_all_living_enemies(ascension, armor):
+    helper = create_test_helper()
+    helper.create_player()
+    helper.game_state.ascension = ascension
+    deca, donu, defeated = Deca(), Donu(), Cultist()
+    helper.start_combat([deca, donu, defeated])
+    defeated.hp = 0
+
+    donu.intentions["Circle of Power"].execute()
+    deca.intentions["Square of Protection"].execute()
+    helper.game_state.drive_actions()
+
+    for enemy in (deca, donu):
+        assert (enemy.strength, enemy.block) == (3, 16)
+        assert getattr(enemy.get_power("Plated Armor"), "amount", 0) == armor
+    assert (defeated.strength, defeated.block) == (0, 0)
+    assert not defeated.has_power("Plated Armor")
+
+
 def test_collector_and_torch_head_ascension_values_match_source():
     helper = create_test_helper()
     helper.create_player()
@@ -274,6 +297,6 @@ def test_collector_and_torch_head_ascension_values_match_source():
     assert collector.max_hp == 300
     assert collector.intentions["Fireball"].base_damage == 21
     assert collector.intentions["Buff"].base_strength_gain == 5
-    assert collector.intentions["Buff"].base_block == 18
+    assert collector.intentions["Buff"].base_block == 23
     assert collector.intentions["Mega Debuff"].base_amount == 5
     assert 40 <= torch_head.max_hp <= 45

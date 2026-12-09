@@ -3,7 +3,7 @@ from cards.base import COST_X, Card
 from engine.runtime_api import add_action
 from typing import List
 from utils.registry import register
-from utils.types import CardType, RarityType, TargetType
+from utils.types import CardType, PilePosType, RarityType, TargetType
 
 @register("card")
 class ConjureBlade(Card):
@@ -19,4 +19,4 @@ class ConjureBlade(Card):
         from cards.colorless.expunger import Expunger
 
         hits = self.get_effective_x() + (1 if self.upgrade_level > 0 else 0)
-        add_action(AddCardAction(Expunger(hits=max(1, hits)), dest_pile="draw_pile"))
+        add_action(AddCardAction(Expunger(hits=max(1, hits)), dest_pile="draw_pile", position=PilePosType.RANDOM))

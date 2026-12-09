@@ -54,6 +54,7 @@ class MaskedBandits(Event):
                 actions=[
                     StartFightAction(
                         enemies=bandits,
+                        pre_potion_reward_count=2,
                         victory_actions=[AddRelicAction(relic=RedMask())]
                     )
                 ]

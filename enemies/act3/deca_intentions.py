@@ -1,8 +1,7 @@
 """Deca Boss intentions for Act 3."""
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_actions
 
-from typing import List
-
+from actions.base import LambdaAction
 from actions.combat import (
     AttackAction,
     GainBlockAction,
@@ -37,17 +36,17 @@ class DecaBeam(Intention):
                 damage_type="attack"
             ))
         
-        # Add 2 Dazed to discard pile
-        for _ in range(2):
-            actions.append(AddCardAction(
-                card=Dazed(),
-                dest_pile="discard_pile",
-                source="enemy"
-            ))
-        
+        add_actions([*actions, LambdaAction(self._add_dazed)])
+
+    @staticmethod
+    def _add_dazed() -> None:
         from engine.game_state import game_state
-        
-        add_actions(actions)
+
+        if not game_state.player.is_dead():
+            add_actions([
+                AddCardAction(Dazed(), "discard_pile", source="enemy"),
+                AddCardAction(Dazed(), "discard_pile", source="enemy"),
+            ], to_front=True)
         
 class SquareOfProtection(Intention):
     """All enemies gain 16 Block. Gain 3 Plated Armor on A19+."""
@@ -64,24 +63,16 @@ class SquareOfProtection(Intention):
         combat = game_state.current_combat
         if combat is None:
             return
-        # Apply Block to all enemies
         for enemy in combat.enemies:
-            if not enemy.is_dead:
-                actions.append(GainBlockAction(
-                    block=self.base_block,
-                    target=enemy
+            if enemy.is_dead():
+                continue
+            actions.append(GainBlockAction(block=self.base_block, target=enemy))
+            if self.enemy._add_plated_armor:
+                actions.append(ApplyPowerAction(
+                    power="PlatedArmor",
+                    target=enemy,
+                    amount=3,
                 ))
-        
-        # On A19+, also gain Plated Armor
-        # This is handled by checking ascension in the Deca class
-        if hasattr(self.enemy, '_add_plated_armor') and self.enemy._add_plated_armor:
-            actions.append(ApplyPowerAction(
-                power="PlatedArmor",
-                target=self.enemy,
-                amount=3
-            ))
-        
-        from engine.game_state import game_state
-        
+
         add_actions(actions)
         
