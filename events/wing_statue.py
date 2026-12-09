@@ -42,7 +42,7 @@ class WingStatue(Event):
                 detail=LocalStr('events.wing_statue.pray_detail', hp=7),
                 actions=[
                     LoseHPAction(amount=7),
-                    ChooseRemoveCardAction()
+                    ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)
                 ]
             )
         ]

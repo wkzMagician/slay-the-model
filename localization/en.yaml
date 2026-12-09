@@ -1,4 +1,5 @@
 ui:
+  cancel: Cancel
   gambling_chip_choose: Choose any cards to discard and redraw, or skip.
   selection_locked: "Locked: {name}"
   selection_disabled: "This option is locked. Choose an available option."
@@ -215,6 +216,7 @@ events:
 
       Suddenly, the message becomes clear...'
   augmenter:
+    not_enough_cards: "Your deck has fewer than two eligible cards."
     mutagens_detail: "Obtain Mutagenic Strength."
     transform_detail: "Transform 2 cards in your deck."
     test_jax_detail: "Obtain J.A.X."
@@ -230,7 +232,7 @@ events:
 
       "Whad''ya say?"'
   a_note_for_yourself:
-    choose_detail: "Obtain {received} in exchange for a non-Curse card from your deck."
+    choose_detail: "Obtain {received} in exchange for a removable, non-bottled card from your deck."
     exchange_detail: "Remove {given} and store it for a future run. Obtain {received}."
     title: A Note For Yourself
     take_and_give: Take and Give
@@ -581,6 +583,7 @@ events:
 
       Its warm glow and enchanting patterns invite you in.'
   the_cleric:
+    no_removal_targets: "There are no eligible cards to remove."
     purify_detail: "Pay {cost} Gold. Remove a card from your deck."
     heal_detail: "Pay {cost} Gold. Heal {heal} HP."
     title: The Cleric

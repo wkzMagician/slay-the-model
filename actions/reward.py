@@ -444,9 +444,10 @@ class AddPotionAction(Action):
     Optional:
         None
     """
-    def __init__(self, potion, *, allow_replace: bool = True):
+    def __init__(self, potion, *, allow_replace: bool = True, on_obtain: Action | None = None):
         self.potion = potion
         self.allow_replace = allow_replace
+        self.on_obtain = on_obtain
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -460,6 +461,7 @@ class AddPotionAction(Action):
         if any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics):
             return
 
+        on_obtain = getattr(self, "on_obtain", None)
         if len(player.potions) >= player.potion_limit:
             if not self.allow_replace:
                 return
@@ -477,6 +479,7 @@ class AddPotionAction(Action):
                             ReplacePotionAction(
                                 index=index,
                                 new_potion=self.potion,
+                                on_obtain=on_obtain,
                             )
                         ],
                     )
@@ -493,6 +496,8 @@ class AddPotionAction(Action):
         added = player.potions.append(self.potion)
         if added:
             tui_print(t("ui.received_potion", default=f"Received potion: {self.potion.idstr}!", name=self.potion.local("name")))
+            if on_obtain is not None:
+                on_obtain.execute()
 
 @register("action")
 class ReplacePotionAction(Action):
@@ -505,9 +510,10 @@ class ReplacePotionAction(Action):
     Optional:
         None
     """
-    def __init__(self, index: int, new_potion):
+    def __init__(self, index: int, new_potion, *, on_obtain: Action | None = None):
         self.index = index
         self.new_potion = new_potion
+        self.on_obtain = on_obtain
 
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -519,7 +525,9 @@ class ReplacePotionAction(Action):
         if 0 <= self.index < len(potions):
             potions[self.index] = self.new_potion
             tui_print(t("ui.received_potion", default=f"Received potion: {self.new_potion.idstr}!", name=self.new_potion.local("name")))
-            return
+            on_obtain = getattr(self, "on_obtain", None)
+            if on_obtain is not None:
+                on_obtain.execute()
 
 
 @register("action")

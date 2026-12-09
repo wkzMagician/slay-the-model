@@ -1,4 +1,5 @@
 ui:
+  cancel: 取消
   gambling_chip_choose: 选择任意数量的手牌弃掉并补抽，也可以不换牌。
   selection_locked: "已锁定：{name}"
   selection_disabled: "此选项已锁定，请选择可用选项。"
@@ -211,6 +212,7 @@ events:
 
       突然之间，文字的意义变得清晰了……'
   augmenter:
+    not_enough_cards: "牌组中符合条件的牌不足两张。"
     mutagens_detail: "获得突变之力。"
     transform_detail: "变化牌组中的 2 张牌。"
     test_jax_detail: "获得 J.A.X.。"
@@ -224,7 +226,7 @@ events:
 
       你说怎么样？ 想不想试一下？”'
   a_note_for_yourself:
-    choose_detail: "交出牌组中的一张非诅咒牌，获得 {received}。"
+    choose_detail: "交出牌组中一张可移除且未瓶装的牌，获得 {received}。"
     exchange_detail: "移除 {given} 并留给未来的一局。获得 {received}。"
     title: 留给自己的讯息
     take_and_give: 取之与之
@@ -564,6 +566,7 @@ events:
 
       光柱上有着 温暖而闪烁的美丽花纹 仿佛在邀请你进入。'
   the_cleric:
+    no_removal_targets: "牌组中没有可以移除的牌。"
     purify_detail: "支付 {cost} 金币。从牌组中移除一张牌。"
     heal_detail: "支付 {cost} 金币。回复 {heal} 点生命。"
     title: 牧师

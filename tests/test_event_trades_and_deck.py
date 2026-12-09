@@ -152,7 +152,7 @@ def test_note_defaults_to_iron_wave_and_stores_the_card_you_leave(monkeypatch, t
         next(action.card for action in option.actions if isinstance(action, RemoveCardAction))
         for option in picker.options
     ]
-    assert removed == [strike]
+    assert removed == [strike, doubt]
     added = next(
         action.card
         for action in picker.options[0].actions
@@ -202,10 +202,12 @@ def test_note_returns_the_stored_card_from_its_namespace(monkeypatch, tmp_path):
     assert any(isinstance(action, StoreCardForFutureAction) for action in picker.options[0].actions)
 
 
-def test_note_hides_the_trade_when_every_card_is_a_curse(monkeypatch, tmp_path):
+def test_note_hides_the_trade_when_every_card_is_protected(monkeypatch, tmp_path):
     helper = create_test_helper()
     player = helper.create_player()
-    player.deck.append(Doubt())
+    from engine.card_pools import definitions
+
+    player.deck.append(definitions()["AscendersBane"].make_card())
     monkeypatch.setattr("events.a_note_for_yourself.STORAGE_FILE", tmp_path / "note.json")
 
     options = _options(ANoteForYourself())

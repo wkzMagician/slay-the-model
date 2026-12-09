@@ -32,7 +32,7 @@ class OminousForge(Event):
             Option(
                 name=LocalStr('events.ominous_forge.forge'),
                 detail=LocalStr('events.ominous_forge.forge_detail'),
-                actions=[ChooseUpgradeCardAction()]
+                actions=[ChooseUpgradeCardAction(pile="deck")]
             ),
             Option(
                 name=LocalStr('events.ominous_forge.rummage'),

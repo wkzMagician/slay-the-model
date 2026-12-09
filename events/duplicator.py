@@ -29,7 +29,7 @@ class Duplicator(Event):
             Option(
                 name=LocalStr('events.duplicator.pray'),
                 detail=LocalStr('events.duplicator.pray_detail'),
-                actions=[ChooseCopyCardAction()]
+                actions=[ChooseCopyCardAction(pile="deck", dest_pile="deck")]
             ),
             Option(
                 name=LocalStr('events.duplicator.leave'),

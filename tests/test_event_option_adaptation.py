@@ -53,6 +53,7 @@ def menu_for(event: Event) -> InputRequestAction:
 def test_cleric_preserves_indices_locks_cost_boundaries_and_heals(player, ascension, cost, gold):
     game_state.ascension = ascension
     player.gold = gold
+    player.deck.append(Strike())
     options = menu_for(TheClericEvent()).options
     assert len(options) == 3
     assert [o.enabled for o in options] == [gold >= 35, gold >= cost, True]

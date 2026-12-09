@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
+from engine.card_pools import purgeable_deck_cards
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
@@ -20,7 +21,6 @@ from engine.game_state import game_state
 from cards.base import Card
 from cards.namespaces import namespace_from_module
 from utils.registry import register
-from utils.types import CardType, RarityType
 
 # Path for storing cross-run data
 STORAGE_FILE = Path(__file__).parent.parent / "save_data" / "note_storage.json"
@@ -101,15 +101,9 @@ def _received_card() -> Card:
     return IronWave()
 
 
-def _can_leave(card: Card) -> bool:
-    return card.rarity != RarityType.CURSE and card.card_type != CardType.CURSE
-
-
 def _leave_choice(deck_cards: list, received: Card) -> InputRequestAction:
     options = []
     for card in deck_cards:
-        if not _can_leave(card):
-            continue
         options.append(Option(
             name=str(card.display_name),
             detail=LocalStr('events.a_note_for_yourself.exchange_detail', given=card.display_name, received=received.display_name),
@@ -145,7 +139,8 @@ class ANoteForYourself(Event):
         
         # The note always holds a card. With no save, that card is Iron Wave.
         received = _received_card()
-        deck_cards = list(game_state.player.deck) if game_state.player is not None else []
+        player = game_state.player
+        deck_cards = purgeable_deck_cards(player, exclude_bottled=True) if player is not None else []
         leave_choice = _leave_choice(deck_cards, received)
 
         options = []

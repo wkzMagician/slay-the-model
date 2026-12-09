@@ -9,6 +9,7 @@ from utils.random import get_card_reward_options
 from engine.random_streams import get_rng
 from engine.card_generation import fixed_choices, foreign_choices, library_choices, neow_choices
 from engine.card_rewards import card_reward_count
+from engine.card_pools import purgeable_deck_cards
 if TYPE_CHECKING:
     from cards.base import Card
 
@@ -31,20 +32,28 @@ class ChooseRemoveCardAction(Action):
     def __init__(self, pile: str = 'hand', amount: int = 1,
                  exclude_card_types: Optional[List] = None,
                  exclude_rarities: Optional[List] = None,
-                 exclude_bottled: bool = False):
+                 exclude_bottled: bool = False, *,
+                 purgeable_only: bool = False, auto_select_all: bool = False):
         self.pile = pile
         self.amount = amount
         self.exclude_card_types = exclude_card_types
         self.exclude_rarities = exclude_rarities
         self.exclude_bottled = exclude_bottled
+        self.purgeable_only = purgeable_only
+        self.auto_select_all = auto_select_all
         
     def execute(self) -> None:
         from engine.game_state import game_state
-        card_manager = game_state.player.card_manager
+        player = game_state.player
+        if player is None:
+            return
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(self.pile)
+        if self.pile == "deck" and getattr(self, "purgeable_only", False):
+            cards_in_pile = purgeable_deck_cards(player, exclude_bottled=self.exclude_bottled)
+        else:
+            cards_in_pile = player.card_manager.get_pile(self.pile)
 
         for card in cards_in_pile:
             # Filter by card type
@@ -68,6 +77,9 @@ class ChooseRemoveCardAction(Action):
             )
         if not options:
             return
+        if getattr(self, "auto_select_all", False) and len(options) <= self.amount:
+            add_actions([action for option in options for action in option.actions], to_front=True)
+            return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_remove"),
             options = options,
@@ -87,9 +99,12 @@ class ChooseTransformCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, pile: str = 'hand', amount: int = 1):
+    def __init__(self, pile: str = 'hand', amount: int = 1, *,
+                 purgeable_only: bool = False, exclude_bottled: bool = False):
         self.pile = pile
         self.amount = amount
+        self.purgeable_only = purgeable_only
+        self.exclude_bottled = exclude_bottled
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -103,7 +118,12 @@ class ChooseTransformCardAction(Action):
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(pile)
+        if pile == "deck" and getattr(self, "purgeable_only", False):
+            cards_in_pile = purgeable_deck_cards(
+                game_state.player, exclude_bottled=getattr(self, "exclude_bottled", False)
+            )
+        else:
+            cards_in_pile = card_manager.get_pile(pile)
 
         for card in cards_in_pile:
             option = card.info() # card.display_name
@@ -115,7 +135,7 @@ class ChooseTransformCardAction(Action):
                     ]
                 )
             )
-        if not options:
+        if not options or (getattr(self, "purgeable_only", False) and len(options) < amount):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_transform"),
@@ -549,10 +569,12 @@ class ChooseCopyCardAction(Action):
     Optional:
         card_types (List[CardType]): List of allowed card types. If None, all types are allowed.
     """
-    def __init__(self, pile: str = 'hand', copies: int = 1, card_types: Optional[List['CardType']] = None):
+    def __init__(self, pile: str = 'hand', copies: int = 1,
+                 card_types: Optional[List['CardType']] = None, *, dest_pile: str = "hand"):
         self.pile = pile
         self.copies = copies
         self.card_types = card_types
+        self.dest_pile = dest_pile
 
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -580,7 +602,7 @@ class ChooseCopyCardAction(Action):
                 Option(
                     name = option,
                     actions = [
-                        CopyCardAction(card=card),
+                        CopyCardAction(card=card, dest_pile=getattr(self, "dest_pile", "hand")),
                     ]
                 )
             )
@@ -630,14 +652,18 @@ class CopyCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, card):
+    def __init__(self, card, *, dest_pile: str = "hand"):
         self.card = card
+        self.dest_pile = dest_pile
 
     def execute(self) -> None:
         from engine.game_state import game_state
         if self.card and game_state.player:
-            if hasattr(game_state.player, "card_manager"):
-                from utils.types import PilePosType
+            if getattr(self, "dest_pile", "hand") == "deck":
+                copy = self.card.copy()
+                copy.bottled = False
+                AddCardAction(copy, dest_pile="deck").execute()
+            elif hasattr(game_state.player, "card_manager"):
                 game_state.player.card_manager.add_to_pile(self.card, "hand", pos=PilePosType.TOP)
 
 @register("action")
@@ -803,7 +829,9 @@ class ChooseTransformAndUpgradeAction(Action):
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(pile)
+        cards_in_pile = (
+            purgeable_deck_cards(game_state.player) if pile == "deck" else card_manager.get_pile(pile)
+        )
 
         for card in cards_in_pile:
             option = card.info() # card.display_name
@@ -816,6 +844,9 @@ class ChooseTransformAndUpgradeAction(Action):
                 )
             )
         if not options:
+            return
+        if pile == "deck" and len(options) <= amount:
+            add_actions([action for option in options for action in option.actions], to_front=True)
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_transform_and_upgrade"),

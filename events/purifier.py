@@ -29,7 +29,7 @@ class Purifier(Event):
             Option(
                 name=LocalStr('events.purifier.pray'),
                 detail=LocalStr('events.purifier.pray_detail'),
-                actions=[ChooseRemoveCardAction()]
+                actions=[ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)]
             ),
             Option(
                 name=LocalStr('events.purifier.leave'),

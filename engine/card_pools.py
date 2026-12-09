@@ -9,6 +9,10 @@ from functools import lru_cache
 import importlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from player.player import Player
 
 from utils.types import CardType, RarityType
 
@@ -63,6 +67,19 @@ def original_id(card) -> str:
         return value
     project_id = getattr(card, "idstr", None)
     return next((row.id for row in catalog() if row.project_id == project_id), str(project_id))
+
+
+def purgeable_deck_cards(player: "Player", *, exclude_bottled: bool = False):
+    """Return the permanent cards eligible for an effect using getPurgeableCards."""
+    protected = {"Necronomicurse", "CurseOfTheBell", "AscendersBane"}
+    bottled_ids = {
+        id(getattr(relic, "selected_card", None)) for relic in player.relics
+    } if exclude_bottled else set()
+    return [
+        card for card in player.deck
+        if original_id(card) not in protected
+        and (not exclude_bottled or (not card.bottled and id(card) not in bottled_ids))
+    ]
 
 
 def original_rarity(card) -> RarityType:

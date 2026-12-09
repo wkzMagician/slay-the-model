@@ -2,6 +2,7 @@
 Rest room implementation.
 """
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.card_pools import purgeable_deck_cards
 from actions.card import (
     ChooseObtainCardAction,
     ChooseRemoveCardAction,
@@ -130,10 +131,10 @@ class RestRoom(Room):
                         ))
                     break
         
-        if _has_relic("PeacePipe", game_state):
+        if _has_relic("PeacePipe", game_state) and purgeable_deck_cards(game_state.player, exclude_bottled=True):
             options.append(Option(
                 name=self.local("toke"),
-                actions=[ChooseRemoveCardAction(pile="deck"), LeaveRoomAction(room=self)]
+                actions=[ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True), LeaveRoomAction(room=self)]
             ))
         
         if _has_relic("Shovel", game_state):
@@ -194,10 +195,10 @@ class RestRoom(Room):
                 actions=[TriggerRelicAction(relic_name="Lift"), LeaveRoomAction(room=self)],
             ))
 
-        if self._check_relic("PeacePipe"):
+        if self._check_relic("PeacePipe") and purgeable_deck_cards(game_state.player, exclude_bottled=True):
             options.append(Option(
                 name=self.local("toke"),
-                actions=[ChooseRemoveCardAction(pile="deck"), LeaveRoomAction(room=self)]
+                actions=[ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True), LeaveRoomAction(room=self)]
             ))
 
         if self._check_relic("Shovel"):

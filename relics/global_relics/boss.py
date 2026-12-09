@@ -164,7 +164,7 @@ class EmptyCage(Relic):
     
     def on_obtain(self):
         from engine.game_state import game_state
-        add_actions([ChooseRemoveCardAction("deck", 2)])
+        add_actions([ChooseRemoveCardAction("deck", 2, purgeable_only=True, auto_select_all=True)])
         return
 @register("relic")
 class FusionHammer(Relic):

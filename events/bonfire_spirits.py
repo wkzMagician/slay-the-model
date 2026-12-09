@@ -10,6 +10,7 @@ Sacrifice a card to the spirits for rewards based on card rarity.
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
 from localization import t
+from engine.card_pools import purgeable_deck_cards
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
@@ -39,8 +40,7 @@ class BonfireSpirits(Event):
         player = game_state.player
         
         if player and player.card_manager:
-            deck = player.card_manager.get_pile('deck')
-            for i, card in enumerate(deck):
+            for card in purgeable_deck_cards(player, exclude_bottled=True):
                 # Determine reward based on card rarity
                 reward_actions = [RemoveCardAction(card=card, src_pile='deck')]
                 

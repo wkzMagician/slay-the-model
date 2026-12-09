@@ -29,7 +29,7 @@ class Transmogrifier(Event):
             Option(
                 name=LocalStr('events.transmogrifier.pray'),
                 detail=LocalStr('events.transmogrifier.pray_detail'),
-                actions=[ChooseTransformCardAction()]
+                actions=[ChooseTransformCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)]
             ),
             Option(
                 name=LocalStr('events.transmogrifier.leave'),
