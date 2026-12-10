@@ -407,6 +407,7 @@ class Combat(Localizable):
         """
         from engine.game_state import game_state
 
+        self.player_turn_ended = True
          # Trigger end-of-turn effects
         alive_enemies = [e for e in self.enemies if e.hp > 0]
         hand = game_state.player.card_manager.get_pile("hand")
@@ -467,6 +468,8 @@ class Combat(Localizable):
         """
         from engine.game_state import game_state
         from localization import t
+
+        self.player_turn_ended = True
 
         if getattr(self.combat_state, "skip_enemy_turn_once", False):
             self.combat_state.skip_enemy_turn_once = False
@@ -698,6 +701,7 @@ class Combat(Localizable):
 
     def _start_player_turn(self):
         """Start player turn - draw cards, reset energy, trigger start-of-turn effects"""
+        self.player_turn_ended = False
         self.combat_state.reset_turn_info()
         from engine.game_state import game_state
         from localization import t

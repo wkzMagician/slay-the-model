@@ -29,11 +29,10 @@ class PiercingWail(Card):
         super().on_play(targets)
         from engine.runtime_api import add_actions
 
-        actions = []
         strength_loss = self.get_magic_value("strength_loss")
-        for enemy in targets:
-            if enemy.hp <= 0:
-                continue
-            actions.append(ApplyPowerAction(StrengthPower(amount=-strength_loss, owner=enemy), enemy))
-            actions.append(ApplyPowerAction(StrengthUpPower(amount=strength_loss, duration=1, owner=enemy), enemy))
-        add_actions(actions)
+        living = [enemy for enemy in targets if enemy.hp > 0]
+        losses = [ApplyPowerAction(StrengthPower(amount=-strength_loss, owner=enemy), enemy)
+                  for enemy in living]
+        restores = [ApplyPowerAction(StrengthUpPower(amount=strength_loss, duration=1, owner=enemy), enemy)
+                    for enemy in living if not enemy.has_power("Artifact")]
+        add_actions(losses + restores)

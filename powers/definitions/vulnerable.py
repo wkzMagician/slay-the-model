@@ -20,15 +20,9 @@ class VulnerablePower(Power):
     amount_equals_duration = True
     is_buff = False  # Debuff - increases damage taken
     
-    def __init__(self, amount: int = 0, duration: int = 2, owner=None):
-        """
-        Args:
-            amount: Vulnerable stacks (default 2)
-            duration: Duration in turns (default 2)
-        """
-        if duration < 0 and amount > 0:
-            duration = amount
-        super().__init__(amount=amount, duration=duration, owner=owner)
+    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
+        turns = amount if amount > 0 else (duration if duration >= 0 else 2)
+        super().__init__(amount=turns, duration=turns, owner=owner)
 
     def modify_attack_damage_taken(self, damage: float, attacker, target) -> float:
         from player.player import Player

@@ -48,7 +48,7 @@ class GlareIntention(Intention):
             power="weak",
             target=game_state.player,
             amount=self.base_amount,
-            duration=1
+            source=self.enemy,
         )]
         )
 

@@ -21,15 +21,9 @@ class WeakPower(Power):
     modify_phase = DamagePhase.MULTIPLICATIVE
     damage_priority = 99
     
-    def __init__(self, amount: int = 0, duration: int = 2, owner=None):
-        """
-        Args:
-            amount: Weak stacks (default 2)
-            duration: Duration in turns (default 2)
-        """
-        if duration < 0 and amount > 0:
-            duration = amount
-        super().__init__(amount=amount, duration=duration, owner=owner)
+    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
+        turns = amount if amount > 0 else (duration if duration >= 0 else 2)
+        super().__init__(amount=turns, duration=turns, owner=owner)
     
     def modify_damage_dealt(self, base_damage: int) -> float:
         """Reduce damage dealt by 25%."""

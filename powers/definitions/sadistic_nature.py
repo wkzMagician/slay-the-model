@@ -2,9 +2,7 @@
 Sadistic Nature power for combat effects.
 Deal damage when applying debuff to enemy.
 """
-from engine.runtime_api import add_action, add_actions
-from typing import List
-from actions.base import Action
+from engine.runtime_api import add_action
 from actions.combat import DealDamageAction
 from powers.base import Power, StackType
 from utils.registry import register
@@ -28,47 +26,19 @@ class SadisticNaturePower(Power):
         """
         super().__init__(amount=amount, duration=duration, owner=owner)
 
-    def on_power_added(self, power, target=None):
+    def on_power_added(self, power, target=None, source=None):
         """Deal damage when a debuff is applied to an enemy by the player."""
+        from enemies.base import Enemy
         from engine.game_state import game_state
-        
-        actions = []
-        
-        if self.owner != game_state.player:
-            from engine.game_state import game_state
-            add_actions(actions)
+
+        if self.owner is None or self.owner is not game_state.player or source is not self.owner:
             return
-        if not hasattr(power, 'is_buff') or power.is_buff:
-            from engine.game_state import game_state
-            add_actions(actions)
+        if power.is_buff or not isinstance(target, Enemy):
             return
-        if not hasattr(power, 'owner') or not power.owner:
-            from engine.game_state import game_state
-            add_actions(actions)
-            return
-        target = power.owner
-        if target == self.owner:
-            from engine.game_state import game_state
-            add_actions(actions)
-            return
-        from entities.creature import Creature
-        if not isinstance(target, Creature):
-            from engine.game_state import game_state
-            add_actions(actions)
-            return
-        if target == game_state.player:
-            from engine.game_state import game_state
-            add_actions(actions)
-            return
-        actions.append(DealDamageAction(
+
+        add_action(DealDamageAction(
             damage=self.amount,
             target=target,
             source=self.owner,
             damage_type=DamageType.MAGICAL
         ))
-        
-        from engine.game_state import game_state
-        
-        add_actions(actions)
-        
-        return

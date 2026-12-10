@@ -82,12 +82,10 @@ class GremlinVisage(Relic):
 
     def on_combat_start(self, floor: int):
         """Apply 1 Weak at start of combat"""
-        actions = []
-        for enemy in self.combat_enemies():
-            actions.append(ApplyPowerAction(power="Weak", target=enemy, amount=1, duration=2))
         from engine.game_state import game_state
-        add_actions(actions)
-        return
+
+        if game_state.player is not None:
+            add_action(ApplyPowerAction(power="Weak", target=game_state.player, amount=1))
 @register("relic")
 class MarkOfBloom(Relic):
     """You can no longer heal."""

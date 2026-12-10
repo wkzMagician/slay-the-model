@@ -181,6 +181,7 @@ class PowerAppliedMessage(GameMessage):
     target: "Creature"
     owner: Optional["Creature"] = None
     entities: Optional[List["Creature"]] = None
+    source: Optional["Creature"] = None
 
 
 @dataclass(frozen=True)

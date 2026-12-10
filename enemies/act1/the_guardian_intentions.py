@@ -81,13 +81,13 @@ class VentSteamIntention(Intention):
                 power="Weak",
                 target=game_state.player,
                 amount=2,
-                duration=2
+                source=self.enemy,
             ),
             ApplyPowerAction(
                 power="Vulnerable",
                 target=game_state.player,
                 amount=2,
-                duration=2
+                source=self.enemy,
             )
         ]
         )

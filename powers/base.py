@@ -158,6 +158,9 @@ class Power(Localizable):
         self._amount = normalized
         if self.amount_equals_duration:
             self._duration = normalized
+
+    def stack_amount(self, amount: int) -> None:
+        self.amount += amount
         
     @property
     def duration(self) -> int:

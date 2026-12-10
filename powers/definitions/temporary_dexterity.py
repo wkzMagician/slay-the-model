@@ -1,4 +1,5 @@
 from powers.base import Power
+from powers.definitions.dexterity import DexterityPower
 from utils.registry import register
 
 @register("power")
@@ -11,7 +12,7 @@ class TemporaryDexterityPower(Power):
         if self.owner is not None:
             dexterity = self.owner.get_power("Dexterity")
             if dexterity is not None:
-                dexterity.amount = max(0, dexterity.amount - self.amount)
-                if dexterity.amount == 0:
-                    self.owner.remove_power("Dexterity")
-            self.owner.remove_power("Temporary Dexterity")
+                dexterity.stack_amount(-self.amount)
+            elif self.amount:
+                self.owner.add_power(DexterityPower(amount=-self.amount))
+            self.owner.remove_power(self)

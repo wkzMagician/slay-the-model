@@ -1,6 +1,5 @@
 """Base creature entity shared by player and enemies."""
 
-import re
 from typing import List, Optional, TYPE_CHECKING, Any
 
 from engine.messages import (
@@ -42,6 +41,17 @@ class Creature(Localizable):
     def _power_identity(power: Any) -> str:
         """Canonical key for stacking/lookup decisions."""
         return str(getattr(power, "idstr", power.__class__.__name__))
+
+    @classmethod
+    def _matches_power(cls, power: Any, lookup: str) -> bool:
+        identity = cls._power_identity(power).lower()
+        class_name = power.__class__.__name__.lower()
+        name = str(getattr(power, "name", "")).lower()
+        return lookup in (identity, class_name, name) or name == lookup.removesuffix("power")
+
+    def matching_powers(self, name: str):
+        lookup = name.lower()
+        return (power for power in self.powers if self._matches_power(power, lookup))
 
     @property
     def max_hp(self) -> int:
@@ -181,6 +191,7 @@ class Creature(Localizable):
             return
         
         from powers.base import StackType
+        power.owner = self
         power_id = self._power_identity(power)
         
         for existing in self.powers:
@@ -199,7 +210,7 @@ class Creature(Localizable):
                 # Stackable types - merge with existing
                 if power.stack_type == StackType.INTENSITY:
                     if power.amount:
-                        existing.amount += power.amount
+                        existing.stack_amount(power.amount)
                 elif power.stack_type == StackType.DURATION:
                     if power.duration and power.duration > 0:
                         existing.duration += power.duration
@@ -216,7 +227,6 @@ class Creature(Localizable):
                 return
         
         # New power instance
-        power.owner = self
         self.powers.append(power)
 
     def remove_power(self, power_or_name) -> None:
@@ -226,24 +236,16 @@ class Creature(Localizable):
             self.powers = [p for p in self.powers if p is not power_or_name]
             return
 
-        power_name = str(power_or_name)
-        base_name = re.sub(r"Power$", "", power_name)
+        lookup = str(power_or_name).lower()
         self.powers = [
             p for p in self.powers
-            if p.name != power_name
-            and p.__class__.__name__ != power_name
-            and self._power_identity(p) != power_name
-            and p.name != base_name
+            if not self._matches_power(p, lookup)
         ]
 
     def get_power(self, power_name: str):
         if not power_name:
             return None
-        lookup = str(power_name).lower()
-        for power in list(self.powers):
-            if getattr(power, "name", "").lower() == lookup:
-                return power
-        return None
+        return next(self.matching_powers(str(power_name)), None)
 
     def has_power(self, power_name: str) -> bool:
         """Check if this creature has a specific power"""

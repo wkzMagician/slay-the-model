@@ -47,8 +47,16 @@ class ApplyPowerAction(Action):
             power_instance = self.power
 
         from enemies.base import Enemy
-        if isinstance(self.source, Enemy) and getattr(power_instance, "decays_at_round_end", False):
-            power_instance.just_applied = True
+        from powers.definitions.no_draw import NoDrawPower
+        from powers.definitions.vulnerable import VulnerablePower
+
+        if isinstance(power_instance, NoDrawPower) and self.target.has_power("No Draw"):
+            return
+
+        combat = game_state.current_combat
+        if isinstance(self.source, Enemy) and power_instance.decays_at_round_end:
+            if not isinstance(power_instance, VulnerablePower) or (combat and combat.player_turn_ended):
+                power_instance.just_applied = True
 
         if game_state.player and self.target == game_state.player:
             power_name_lower = getattr(power_instance, "idstr", "").lower()
@@ -71,7 +79,8 @@ class ApplyPowerAction(Action):
                 power=power_instance,
                 target=self.target,
                 owner=game_state.player,
-                entities=game_state.current_combat.enemies if game_state.current_combat else [],
+                entities=combat.enemies if combat else [],
+                source=self.source if self.source is not None else game_state.player,
             ),
         )
 
@@ -88,13 +97,25 @@ class RemovePowerAction(Action):
     def execute(self) -> None:
         if not self.target:
             return
+        if self.is_buff is None:
+            self.target.remove_power(self.power)
+            return
+        for power in list(self.target.matching_powers(self.power)):
+            if power.is_buff == self.is_buff:
+                self.target.remove_power(power)
 
-        if self.is_buff is not None:
-            power_to_remove = self.target.get_power(self.power)
-            if power_to_remove and power_to_remove.is_buff != self.is_buff:
-                return
 
-        self.target.remove_power(self.power)
+@register("action")
+class RemoveDebuffsAction(Action):
+    """Remove powers that are debuffs when the action resolves."""
+
+    def __init__(self, target: Creature):
+        self.target = target
+
+    def execute(self) -> None:
+        for power in list(self.target.powers):
+            if not power.is_buff:
+                self.target.remove_power(power)
 
 
 @register("action")

@@ -109,9 +109,7 @@ class TestSilentAdvancedExpansion:
         assert down.amount == 6
         down.on_turn_end()
         self.helper.game_state.drive_actions()
-        strength = enemy.get_power('Strength')
-        assert strength is not None
-        assert strength.amount == 0
+        assert enemy.get_power('Strength') is None
 
     def test_riddle_with_holes_hits_five_times(self):
         enemy = self.helper.create_enemy(Cultist, hp=40)

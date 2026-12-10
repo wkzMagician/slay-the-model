@@ -231,7 +231,7 @@ class OrangePellets(Relic):
         """Track cards played and remove debuffs when all 3 types played"""
         from engine.game_state import game_state
         from utils.types import CardType
-        from actions.combat import RemovePowerAction
+        from actions.combat_status import RemoveDebuffsAction
         
         if card is None:
             return
@@ -246,17 +246,11 @@ class OrangePellets(Relic):
         if (self.power_count > 0 and 
             self.attack_count > 0 and 
             self.skill_count > 0):
-            # Remove all debuffs from player
-            actions = []
             player = game_state.player
             if player is None:
                 return
-            for power in list(player.powers):
-                if not power.is_buff:  # is a debuff
-                    actions.append(RemovePowerAction(power=power.idstr, target=player, is_buff=False))
-            
             self._reset_counters()
-            add_actions(actions)
+            add_action(RemoveDebuffsAction(player))
             return
         return
     def _reset_counters(self):

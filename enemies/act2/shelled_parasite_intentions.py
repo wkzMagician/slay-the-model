@@ -98,7 +98,7 @@ class FeltIntention(Intention):
                 power="frail",
                 target=game_state.player,
                 amount=self.frail_stacks,
-                duration=1
+                source=self.enemy,
             )
         ]
         )
