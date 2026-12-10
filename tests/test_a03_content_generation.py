@@ -28,6 +28,7 @@ from events.the_library import TheLibrary
 from powers.definitions.creative_ai import CreativeAIPower
 from powers.definitions.hello_world import HelloWorldPower
 from powers.definitions.magnetism import MagnetismPower
+from relics.base import Relic
 from relics.global_relics.common import PotionBelt
 from relics.global_relics.shop import PotionBeltShop, StrikeDummy as LegacyStrikeDummy
 from relics.global_relics.uncommon import StrikeDummy
@@ -230,7 +231,11 @@ def test_potion_belt_legacy_name_cannot_be_obtained_as_a_second_relic():
     original_limit = player.potion_limit
     AddRelicByNameAction("PotionBeltShop").execute()
     AddRelicAction(make_relic("PotionBelt")).execute()
-    assert [item.idstr for item in player.relics] == ["PotionBelt"]
+    assert len(player.relics) == 1
+    item = player.relics[0]
+    assert isinstance(item, Relic)
+    assert type(item) is PotionBelt
+    assert item.idstr == "PotionBelt"
     assert player.potion_limit == original_limit + 2
 
 
