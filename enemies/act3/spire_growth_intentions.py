@@ -17,9 +17,11 @@ class Constrict(Intention):
     def execute(self) -> None:
         """Execute Constrict intention."""
         from engine.game_state import game_state
+        from powers.definitions.constricted import ConstrictedPower
 
         add_action(ApplyPowerAction(
-            "constricted", game_state.player, amount=self.base_amount, source=self.enemy
+            ConstrictedPower(amount=self.base_amount, source=self.enemy),
+            game_state.player, source=self.enemy,
         ))
 
 

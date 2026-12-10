@@ -32,8 +32,7 @@ class DuplicationPower(Power):
         if self.owner is not None and self.amount <= 0:
             self.owner.remove_power(self.name)
 
-    def on_turn_end(self):
-        super().on_turn_end()
+    def on_round_end(self):
         self.amount -= 1
         if self.owner is not None and self.amount <= 0:
             self.owner.remove_power(self)

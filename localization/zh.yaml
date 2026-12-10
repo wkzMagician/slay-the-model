@@ -2093,7 +2093,7 @@ powers:
     description: 攻击伤害减少 25%。
   Constricted:
     name: 缠绕
-    description: 在你的回合结束时，失去等同于缠绕层数的生命。
+    description: 在你的回合结束时，受到等同于缠绕层数的伤害。
   ConfusedPower:
     name: 混乱
     description: 你抽到的每一张牌，耗能都会随机变化。
@@ -2129,9 +2129,9 @@ powers:
     description: 每回合开始少抽 1 张牌，持续 {amount} 回合。
   TimeWarpPower:
     name: 时间扭曲
-    description: 每打出 12 张牌，结束回合并获得 1 点力量。
+    description: 每打出 12 张牌，结束你的回合，所有敌人获得 2 点力量。
     counter: '时间扭曲: {counter}/{threshold}'
-    trigger: 时间扭曲触发！回合结束，时间吞噬者获得力量！
+    trigger: 时间扭曲触发！回合结束，所有敌人获得力量！
   FlyingPower:
     name: 飞行
     description: 受到的伤害减少 {amount} 点。被攻击时失去 1 层。

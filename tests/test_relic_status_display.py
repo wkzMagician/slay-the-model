@@ -118,7 +118,7 @@ def test_one_shot_counters_hide_on_actual_trigger_and_reset_next_combat(cls, tur
     helper.game_state.drive_actions()
     combat.combat_state.combat_turn = 1
     assert relic.counter_value() == 1
-    combat.combat_state.combat_turn = turn
+    combat.combat_state.combat_turn = turn - 1 if cls is HornCleat else turn
     if cls is StoneCalendar:
         relic.on_player_turn_end()
     else:

@@ -22,6 +22,7 @@ from engine.messages import (
     CombatPreDrawMessage,
     PlayerTurnPostDrawMessage,
     PlayerTurnEndedMessage,
+    PlayerEndPowersMessage,
     PlayerTurnStartedMessage,
     RoundEndedMessage,
 )
@@ -408,7 +409,7 @@ class Combat(Localizable):
         from engine.game_state import game_state
 
         self.player_turn_ended = True
-         # Trigger end-of-turn effects
+        # Relics, pre-card powers and orbs precede queued end-of-turn cards.
         alive_enemies = [e for e in self.enemies if e.hp > 0]
         hand = game_state.player.card_manager.get_pile("hand")
         publish_message(
@@ -416,8 +417,16 @@ class Combat(Localizable):
                 owner=game_state.player,
                 enemies=alive_enemies,
                 hand_cards=list(hand),
+                early_only=True,
             )
         )
+        result = game_state.drive_actions()
+        if result is not None:
+            return result
+
+        if game_state.player.is_dead():
+            return GameTerminalState.GAME_LOSE
+        publish_message(PlayerEndPowersMessage(owner=game_state.player))
         result = game_state.drive_actions()
         if result is not None:
             return result

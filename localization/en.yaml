@@ -2128,7 +2128,7 @@ powers:
     description: "At the end of your turn, lose {amount} Strength."
   Constricted:
     name: Constricted
-    description: At the end of your turn, lose HP equal to Constricted.
+    description: At the end of your turn, take damage equal to Constricted.
   ConfusedPower:
     name: Confusion
     description: Randomize card costs at start of turn.
@@ -2161,9 +2161,9 @@ powers:
     description: Draw 1 less card at the start of each turn for {amount} turn(s).
   TimeWarpPower:
     name: Time Warp
-    description: Whenever you play 12 cards, end your turn and gain 1 Strength.
+    description: Whenever you play 12 cards, end your turn and all enemies gain 2 Strength.
     counter: 'Time Warp: {counter}/{threshold}'
-    trigger: Time Warp triggers! Turn ended and Time Eater gains Strength!
+    trigger: Time Warp triggers! Turn ended and all enemies gain Strength!
   FlyingPower:
     name: Flight
     description: Reduce damage taken by {amount}. Lose 1 stack when attacked.

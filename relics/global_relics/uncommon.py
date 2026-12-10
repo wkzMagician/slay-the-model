@@ -48,7 +48,7 @@ class HornCleat(Relic):
         """At the start of your 2nd turn, gain 14 Block."""
         from engine.game_state import game_state
         if game_state.current_combat is not None:
-            if game_state.current_combat.combat_state.combat_turn == 2:
+            if game_state.current_combat.combat_state.combat_turn == 1:
                 player = game_state.player
                 if player is None:
                     return
@@ -465,8 +465,12 @@ class SelfFormingClay(Relic):
     def on_any_hp_lost(self, amount, source=None, card=None):
         """Track HP loss to gain Block next turn"""
         if amount > 0:
-            self.block_gain_next_turn = 3
+            self.block_gain_next_turn += 3
         return
+
+    def on_combat_start(self, floor: int):
+        self.block_gain_next_turn = 0
+
     def on_player_turn_start(self):
         """Gain Block if HP was lost last turn"""
         if self.block_gain_next_turn > 0:

@@ -33,6 +33,7 @@ from engine.messages import (
     PhysicalAttackDealtMessage,
     PhysicalAttackTakenMessage,
     PlayerTurnPostDrawMessage,
+    PlayerEndPowersMessage,
     PlayerTurnEndedMessage,
     PlayerTurnStartedMessage,
     PotionUsedMessage,
@@ -150,6 +151,11 @@ def _build_contracts() -> dict[type[GameMessage], MessageContract]:
         ),
         PlayerTurnEndedMessage: MessageContract(
             message_type=PlayerTurnEndedMessage,
+            param_names=(),
+            binder=_bind(),
+        ),
+        PlayerEndPowersMessage: MessageContract(
+            message_type=PlayerEndPowersMessage,
             param_names=(),
             binder=_bind(),
         ),

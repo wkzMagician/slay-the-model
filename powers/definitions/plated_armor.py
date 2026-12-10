@@ -16,6 +16,7 @@ class PlatedArmorPower(Power):
     name = "Plated Armor"
     description = "Gain Block at end of turn; unblocked damage reduces stacks."
     stack_type = StackType.INTENSITY
+    end_turn_before_cards = True
     is_buff = True  # Beneficial effect - provides block
     
     def __init__(self, amount: int = 4, duration: int = -1, owner=None):

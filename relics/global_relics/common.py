@@ -3,6 +3,8 @@ Common Global Relics
 Global relics available to all characters at common rarity.
 """
 from engine.runtime_api import add_action, add_actions
+from engine.messages import CombatStartedMessage
+from engine.subscriptions import MessagePriority, subscribe
 from typing import List
 from actions.base import Action, LambdaAction
 from actions.card import DrawCardsAction, AddCardAction
@@ -64,14 +66,12 @@ class AncientTeaSet(Relic):
         self.rarity = RarityType.COMMON
         self.is_rest_last_room = False
         
-    def on_player_turn_start(self):
-        """Gain 1 Energy on first turn"""
+    @subscribe(CombatStartedMessage, priority=MessagePriority.REACTION)
+    def on_opening_turn(self, floor: int):
+        """Queue the first-turn energy after the battle-start callbacks."""
         if self.is_rest_last_room:
-            self.is_rest_last_room = False  # Reset flag after use
-            from engine.game_state import game_state
-            add_actions([GainEnergyAction(energy=2)])
-            return
-        return
+            self.is_rest_last_room = False
+            add_action(GainEnergyAction(energy=2), to_front=True)
 @register("relic")
 class BagOfPreparation(Relic):
     """At the start of each combat, draw 2 additional cards."""
@@ -99,7 +99,7 @@ class Vajra(Relic):
         player = game_state.player
         if player is None:
             return
-        add_actions([ApplyPowerAction(StrengthPower(amount=1, owner=player), player)])
+        add_action(ApplyPowerAction(StrengthPower(amount=1, owner=player), player), to_front=True)
         return
 # New relics to implement
 @register("relic")
@@ -266,15 +266,9 @@ class Lantern(Relic):
         super().__init__()
         self.rarity = RarityType.COMMON
     
-    def on_player_turn_start(self):
-        """Gain 1 Energy on first turn"""
-        from engine.game_state import game_state
-        if (game_state.current_combat is not None and 
-            game_state.current_combat.combat_state.combat_turn == 0):
-            from engine.game_state import game_state
-            add_actions([GainEnergyAction(energy=1)])
-            return
-        return
+    @subscribe(CombatStartedMessage, priority=MessagePriority.REACTION)
+    def on_opening_turn(self, floor: int):
+        add_action(GainEnergyAction(energy=1), to_front=True)
 @register("relic")
 class MawBank(Relic):
     """Whenever you climb a floor, gain 12 Gold. No longer works when you spend any Gold at Shop."""
@@ -362,7 +356,7 @@ class OddlySmoothStone(Relic):
         player = game_state.player
         if player is None:
             return
-        add_actions([ApplyPowerAction(DexterityPower(amount=1, owner=player), player)])
+        add_action(ApplyPowerAction(DexterityPower(amount=1, owner=player), player), to_front=True)
         return
 @register("relic")
 class Omamori(Relic):

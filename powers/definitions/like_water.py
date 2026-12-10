@@ -6,6 +6,7 @@ from utils.types import StatusType
 
 @register("power")
 class LikeWaterPower(Power):
+    end_turn_before_cards = True
     name = "Like Water"
     description = "At the end of your turn, if you are in Calm, gain {amount} Block."
 

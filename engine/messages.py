@@ -102,6 +102,14 @@ class PlayerTurnEndedMessage(GameMessage):
     owner: "Creature"
     enemies: List["Creature"]
     hand_cards: List["Card"]
+    early_only: bool = False
+
+
+@dataclass(frozen=True)
+class PlayerEndPowersMessage(GameMessage):
+    """Resolve ordinary end-of-turn powers after orbs and queued hand cards."""
+
+    owner: "Creature"
 
 
 @dataclass(frozen=True)
@@ -383,6 +391,7 @@ EXPLICIT_SUBSCRIPTION_MESSAGE_TYPES = (
     PhysicalAttackDealtMessage,
     PhysicalAttackTakenMessage,
     PlayerTurnPostDrawMessage,
+    PlayerEndPowersMessage,
     PlayerTurnEndedMessage,
     PlayerTurnStartedMessage,
     RoundEndedMessage,

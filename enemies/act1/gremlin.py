@@ -56,7 +56,7 @@ class SneakyGremlin(Enemy):
     """Sneaky Gremlin - deals medium damage.
     
     Behavior: Always uses Stab (9 damage).
-    HP: 9-12
+    HP: 20-24 (21-25 on A7+)
     """
     
     enemy_type = EnemyType.NORMAL
@@ -86,7 +86,11 @@ class MadGremlin(Enemy):
     enemy_type = EnemyType.NORMAL
     roll_fixed_opening_intention = True
     
-    def __init__(self, hp_range: tuple[int, int] = (8, 15)):
+    def __init__(self, hp_range: tuple[int, int] | None = None):
+        from engine.game_state import game_state
+
+        if hp_range is None:
+            hp_range = (21, 25) if game_state.ascension >= 7 else (20, 24)
         super().__init__(hp_range)
         self.add_intention(MadGremlinScratchIntention(self))
     

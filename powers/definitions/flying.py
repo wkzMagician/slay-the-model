@@ -17,6 +17,11 @@ class FlyingPower(Power):
         self.is_buff = True
         self.is_debuff = False
         self.stack_type = StackType.INTENSITY
+        self.full_flight = amount
+
+    def on_turn_start(self):
+        if self.amount > 0:
+            self.amount = getattr(self, "full_flight", getattr(self.owner, "flight_stacks", self.amount))
 
     def get_description(self) -> str:
         return (
@@ -43,19 +48,5 @@ class FlyingPower(Power):
         self.amount -= 1
         if self.amount > 0:
             return
-        self.amount = 0
-        if not self.owner:
-            return
-        # Byrd stores this as a private field; keep compatibility.
-        if hasattr(self.owner, "_is_flying"):
-            self.owner._is_flying = False
-        if hasattr(self.owner, "is_flying"):
-            self.owner.is_flying = False
-
-        # Force current intention to stunned and advance grounded pattern.
-        if hasattr(self.owner, "intentions") and "stunned" in self.owner.intentions:
-            self.owner.current_intention = self.owner.intentions["stunned"]
-        if hasattr(self.owner, "_grounded_pattern_index"):
-            current = getattr(self.owner, "_grounded_pattern_index", 0)
-            self.owner._grounded_pattern_index = max(1, int(current))
-        return
+        if self.owner is not None:
+            self.owner.remove_power(self)

@@ -220,6 +220,10 @@ class OrangePellets(Relic):
         """Reset counters at start of combat"""
         add_actions([LambdaAction(func=lambda: self._reset_counters())])
         return
+
+    def on_player_turn_start(self):
+        self._reset_counters()
+
     def on_card_play(self, card, targets):
         """Track cards played and remove debuffs when all 3 types played"""
         from engine.game_state import game_state
