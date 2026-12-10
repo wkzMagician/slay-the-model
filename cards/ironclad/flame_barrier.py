@@ -16,7 +16,7 @@ from utils.types import CardType, RarityType
 class FlameBarrier(Card):
     """Gain block, deal damage to enemies that attack"""
 
-    card_type = CardType.POWER
+    card_type = CardType.SKILL
     rarity = RarityType.UNCOMMON
 
     base_cost = 2

@@ -1962,7 +1962,7 @@ cards:
       description: 保留。获得{block}点格挡。每当这张牌被保留时，其格挡增加{magic.retain_gain}点。
     Pray:
       name: 祈祷
-      description: 获得{block}点格挡。获得3层真言。
+      description: 获得 {magic.mantra} 层真言。将一张洞见洗入抽牌堆。
     PressurePoints:
       name: 点穴
       description: 给予{magic.mark}层印记。所有敌人失去等同于其印记层数的生命。

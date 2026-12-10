@@ -20,4 +20,4 @@ class DevaForm(Card):
     def on_play(self, targets: List = []):
         from powers.definitions.deva import DevaPower
 
-        add_action(ApplyPowerAction(DevaPower(duration=1, owner=game_state_module.game_state.player), game_state_module.game_state.player))
+        add_action(ApplyPowerAction(DevaPower(amount=1, owner=game_state_module.game_state.player), game_state_module.game_state.player))

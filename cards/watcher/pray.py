@@ -1,9 +1,11 @@
+from actions.card import AddCardAction
 from actions.watcher import GainMantraAction
 from cards.base import Card
-from engine.runtime_api import add_action
-from typing import List
+from cards.colorless.insight import Insight
+from engine.runtime_api import add_actions
 from utils.registry import register
-from utils.types import CardType, RarityType, TargetType
+from utils.types import CardType, PilePosType, RarityType, TargetType
+
 
 @register("card")
 class Pray(Card):
@@ -11,11 +13,13 @@ class Pray(Card):
     target_type = TargetType.SELF
     rarity = RarityType.UNCOMMON
     base_cost = 1
-    base_block = 4
-    upgrade_block = 5
+    base_magic = {"mantra": 3}
+    upgrade_magic = {"mantra": 4}
     text_name = "Pray"
-    text_description = "Gain {block} Block. Gain 3 Mantra."
+    text_description = "Gain {magic.mantra} Mantra. Shuffle an Insight into your draw pile."
 
-    def on_play(self, targets: List = []):
-        super().on_play(targets)
-        add_action(GainMantraAction(3))
+    def on_play(self, targets=[]):
+        add_actions([
+            GainMantraAction(self.get_magic_value("mantra")),
+            AddCardAction(Insight(), dest_pile="draw_pile", position=PilePosType.RANDOM),
+        ])

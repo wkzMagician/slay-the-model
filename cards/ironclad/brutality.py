@@ -30,7 +30,7 @@ class Brutality(Card):
 
         actions = []
         # Apply BrutalityPower
-        actions.append(ApplyPowerAction(power="BrutalityPower", target=target, amount=0, duration=-1))
+        actions.append(ApplyPowerAction(power="BrutalityPower", target=target, amount=1, duration=-1))
 
         from engine.game_state import game_state
 

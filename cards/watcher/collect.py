@@ -19,4 +19,6 @@ class Collect(Card):
 
     def on_play(self, targets: List = []):
         duration = self.get_effective_x() + (1 if self.upgrade_level > 0 else 0)
-        add_action(ApplyPowerAction(CollectPower(duration=duration, owner=game_state_module.game_state.player), game_state_module.game_state.player))
+        if duration > 0:
+            player = game_state_module.game_state.player
+            add_action(ApplyPowerAction(CollectPower(duration=duration, owner=player), player))

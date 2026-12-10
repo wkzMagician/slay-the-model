@@ -23,4 +23,4 @@ class CreativeAI(Card):
         from engine.game_state import game_state
         from engine.runtime_api import add_action
 
-        add_action(ApplyPowerAction(CreativeAIPower(owner=game_state.player), game_state.player))
+        add_action(ApplyPowerAction(CreativeAIPower(amount=1, owner=game_state.player), game_state.player))

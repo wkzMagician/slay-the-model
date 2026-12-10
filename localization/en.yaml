@@ -1994,7 +1994,7 @@ cards:
       description: 'Retain. Gain {block} Block. When retained, this gains {magic.retain_gain} Block.'
     Pray:
       name: 'Pray'
-      description: 'Gain {block} Block. Gain 3 Mantra.'
+      description: 'Gain {magic.mantra} Mantra. Shuffle an Insight into your draw pile.'
     PressurePoints:
       name: 'Pressure Points'
       description: 'Apply {magic.mark} Mark. ALL enemies lose HP equal to their Mark.'
