@@ -14,7 +14,7 @@ class SneakyStrike(Card):
     """If you discarded a card this turn, gain energy back."""
 
     card_type = CardType.ATTACK
-    rarity = RarityType.UNCOMMON
+    rarity = RarityType.COMMON
     target_type = TargetType.ENEMY_SELECT
 
     base_cost = 2

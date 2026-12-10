@@ -77,7 +77,7 @@ class CloakClasp(Relic):
 
 @register("relic")
 class GoldenEye(Relic):
-    rarity = RarityType.SHOP
+    rarity = RarityType.RARE
     text_name = "Golden Eye"
     text_description = "Whenever you Scry, Scry 2 additional cards."
 

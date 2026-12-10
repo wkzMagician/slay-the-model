@@ -14,7 +14,7 @@ class Bane(Card):
     """Deal bonus damage to poisoned enemies."""
 
     card_type = CardType.ATTACK
-    rarity = RarityType.UNCOMMON
+    rarity = RarityType.COMMON
 
     base_cost = 1
     base_damage = 7

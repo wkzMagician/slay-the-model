@@ -16,7 +16,7 @@ class EscapePlan(Card):
     """Draw 1 card. If it is a Skill, gain Block."""
 
     card_type = CardType.SKILL
-    rarity = RarityType.COMMON
+    rarity = RarityType.UNCOMMON
 
     base_cost = 0
     base_magic = {"block": 3}

@@ -12,7 +12,7 @@ from utils.types import CardType, RarityType
 @register("card")
 class ReinforcedBody(Card):
     card_type = CardType.SKILL
-    rarity = RarityType.RARE
+    rarity = RarityType.UNCOMMON
 
     base_cost = COST_X
     base_magic = {"block": 7}

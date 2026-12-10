@@ -948,7 +948,7 @@
     {
       "id": "StrikeDummy",
       "key": "StrikeDummy",
-      "module": "relics.global_relics.shop",
+      "module": "relics.global_relics.uncommon",
       "cls": "StrikeDummy",
       "namespace": "any",
       "tier": "UNCOMMON"

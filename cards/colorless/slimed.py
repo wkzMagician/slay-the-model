@@ -14,7 +14,7 @@ class Slimed(Card):
     """Slimed. At the end of your turn, take 1 damage and discard this card."""
     
     card_type = CardType.STATUS
-    rarity = RarityType.SPECIAL
+    rarity = RarityType.COMMON
     base_cost = 1
     base_block = 0
     base_damage = 0

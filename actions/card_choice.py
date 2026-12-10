@@ -344,7 +344,7 @@ class ChooseAddRandomCardAction(Action):
             raise ValueError(f"Unknown card choice protocol: {self.selection_kind}")
         for random_card in candidates:
             # Apply a temporary cost override to the generated card.
-            if self.cost_until_end_of_turn is not None:
+            if self.cost_until_end_of_turn is not None and random_card.cost >= 0:
                 random_card.cost_until_end_of_turn = self.cost_until_end_of_turn
             option = random_card.info() # random_card.display_name
             options.append(
@@ -912,17 +912,14 @@ class ChooseObtainCardAction(Action):
         if not game_state.player:
             return []
 
-        reward_namespace = self.namespace
-        has_prismatic_shard = any(
-            getattr(relic, "idstr", None) == "PrismaticShard"
-            for relic in game_state.player.relics
-        )
-        if has_prismatic_shard:
-            reward_namespace = None
-
         if self.selection_kind == "library":
             candidates = library_choices(self.total)
         elif self.selection_kind == "combat":
+            has_prismatic_shard = any(
+                getattr(relic, "idstr", None) == "PrismaticShard"
+                for relic in game_state.player.relics
+            )
+            reward_namespace = None if has_prismatic_shard else self.namespace
             candidates = get_card_reward_options(
                 total=self.total,
                 namespaces=[reward_namespace] if reward_namespace else None,

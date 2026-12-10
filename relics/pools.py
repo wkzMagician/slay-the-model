@@ -56,6 +56,8 @@ class RelicPools:
         allowed = {value.lower() for value in characters} | {"any", "global"} if characters else None
         owned = set(game_state.obtained_relics)
         owned.update(getattr(relic, "idstr", None) for relic in game_state.player.relics)
+        if "PotionBeltShop" in owned:
+            owned.add("PotionBelt")
         blocked = set(exclude) | owned
         use_end = from_end and name != "BOSS"
         while True:

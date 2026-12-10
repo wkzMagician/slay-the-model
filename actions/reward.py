@@ -24,6 +24,8 @@ def _handle_obtained_relic(relic: "Relic"):
         return
 
     player = game_state.player
+    if relic.idstr == "PotionBelt" and any(getattr(item, "idstr", None) == "PotionBelt" for item in player.relics):
+        return
     if relic.idstr == "Circlet":
         from relics.global_relics.special import Circlet
         existing = next((item for item in player.relics if getattr(item, "idstr", None) == "Circlet"), None)
@@ -80,7 +82,8 @@ class AddRelicByNameAction(Action):
         """Execute: lookup relic by name and add to player"""
         from engine.game_state import game_state
         if self.relic_id and game_state.player:
-            relic = get_registered_instance("relic", self.relic_id)
+            key = "PotionBelt" if self.relic_id == "PotionBeltShop" else self.relic_id
+            relic = get_registered_instance("relic", key)
             if relic:
                 _handle_obtained_relic(relic)
 @register("action")

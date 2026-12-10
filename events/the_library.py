@@ -7,7 +7,7 @@ from engine.runtime_api import add_action, add_actions, publish_message, request
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.card import ChooseAddRandomCardAction, ChooseObtainCardAction
+from actions.card import ChooseObtainCardAction
 from actions.combat import HealAction
 from localization import LocalStr
 from utils.option import Option
@@ -34,12 +34,10 @@ class TheLibrary(Event):
             Option(
                 name=LocalStr('events.the_library.read'),
                 detail=LocalStr('events.the_library.read_detail'),
-                    actions=[ChooseObtainCardAction(
+                actions=[ChooseObtainCardAction(
                     total=20,
-                    namespace=game_state.player.namespace,
                     selection_kind="library",
-                    use_rolling_offset=False,
-                    can_skip=False
+                    can_skip=False,
                 )]
             ),
             Option(

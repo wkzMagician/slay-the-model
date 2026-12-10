@@ -11,7 +11,7 @@ from utils.types import CardType, RarityType
 @register("card")
 class SteamBarrier(Card):
     card_type = CardType.SKILL
-    rarity = RarityType.UNCOMMON
+    rarity = RarityType.COMMON
 
     base_cost = 0
     base_block = 6

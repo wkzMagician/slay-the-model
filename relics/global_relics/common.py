@@ -434,10 +434,12 @@ class PenNib(Relic):
 class PotionBelt(Relic):
     """Upon pick up, gain 2 Potion slots."""
     
-    def __init__(self):
-        super().__init__()
-        self.rarity = RarityType.COMMON
-    
+    rarity = RarityType.COMMON
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        self.__dict__.pop("rarity", None)
+
     def on_obtain(self):
         from engine.game_state import game_state
         player = game_state.player

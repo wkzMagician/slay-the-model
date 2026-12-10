@@ -132,12 +132,17 @@ def test_discovery_retries_same_candidates_and_pays_once(role, ascension, upgrad
     assert attempts[0] == attempts[1] == attempts[2]
     assert player.energy == energy - 1
     assert combat.combat_state.turn_cards_played == 1
-    assert player.card_manager.get_card_location(discovery) == "exhaust_pile"
+    assert player.card_manager.get_card_location(discovery) == ("discard_pile" if upgraded else "exhaust_pile")
     destination = "discard_pile" if hand_count == 10 else "hand"
     assert candidates[0] is candidates[1] is candidates[2]
     assert candidates[0] in player.card_manager.get_pile(destination)
     assert len(player.card_manager.get_pile("hand")) == min(10, hand_count + 1)
-    assert len(player.card_manager.get_pile("discard_pile")) == (1 if hand_count == 10 else 0)
+    assert len(player.card_manager.get_pile("discard_pile")) == int(hand_count == 10) + int(upgraded)
+    chosen = candidates[0]
+    if chosen._cost >= 0:
+        assert chosen.cost == 0 and chosen.cost_until_end_of_turn == 0
+    else:
+        assert chosen.cost_until_end_of_turn is None
 
 
 def test_discovery_human_rejects_empty_zero_and_cancel(monkeypatch):

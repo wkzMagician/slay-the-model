@@ -15,7 +15,6 @@ from actions.misc import BottledCardInputRequestAction
 from relics.base import Relic
 from utils.types import RarityType, CardType, PilePosType
 from utils.registry import register
-from utils.damage_phase import DamagePhase
 
 if TYPE_CHECKING:
     from cards.base import Card
@@ -524,20 +523,24 @@ class SingingBowl(Relic):
 
 @register("relic")
 class StrikeDummy(Relic):
-    """Cards containing "Strike" deal 3 additional damage."""
-    
-    def __init__(self):
-        super().__init__()
-        self.rarity = RarityType.UNCOMMON
-        self.damage_phase = DamagePhase.ADDITIVE  # +3 damage for Strike cards
+    """Cards with the original STRIKE tag deal three additional damage."""
+
+    rarity = RarityType.UNCOMMON
+    strike_ids = frozenset({
+        "Strike_R", "Strike_G", "Strike_B", "Strike_P",
+        "Pommel Strike", "Twin Strike", "Wild Strike", "Perfected Strike",
+        "Underhanded Strike", "Meteor Strike", "Thunder Strike", "WindmillStrike", "Swift Strike",
+    })
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        self.__dict__.pop("rarity", None)
 
     def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Add 3 damage to Strike cards."""
-        if card and getattr(card, "card_type", None) == CardType.ATTACK:
-            card_id = getattr(card, "idstr", "").lower()
-            card_name = str(getattr(card, "display_name", "")).lower()
-            if "strike" in card_id or "strike" in card_name:
-                return base_damage + 3
+        from engine.card_pools import original_id
+
+        if card is not None and original_id(card) in self.strike_ids:
+            return base_damage + 3
         return base_damage
 
 
