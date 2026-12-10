@@ -28,5 +28,5 @@ class Blur(Card):
         from engine.runtime_api import add_actions
 
         add_actions([
-            ApplyPowerAction(BlurPower(duration=2, owner=game_state.player), game_state.player)
+            ApplyPowerAction(BlurPower(duration=1, owner=game_state.player), game_state.player)
         ])

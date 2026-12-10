@@ -61,7 +61,7 @@ class Reptomancer(Enemy):
                 roll = rng.randint(0, 65)
 
     def on_death(self) -> None:
-        from actions.combat import RemoveEnemyAction
+        from actions.combat_damage import DefeatEnemyAction
         from engine.game_state import game_state
         from engine.runtime_api import add_actions
 
@@ -69,6 +69,6 @@ class Reptomancer(Enemy):
         combat = game_state.current_combat
         if combat is not None:
             add_actions([
-                RemoveEnemyAction(enemy) for enemy in combat.enemies
+                DefeatEnemyAction(enemy, source=self) for enemy in combat.enemies
                 if isinstance(enemy, Dagger) and enemy.is_alive
-            ])
+            ], to_front=True)

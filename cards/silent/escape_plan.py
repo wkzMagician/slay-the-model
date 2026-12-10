@@ -7,6 +7,7 @@ from actions.combat import ApplyPowerAction
 from cards.base import Card
 from entities.creature import Creature
 from powers.definitions.escape_plan_check import EscapePlanCheckPower
+from utils.dynamic_values import resolve_block_gained
 from utils.registry import register
 from utils.types import CardType, RarityType
 
@@ -28,7 +29,9 @@ class EscapePlan(Card):
         from engine.game_state import game_state
         from engine.runtime_api import add_actions
 
+        player = game_state.player
+        block = resolve_block_gained(self.get_magic_value("block"), player)
         add_actions([
-            ApplyPowerAction(EscapePlanCheckPower(amount=self.get_magic_value("block"), owner=game_state.player), game_state.player),
+            ApplyPowerAction(EscapePlanCheckPower(amount=block, owner=player), player),
             DrawCardsAction(count=1),
         ])

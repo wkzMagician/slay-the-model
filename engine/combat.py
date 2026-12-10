@@ -751,7 +751,8 @@ class Combat(Localizable):
 
         if self.combat_state.combat_turn != 0:
             has_barricade = any(p.name == "Barricade" for p in game_state.player.powers)
-            has_blur = any(p.name == "Blur" for p in game_state.player.powers)
+            blur = game_state.player.get_power("Blur")
+            has_blur = blur is not None and blur.duration > 0
             has_calipers = any(
                 getattr(r, "idstr", None) == "Calipers" for r in game_state.player.relics
             )
@@ -761,6 +762,8 @@ class Combat(Localizable):
                 game_state.player.block = max(0, game_state.player.block - 15)
             else:
                 game_state.player.block = 0
+            if has_blur and blur is not None and blur.tick():
+                game_state.player.remove_power(blur)
 
         if draw_count > 0:
             tui_print(f"\n{t('combat.draw_cards', count=draw_count, default=f'Draw {draw_count} cards')}")

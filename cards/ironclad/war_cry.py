@@ -1,11 +1,10 @@
 """
 Ironclad Common Skill card - War Cry
 """
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_action
 
 from typing import List
-from actions.base import Action
-from actions.card import DrawCardsAction, ChooseMoveCardAction 
+from actions.card import ChooseMoveCardAction
 from cards.base import Card
 from entities.creature import Creature
 from utils.registry import register
@@ -26,19 +25,5 @@ class WarCry(Card):
     upgrade_draw = 2
 
     def on_play(self, targets: List[Creature] = []):
-        target = targets[0] if targets else None
-        from engine.game_state import game_state
-
         super().on_play(targets)
-
-        actions = []
-        # Draw cards
-        actions.append(DrawCardsAction(count=self.draw))
-
-        actions.append(ChooseMoveCardAction(src="hand", dst="draw_pile", amount=1))
-
-        from engine.game_state import game_state
-
-        add_actions(actions)
-
-        return
+        add_action(ChooseMoveCardAction(src="hand", dst="draw_pile", amount=1))

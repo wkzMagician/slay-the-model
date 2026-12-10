@@ -2,7 +2,6 @@
 
 from typing import List
 
-from actions.combat import GainBlockAction
 from cards.base import Card
 from entities.creature import Creature
 from utils.registry import register
@@ -20,7 +19,6 @@ class AutoShields(Card):
 
     def on_play(self, targets: List[Creature] = []):
         from engine.game_state import game_state
-        from engine.runtime_api import add_action
 
         if game_state.player.block == 0:
-            add_action(GainBlockAction(block=self.block, target=game_state.player))
+            super().on_play(targets)

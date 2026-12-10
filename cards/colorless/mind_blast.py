@@ -2,11 +2,7 @@
 Colorless Uncommon Attack card - Mind Blast
 """
 
-from typing import List
-from actions.base import Action
-from actions.combat import AttackAction
 from cards.base import Card
-from entities.creature import Creature
 from utils.registry import register
 from utils.types import CardType, RarityType, TargetType
 
@@ -20,6 +16,7 @@ class MindBlast(Card):
     target_type = TargetType.ENEMY_SELECT
 
     base_cost = 2
+    attack_at_zero_damage = True
     base_innate = True
 
     upgrade_cost = 1

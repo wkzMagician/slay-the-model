@@ -183,7 +183,7 @@ class Creature(Localizable):
         """
         if amount <= 0:
             return None
-        self.block += amount
+        self.block = min(999, self.block + amount)
 
     def add_power(self, power) -> None:
         """Add a power to this creature with correct stacking semantics."""

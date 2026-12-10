@@ -122,18 +122,11 @@ class CharonsAshes(Relic):
         self.rarity = RarityType.RARE
 
     def on_card_exhausted(self, card, source_pile=None):
+        from actions.combat_damage import DamageAllEnemiesAction
         from engine.game_state import game_state
-        if game_state.player is None or not game_state.current_combat:
-            return
-        combat = game_state.current_combat
-        add_actions(
-        [
-            DealDamageAction(damage=3, target=enemy)
-            for enemy in list(combat.enemies)
-            if not enemy.is_dead()
-        ]
-        )
-        return
+
+        if game_state.current_combat is not None:
+            add_action(DamageAllEnemiesAction(damage=3), to_front=True)
 
 @register("relic")
 class MagicFlower(Relic):

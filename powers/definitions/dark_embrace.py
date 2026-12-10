@@ -2,7 +2,7 @@
 Dark Embrace power for Ironclad.
 Whenever a card is exhausted, draw 1 card.
 """
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_action
 from actions.card import DrawCardsAction
 from powers.base import Power, StackType
 from engine.messages import CardExhaustedMessage
@@ -29,5 +29,8 @@ class DarkEmbracePower(Power):
 
     @subscribe(CardExhaustedMessage, priority=MessagePriority.REACTION)
     def on_card_exhausted(self, card, source_pile=None):
-        add_actions([DrawCardsAction(count=self.amount)])
-        return
+        from engine.game_state import game_state
+
+        combat = game_state.current_combat
+        if combat is None or any(not enemy.is_dead() for enemy in combat.enemies):
+            add_action(DrawCardsAction(count=self.amount))

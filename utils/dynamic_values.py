@@ -313,6 +313,7 @@ def resolve_block_gained(base_block, owner=None) -> int:
     if owner is not None:
         block = _apply_block_phase(block, owner, DamagePhase.ADDITIVE)
         block = _apply_block_phase(block, owner, DamagePhase.MULTIPLICATIVE)
+        block = _apply_block_phase(block, owner, DamagePhase.CAPPING)
     return max(0, math.floor(block))
 
 

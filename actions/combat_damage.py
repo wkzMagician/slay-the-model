@@ -293,18 +293,29 @@ class LoseHPAction(Action):
 class DefeatEnemyAction(Action):
     """Defeat an enemy directly, then run its usual death reactions."""
 
-    def __init__(self, target: Creature, source: Creature) -> None:
+    def __init__(
+        self, target: Creature, source: Creature, *,
+        card=None, threshold: int | None = None, damage_type: DamageType = DamageType.MAGICAL,
+    ) -> None:
         self.target = target
         self.source = source
+        self.card = card
+        self.threshold = threshold
+        self.damage_type = damage_type
 
     def execute(self) -> None:
         if self.target.is_dead():
+            return
+        threshold = getattr(self, "threshold", None)
+        if threshold is not None and self.target.hp > threshold:
             return
 
         previous_hp = self.target.hp
         self.target.hp = 0
         _resolve_enemy_hp_depletion(
             self.target, previous_hp, previous_hp, source=self.source,
+            card=getattr(self, "card", None),
+            damage_type=getattr(self, "damage_type", DamageType.MAGICAL),
         )
 
         from actions.combat_cleanup import clear_post_combat_actions_if_finished
@@ -381,7 +392,13 @@ class DealDamageAction(Action):
             resolve_unblocked_damage,
         )
 
-        if not self.target or self.target.is_dead():
+        if not self.target:
+            return
+        if self.target.is_dead():
+            if self.damage_type == DamageType.THORNS:
+                from actions.combat_cleanup import clear_post_combat_actions_if_finished
+
+                clear_post_combat_actions_if_finished()
             return
         if self.should_cancel_source():
             return
@@ -494,6 +511,25 @@ class DealDamageAction(Action):
 
 
 @register("action")
+class DamageAllEnemiesAction(Action):
+    """Resolve one area damage effect before running queued reactions."""
+
+    preserve_after_combat = True
+
+    def __init__(self, damage: int, source=None):
+        self.damage = damage
+        self.source = source
+
+    def execute(self) -> None:
+        from utils.combat import living_enemies
+
+        for target in living_enemies():
+            DealDamageAction(
+                self.damage, target=target, source=self.source, damage_type=DamageType.THORNS,
+            ).execute()
+
+
+@register("action")
 class GainBlockAction(Action):
     """Gain block for a creature."""
 
@@ -523,6 +559,8 @@ class GainBlockAction(Action):
             return
         block_amount = self.block() if callable(self.block) else self.block
         block_amount = int(block_amount)
+        if block_amount <= 0:
+            return
         self.target.gain_block(block_amount, source=self.source, card=self.card)
 
         target_name = getattr(self.target, "name", getattr(self.target, "character", "Creature"))

@@ -1,11 +1,10 @@
 """
 Colorless Rare Skill card - Thinking Ahead
 """
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_action
 
 from typing import List
-from actions.base import Action
-from actions.card import ChooseMoveCardAction, DrawCardsAction
+from actions.card import ChooseMoveCardAction
 from cards.base import Card
 from entities.creature import Creature
 from utils.registry import register
@@ -30,9 +29,4 @@ class ThinkingAhead(Card):
 
     def on_play(self, targets: List[Creature] = []):
         super().on_play(targets)
-        from engine.game_state import game_state
-        add_actions([
-            DrawCardsAction(count=self.base_draw),
-            ChooseMoveCardAction(src="hand", dst="draw_pile", amount=1, position=PilePosType.TOP)
-        ])
-        return
+        add_action(ChooseMoveCardAction(src="hand", dst="draw_pile", amount=1, position=PilePosType.TOP))

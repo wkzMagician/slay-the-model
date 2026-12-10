@@ -56,6 +56,7 @@ class Card(Localizable):
     base_draw = 0
     base_energy_gain = 0
     base_attack_times = 1
+    attack_at_zero_damage = False
     base_magic = None
     
     base_exhaust = False
@@ -435,7 +436,7 @@ class Card(Localizable):
                 actions.append(GainBlockAction(block=lambda: block_value, target=source))
             
             # 伤害
-            if self.damage > 0:
+            if self.damage > 0 or self.attack_at_zero_damage:
                 hits = max(1, resolve_card_value(self, 'attack_times'))
                 if self.target_type == TargetType.ENEMY_RANDOM and source is not None:
                     from actions.combat_cards import RandomCardAttackAction

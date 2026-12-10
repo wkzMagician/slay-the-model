@@ -1,10 +1,6 @@
 """Defect common attack card - Compile Driver."""
 
-from typing import List
-
-from actions.card import DrawCardsAction
 from cards.base import Card
-from entities.creature import Creature
 from utils.registry import register
 from utils.types import CardType, RarityType
 
@@ -27,10 +23,3 @@ class CompileDriver(Card):
             return 0
         orb_types = {type(orb).__name__ for orb in player.orb_manager.orbs}
         return len(orb_types)
-
-    def on_play(self, targets: List[Creature] = []):
-        super().on_play(targets)
-        from engine.runtime_api import add_action
-
-        if self.draw > 0:
-            add_action(DrawCardsAction(count=self.draw))
