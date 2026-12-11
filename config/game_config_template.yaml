@@ -8,7 +8,7 @@ seed: 1
 character: Ironclad
 ascension: 0  # 0-20, 0 = no ascension
 daily_run: false
-# Per-character unlock level; missing characters default to 0.
+# Optional per-character unlock level; missing characters default to 20.
 highest_unlocked_ascension: {}
 select_overflow: truncate # truncate | reselect
 auto_select: False  # Auto select for all modes (human, ai, debug)

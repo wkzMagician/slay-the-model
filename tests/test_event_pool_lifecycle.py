@@ -198,3 +198,17 @@ def test_note_unlock_conditions(ascension: int, highest: int, daily: bool, expec
     game_state.config.daily_run = daily
     game_state.config.highest_unlocked_ascension = {game_state.player.namespace.lower(): highest}
     assert ANoteForYourself.can_appear() is expected
+
+
+@pytest.mark.parametrize("character", ["Ironclad", "Silent", "Defect", "Watcher"])
+def test_missing_character_unlock_defaults_to_ascension_20(character):
+    from config.game_config import GameConfig
+    from events.a_note_for_yourself import ANoteForYourself
+    from player.player_factory import create_player
+
+    game_state.config = GameConfig(character=character, highest_unlocked_ascension={})
+    game_state.player = create_player(character)
+    assert game_state.ascension == 0
+    assert game_state.highest_unlocked_ascension == 20
+    game_state.ascension = 14
+    assert ANoteForYourself.can_appear()
