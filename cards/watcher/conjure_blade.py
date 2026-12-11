@@ -19,4 +19,4 @@ class ConjureBlade(Card):
         from cards.colorless.expunger import Expunger
 
         hits = self.get_effective_x() + (1 if self.upgrade_level > 0 else 0)
-        add_action(AddCardAction(Expunger(hits=max(1, hits)), dest_pile="draw_pile", position=PilePosType.RANDOM))
+        add_action(AddCardAction(Expunger(hits=hits), dest_pile="draw_pile", position=PilePosType.RANDOM))

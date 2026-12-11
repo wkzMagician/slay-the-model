@@ -19,7 +19,7 @@ class Expunger(Card):
     text_description = "Deal {damage} damage X times."
 
     def __init__(self, hits: int = 1, **kwargs):
-        self.hits = max(1, hits)
+        self.hits = max(0, hits)
         super().__init__(**kwargs)
 
     def get_combat_description(self, target=None):

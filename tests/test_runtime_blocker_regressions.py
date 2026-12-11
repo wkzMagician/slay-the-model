@@ -161,7 +161,7 @@ def test_real_exhausted_event_pool_advances_to_room_selection():
 @pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
                                   'colosseum_first_escape', 'colosseum_first_death', 'colosseum_second_escape',
                                   'colosseum_second_win', 'colosseum_second_death', 'colosseum_cowardice',
-                                  'sphere_win', 'sphere_escape', 'mind_win', 'mind_escape',
+                                  'sphere_win', 'sphere_escape', 'mind_win', 'mind_smoke_blocked',
                                   'mind_death', 'dead_win', 'dead_lagavulin_win', 'dead_sentries_win',
                                   'dead_death', 'dead_no_relic_escape'])
 def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, mode):
@@ -170,7 +170,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     state.config.debug['select_type'] = 'first'
     random.seed(42)
     state.player.potions.clear()
-    wins = mode.endswith('_win') or mode == 'colosseum_cowardice'
+    smoke_blocked = mode == 'mind_smoke_blocked'
+    wins = mode.endswith('_win') or mode == 'colosseum_cowardice' or smoke_blocked
     dies = mode.endswith('_death')
     event_card_reward = mode.startswith(('mushroom', 'dead', 'colosseum'))
     if event_card_reward:
@@ -212,7 +213,7 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         state.current_act = 2
         state.current_floor = 28
         event = TheColosseum()
-    if not wins and not dies:
+    if smoke_blocked or not (wins or dies):
         state.player.potions.append(SmokeBomb())
     room = EventRoom()
     state.current_room = room
@@ -268,6 +269,9 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert len(requests) < 90
         combat = state.current_combat
         if combat is not None and not combat.combat_ended:
+            if smoke_blocked:
+                assert not any(isinstance(action, UsePotionAction)
+                               for option in req.options for action in option.actions)
             if combat not in combats:
                 combats.append(combat)
                 initial_enemies.append([type(e).__name__ for e in combat.enemies])
@@ -415,12 +419,14 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert len(state.player.relics) == before[2] + 1
         relic = state.player.relics[-1]
         assert isinstance(relic, Relic) and relic.rarity == RarityType.RARE
-    elif mode == 'mind_win' or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
+    elif mode in ('mind_win', 'mind_smoke_blocked') or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
         acquired = state.player.relics[before[2]:]
         ids = [relic.idstr for relic in acquired if isinstance(relic, Relic)]
         assert ids == (["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1])
         if second_fight:
             assert state.player.gold == before[0] + 100
+        if smoke_blocked:
+            assert len(state.player.potions) == 1 and isinstance(state.player.potions[0], SmokeBomb)
     elif mode == 'colosseum_cowardice':
         assert before == (state.player.gold, len(state.player.deck), len(state.player.relics))
     else:

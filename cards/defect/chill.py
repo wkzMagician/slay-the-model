@@ -24,5 +24,6 @@ class Chill(Card):
         from engine.runtime_api import add_action
 
         enemies = game_state.current_combat.enemies if game_state.current_combat is not None else []
-        for _ in enemies:
-            add_action(AddOrbAction(FrostOrb()))
+        for enemy in enemies:
+            if enemy.is_alive and not enemy.half_dead:
+                add_action(AddOrbAction(FrostOrb()))

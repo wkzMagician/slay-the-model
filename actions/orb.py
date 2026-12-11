@@ -56,14 +56,15 @@ class ChannelOrbAction(Action):
 class EvokeOrbAction(Action):
     preserve_after_combat = True
 
-    def __init__(self, index: int = 0, times: int = 1):
+    def __init__(self, index: int = 0, times: int = 1, *, rechannel: bool = False):
         self.index = index
         self.times = times
+        self.rechannel = rechannel
 
     def execute(self) -> None:
         from engine.game_state import game_state
 
-        if not game_state.player or not hasattr(game_state.player, "orb_manager"):
+        if self.times <= 0 or not game_state.player or not hasattr(game_state.player, "orb_manager"):
             return
 
         orb_manager = game_state.player.orb_manager
@@ -75,8 +76,10 @@ class EvokeOrbAction(Action):
             return
 
         orb = orbs[orb_index]
-        actions = [OrbEvokeAction(orb=orb) for _ in range(self.times)]
+        actions: list[Action] = [OrbEvokeAction(orb=orb) for _ in range(self.times)]
         orb_manager.remove_orb(orb_index)
+        if getattr(self, "rechannel", False):
+            actions.append(AddOrbAction(orb))
         add_actions(actions, to_front=True)
 
 

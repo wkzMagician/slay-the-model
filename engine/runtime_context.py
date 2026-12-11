@@ -134,12 +134,21 @@ class RuntimeContext:
 
         base_options = list(request.options or [])
         augmented_options = list(base_options)
+        offered = {
+            id(cast(UsePotionAction, action).potion)
+            for option in base_options for action in option.actions
+            if isinstance(action, UsePotionAction)
+        }
         for potion in list(getattr(player, "potions", []) or []):
+            if id(potion) in offered:
+                continue
             if getattr(potion, "event_locked", False):
                 continue
             if not getattr(potion, "can_be_used_actively", True):
                 continue
             if not getattr(potion, "can_be_used_out_of_combat", False):
+                continue
+            if not potion.can_use([player]):
                 continue
             augmented_options.append(
                 Option(

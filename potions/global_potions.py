@@ -9,7 +9,7 @@ from actions.display import InputRequestAction
 from actions.misc import EscapeAction
 from actions.reward import AddPotionAction, AddRandomPotionAction
 from potions.base import Potion
-from utils.types import CardType, CombatType, DamageType, RarityType, TargetType
+from utils.types import CardType, DamageType, EnemyType, RarityType, TargetType
 from utils.option import Option
 from utils.random import get_random_card
 from utils.registry import register
@@ -472,17 +472,12 @@ class SmokeBomb(Potion):
         self.queue_actions([EscapeAction()])
 
     def can_use(self, targets) -> bool:
-        if self.event_locked:
-            return False
         from engine.game_state import game_state
 
-        player = getattr(game_state, "player", None)
-        combat = getattr(game_state, "current_combat", None)
-        if player is not None and player.has_power("Surrounded"):
-            return False
-        if combat is not None and getattr(combat, "combat_type", None) == CombatType.BOSS:
-            return False
-        return True
+        combat = game_state.current_combat
+        return (super().can_use(targets) and combat is not None and not combat.combat_ended
+                and not any(enemy.enemy_type == EnemyType.BOSS or enemy.has_power("Back Attack")
+                            for enemy in combat.enemies))
 
 # Rare Potions
 @register("potion")
@@ -579,9 +574,17 @@ class EntropicBrew(Potion):
     rarity = RarityType.RARE
     category = "Global"
     name = "Entropic Brew"
+    can_be_used_out_of_combat = True
 
     def __init__(self):
         super().__init__()
+
+    def can_use(self, targets) -> bool:
+        from engine.game_state import game_state
+        from events.we_meet_again import WeMeetAgain
+
+        event = getattr(game_state.current_room, "triggered_event", None)
+        return super().can_use(targets) and not isinstance(event, WeMeetAgain)
 
     def on_use(self, targets) -> None:
         from engine.game_state import game_state
