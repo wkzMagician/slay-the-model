@@ -185,7 +185,7 @@ def test_bonfire_excludes_protected_and_bottled_cards(monkeypatch):
     ordinary = Strike()
     player = deck(card("AscendersBane"), bottled, ordinary)
     requests = enter_event(monkeypatch, BonfireSpirits(), [0])
-    assert len(requests[0].options) == 2
+    assert len(requests[0].options) == 1
     assert ordinary not in player.deck and bottled in player.deck
 
 

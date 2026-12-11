@@ -36,17 +36,16 @@ class FaceTrader(Event):
             text_key='events.face_trader.description'
         ))
         
-        # Calculate HP loss percentage
-        hp_percent = 0.15 if game_state.ascension >= 15 else 0.10
+        hp_loss = max(1, game_state.player.max_hp // 10)
         gold_amount = 50 if game_state.ascension >= 15 else 75
         
         # Build options
         options = [
             Option(
                 name=LocalStr('events.face_trader.touch'),
-                detail=LocalStr('events.face_trader.touch_detail', hp=int(game_state.player.max_hp * hp_percent), gold=gold_amount),
+                detail=LocalStr('events.face_trader.touch_detail', hp=hp_loss, gold=gold_amount),
                 actions=[
-                    LoseHPAction(percent=hp_percent),
+                    LoseHPAction(amount=hp_loss),
                     AddGoldAction(amount=gold_amount)
                 ]
             ),

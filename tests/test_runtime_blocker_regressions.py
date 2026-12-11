@@ -29,6 +29,7 @@ from relics.base import Relic
 from relics.global_relics.boss import BustedCrown
 from relics.global_relics.event import OddMushroom
 from relics.global_relics.rare import PrayerWheel
+from relics.global_relics.shop import SlingOfCourage
 from relics.global_relics.special import BlueKey, RedKey, GreenKey
 from relics.global_relics.uncommon import MoltenEgg, QuestionCard, SingingBowl, WhiteBeastStatue
 from rooms.combat import CombatRoom
@@ -177,7 +178,7 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     if event_card_reward:
         state.player.relics.append(PrayerWheel())
     if mode.startswith('colosseum'):
-        state.player.relics.append(WhiteBeastStatue())
+        state.player.relics.extend([WhiteBeastStatue(), SlingOfCourage()])
     size = 3
     if mode == 'mushroom_statue_win':
         state.player.relics.extend([WhiteBeastStatue(), QuestionCard(), MoltenEgg()])
@@ -275,6 +276,9 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
             if combat not in combats:
                 combats.append(combat)
                 initial_enemies.append([type(e).__name__ for e in combat.enemies])
+                if isinstance(event, TheColosseum):
+                    assert combat.elite_trigger is (len(combats) == 2)
+                    assert getattr(state.player.get_power("Strength"), "amount", 0) == (2 if len(combats) == 2 else 0)
                 if isinstance(event, HypnotizingColoredMushrooms):
                     assert hp_rng.counter == initial_hp_counter + 3
                     assert [enemy.formation_position for enemy in combat.enemies] == [-450, -145, 180]

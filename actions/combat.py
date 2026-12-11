@@ -178,6 +178,7 @@ class StartFightAction(Action):
         *,
         pre_potion_reward_count: int | None = None,
         show_potion_reward: bool = True,
+        elite_trigger: bool = False,
     ):
         self.enemies = enemies
         self.combat_type = combat_type
@@ -185,6 +186,7 @@ class StartFightAction(Action):
         self.escape_actions = escape_actions or []
         self.pre_potion_reward_count = pre_potion_reward_count
         self.show_potion_reward = show_potion_reward
+        self.elite_trigger = elite_trigger
 
     def execute(self) -> None:
         from actions.reward import ChoosePotionRewardsAction, roll_combat_potion_reward
@@ -194,6 +196,7 @@ class StartFightAction(Action):
             return
 
         combat = Combat(enemies=self.enemies, combat_type=self.combat_type)
+        combat.event_elite_trigger = getattr(self, "elite_trigger", False)
         result = combat.start()
 
         if result == GameTerminalState.COMBAT_WIN:

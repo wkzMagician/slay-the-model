@@ -210,10 +210,9 @@ class SlingOfCourage(Relic):
     def on_combat_start(self, floor: int):
         """Start Elite combats with 2 Strength"""
         from engine.game_state import game_state
-        from utils.types import CombatType
         
         combat = game_state.current_combat
-        if combat is not None and combat.combat_type == CombatType.ELITE:
+        if combat is not None and combat.elite_trigger:
             player = game_state.player
             if player is None:
                 return

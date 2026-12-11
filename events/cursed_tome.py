@@ -57,13 +57,8 @@ class CursedTome(Event):
             options.append(Option(
                 name=LocalStr('events.cursed_tome.continue'),
                 detail=LocalStr('events.cursed_tome.continue_detail', hp=read_hp),
-                actions=[
-                    LoseHPAction(amount=read_hp),
-                    LambdaAction(lambda: self.trigger()),
-                ]
+                actions=[LambdaAction(self._read_page, args=(read_hp,))]
             ))
-            # Increment read count for next trigger
-            self.read_count += 1
         else:
             # After 3 reads, show Take and Stop options
             options.append(Option(
@@ -81,12 +76,12 @@ class CursedTome(Event):
                 ]
             ))
         
-        # Leave option always available
-        options.append(Option(
-            name=LocalStr('events.cursed_tome.leave'),
-            detail=LocalStr('events.no_effect'),
-            actions=[LambdaAction(lambda: self.end_event())]
-        ))
+        if self.read_count == 0:
+            options.append(Option(
+                name=LocalStr('events.cursed_tome.leave'),
+                detail=LocalStr('events.no_effect'),
+                actions=[LambdaAction(self.end_event)],
+            ))
         
         actions.append(InputRequestAction(
             title=LocalStr('events.cursed_tome.title'),
@@ -94,6 +89,18 @@ class CursedTome(Event):
         ))
         
         add_actions(actions)
+
+    def _read_page(self, cost: int) -> None:
+        if self.event_ended or self.read_count >= 3 or cost != self.read_count + 1:
+            return
+        self.read_count += 1
+        add_actions([LoseHPAction(amount=cost), LambdaAction(self._continue_reading)], to_front=True)
+
+    def _continue_reading(self) -> None:
+        if game_state.player.is_dead():
+            self.end_event()
+        else:
+            self.trigger()
 
     def _take_book(self, cost: int) -> None:
         if self._taking_book or self.event_ended:

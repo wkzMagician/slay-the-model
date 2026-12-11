@@ -12,6 +12,7 @@ from actions.card import AddCardAction
 from localization import LocalStr
 from utils.option import Option
 from cards.colorless import Regret
+from engine.game_state import game_state
 
 
 @register_event(category='shrine', event_id='golden_shrine', acts='shared', weight=100)
@@ -26,12 +27,12 @@ class GoldenShrine(Event):
             text_key='events.golden_shrine.description'
         ))
         
-        # Build options
+        prayer_gold = 50 if game_state.ascension >= 15 else 100
         options = [
             Option(
                 name=LocalStr('events.golden_shrine.pray'),
-                detail=LocalStr('events.gain_gold', gold=100),
-                actions=[AddGoldAction(amount=100)]
+                detail=LocalStr('events.gain_gold', gold=prayer_gold),
+                actions=[AddGoldAction(amount=prayer_gold)]
             ),
             Option(
                 name=LocalStr('events.golden_shrine.desecrate'),
@@ -54,5 +55,4 @@ class GoldenShrine(Event):
         ))
         
         self.end_event()
-        from engine.game_state import game_state
         add_actions(actions)

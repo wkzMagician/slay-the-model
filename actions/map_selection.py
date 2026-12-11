@@ -11,6 +11,7 @@ from localization import BaseLocalStr, LocalStr, localize_room_type, t
 from typing import List
 
 from utils.registry import register
+from utils.types import RoomType
 from tui.print_utils import tui_print
 
 @register("action")
@@ -27,9 +28,10 @@ class MoveToMapNodeAction(Action):
     Note: In the new architecture, this action only updates the game state.
           The room enter() is called by the GameFlow main loop, not by this action.
     """
-    def __init__(self, floor: int, position: int):
+    def __init__(self, floor: int, position: int, *, via_portal: bool = False):
         self.floor = floor
         self.position = position
+        self.via_portal = via_portal
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -41,7 +43,10 @@ class MoveToMapNodeAction(Action):
             return
 
         # Move to specified node
-        new_room = map_manager.move_to_node(self.floor, self.position)
+        via_portal = getattr(self, "via_portal", False)
+        new_room = map_manager.move_to_node(self.floor, self.position, via_portal=via_portal)
+        if via_portal:
+            game_state.skip_to_boss = False
         
         # Update game state
         game_state.current_room = new_room
@@ -94,6 +99,14 @@ class SelectMapNodeAction(Action):
         from engine.game_state import game_state
         # Get available moves
         map_manager = game_state.map_manager
+        if getattr(game_state, "skip_to_boss", False):
+            data = map_manager.map_data
+            boss = next((node for row in data.nodes[data.current_floor + 1:]
+                         for node in row if node.room_type == RoomType.BOSS), None)
+            if boss is not None:
+                MoveToMapNodeAction(boss.floor, boss.position, via_portal=True).execute()
+                return
+            game_state.skip_to_boss = False
         available_moves = map_manager.get_available_moves()
 
         if not available_moves:

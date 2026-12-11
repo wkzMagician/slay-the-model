@@ -36,6 +36,8 @@ class Vampires(Event):
         
         # Build options
         options = []
+        max_hp = game_state.player.max_hp
+        hp_loss = min(max_hp - 1, (3 * max_hp + 9) // 10)
         
         if has_blood_vial:
             options.append(Option(
@@ -51,9 +53,9 @@ class Vampires(Event):
         options.extend([
             Option(
                 name=LocalStr('events.vampires.accept'),
-                detail=LocalStr('events.vampires.accept_detail', hp=int(game_state.player.max_hp * 0.3)),
+                detail=LocalStr('events.vampires.accept_detail', hp=hp_loss),
                 actions=[
-                    LoseMaxHPAction(amount=int(game_state.player.max_hp * 0.30)),
+                    LoseMaxHPAction(amount=hp_loss),
                     RemoveAllStrikesAction(),
                     *[AddCardAction(card=Bite()) for _ in range(5)]
                 ]

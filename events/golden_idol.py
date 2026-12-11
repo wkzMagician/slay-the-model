@@ -33,7 +33,7 @@ class GoldenIdolEvent(Event):
         smash_percent = 0.35 if game_state.ascension >= 15 else 0.25
         hide_percent = 0.10 if game_state.ascension >= 15 else 0.08
         # Calculate negative amount for losing MaxHP
-        hide_hp_loss = -int(game_state.player.max_hp * hide_percent)
+        hide_hp_loss = max(1, int(game_state.player.max_hp * hide_percent))
         
         # Build options
         options = [
@@ -58,8 +58,8 @@ class GoldenIdolEvent(Event):
                             ),
                             Option(
                                 name=LocalStr('events.golden_idol.hide'),
-                                detail=LocalStr('events.golden_idol.hide_detail', hp=-hide_hp_loss),
-                                actions=[ModifyMaxHpAction(amount=hide_hp_loss)]
+                                detail=LocalStr('events.golden_idol.hide_detail', hp=hide_hp_loss),
+                                actions=[ModifyMaxHpAction(amount=-hide_hp_loss)]
                             )
                         ]
                     )

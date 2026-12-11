@@ -12,6 +12,7 @@ from actions.combat import HealAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
+from utils.compatible_random import float32, java_round_float
 
 
 @register_event(category='event', event_id='the_library', acts=[2], weight=100)
@@ -28,6 +29,7 @@ class TheLibrary(Event):
         
         # Heal percentage: 33% normal, 20% on A15+
         heal_percent = 0.20 if game_state.ascension >= 15 else 0.33
+        healing = java_round_float(game_state.player.max_hp * float32(heal_percent))
         
         # Build options
         options = [
@@ -42,8 +44,8 @@ class TheLibrary(Event):
             ),
             Option(
                 name=LocalStr('events.the_library.sleep'),
-                detail=LocalStr('events.the_library.sleep_detail', heal=int(game_state.player.max_hp * heal_percent)),
-                actions=[HealAction(percent=heal_percent)]
+                detail=LocalStr('events.the_library.sleep_detail', heal=healing),
+                actions=[HealAction(amount=healing)]
             )
         ]
         

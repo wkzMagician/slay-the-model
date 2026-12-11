@@ -141,7 +141,7 @@ class MagicFlower(Relic):
         from engine.game_state import game_state
         combat = game_state.current_combat
         if base_heal > 0 and combat is not None and not combat.combat_ended:
-            return int(base_heal * 1.5)
+            return (3 * base_heal + 1) // 2
         return base_heal
 
 # Boss Relic

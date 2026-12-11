@@ -516,6 +516,13 @@ class RuntimeContext:
         """Select enabled options while preserving their original indices."""
         options = list(request.options or [])
         enabled_indices = [i for i, option in enumerate(options) if getattr(option, "enabled", True)]
+        costs = request.context.get("knowing_skull_costs")
+        if costs is not None and self.player is not None:
+            leave = len(costs) - 1
+            enabled_indices = [
+                i for i in enabled_indices
+                if i >= leave or self.player.hp > costs[i] + costs[leave]
+            ]
         maximum = len(enabled_indices) if request.max_select == -1 else max(0, request.max_select)
         if maximum == 0 or not enabled_indices:
             return []

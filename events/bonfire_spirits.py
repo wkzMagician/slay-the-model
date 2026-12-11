@@ -47,15 +47,15 @@ class BonfireSpirits(Event):
                 if card.rarity == RarityType.STARTER:
                     # Basic: Nothing happens
                     pass
-                elif card.rarity == RarityType.COMMON:
+                elif card.rarity in (RarityType.COMMON, RarityType.SPECIAL):
                     # Common: Heal 5 HP
                     reward_actions.append(HealAction(amount=5))
                 elif card.rarity == RarityType.UNCOMMON:
                     # Uncommon: Full heal
                     max_hp = player.max_hp
                     reward_actions.append(HealAction(amount=max_hp))
-                elif card.rarity in (RarityType.RARE, RarityType.SPECIAL):
-                    # Rare/Legendary: +10 Max HP + Full heal
+                elif card.rarity == RarityType.RARE:
+                    # Rare: +10 Max HP + Full heal
                     reward_actions.append(ModifyMaxHpAction(amount=10))
                     # Full heal after max HP increase
                     reward_actions.append(HealAction(amount=player.max_hp + 10))
@@ -66,7 +66,7 @@ class BonfireSpirits(Event):
                 
                 reward_key = {
                     RarityType.COMMON: 'common', RarityType.UNCOMMON: 'uncommon',
-                    RarityType.RARE: 'rare', RarityType.SPECIAL: 'rare', RarityType.CURSE: 'curse',
+                    RarityType.RARE: 'rare', RarityType.SPECIAL: 'common', RarityType.CURSE: 'curse',
                 }.get(card.rarity, 'basic')
                 card_options.append(Option(
                     name=LocalStr(f'{card.display_name} ({t("ui.rarity." + card.rarity.name.lower(), default=card.rarity.name)})'),
@@ -74,19 +74,12 @@ class BonfireSpirits(Event):
                     actions=reward_actions
                 ))
         
-        # Add leave option
-        options = card_options + [
-            Option(
-                name=LocalStr('events.bonfire_spirits.leave'),
-                detail=LocalStr('events.no_effect'),
-                actions=[]
-            )
-        ]
-        
-        actions.append(InputRequestAction(
-            title=LocalStr('events.bonfire_spirits.offer'),
-            options=options
-        ))
+        if card_options:
+            actions.append(InputRequestAction(
+                title=LocalStr('events.bonfire_spirits.offer'),
+                options=card_options,
+                must_select=True,
+            ))
         
         self.end_event()
         add_actions(actions)

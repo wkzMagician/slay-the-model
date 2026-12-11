@@ -29,15 +29,17 @@ class CouncilOfGhosts(Event):
         
         # Number of apparitions: 5 normal, 3 on A15+
         apparition_count = 3 if game_state.ascension >= 15 else 5
+        max_hp = game_state.player.max_hp
+        hp_loss = min(max_hp - 1, (max_hp + 1) // 2)
         
         # Build options
         options = [
             Option(
                 name=LocalStr('events.council_of_ghosts.accept'),
-                detail=LocalStr('events.council_of_ghosts.accept_detail', hp=game_state.player.max_hp // 2, count=apparition_count),
+                detail=LocalStr('events.council_of_ghosts.accept_detail', hp=hp_loss, count=apparition_count),
                 actions=[
                     # Lose 50% of Max HP
-                    LoseMaxHPAction(amount=game_state.player.max_hp // 2),
+                    LoseMaxHPAction(amount=hp_loss),
                     *[AddCardAction(card=Apparition()) for _ in range(apparition_count)]
                 ]
             ),

@@ -57,6 +57,7 @@ class TheColosseum(Event):
     def _start_second_fight(self, enemies: list) -> None:
         add_action(StartFightAction(
             enemies=enemies,
+            elite_trigger=True,
             pre_potion_reward_count=3,
             escape_actions=[LambdaAction(self.end_event)],
             victory_actions=[

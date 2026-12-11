@@ -58,6 +58,12 @@ class Combat(Localizable):
         self._opening_draw_queued = False
         self._opening_extra_draw = 0
 
+    event_elite_trigger = False
+
+    @property
+    def elite_trigger(self) -> bool:
+        return self.combat_type == CombatType.ELITE or self.event_elite_trigger
+
     def add_enemy(self, enemy: Enemy):
         """Add an enemy to combat."""
         if enemy in self.enemies:

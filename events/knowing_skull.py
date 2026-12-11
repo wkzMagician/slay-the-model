@@ -60,7 +60,11 @@ class KnowingSkull(Event):
                 actions=self._payment_actions('leave', self.leave_cost),
             ),
         ]
-        actions.append(InputRequestAction(title=LocalStr('events.knowing_skull.title'), options=options))
+        actions.append(InputRequestAction(
+            title=LocalStr('events.knowing_skull.title'),
+            options=options,
+            context={"knowing_skull_costs": (self.potion_cost, self.gold_cost, self.card_cost, self.leave_cost)},
+        ))
         add_actions(actions)
 
     def _after_payment(self, choice: str) -> None:
@@ -105,8 +109,4 @@ class KnowingSkull(Event):
         setattr(self, field, getattr(self, field) + 1)
 
     def _continue_or_end(self) -> None:
-        if bool(getattr(game_state.config, 'auto_select', False)):
-            # Keep automatic runs bounded, but use the same paid exit as the menu.
-            add_actions(self._payment_actions('leave', self.leave_cost), to_front=True)
-        else:
-            self.trigger()
+        self.trigger()
