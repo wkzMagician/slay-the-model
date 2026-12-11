@@ -35,6 +35,7 @@ ui:
   potion_rewards_title: Potion rewards
   room_rewards_title: Room rewards
   room_reward_gold: "{amount} gold"
+  room_reward_stolen_gold: "{amount} recovered gold"
   room_reward_card: Choose a card
   leave_room_rewards: Leave remaining rewards
   leave_potion_rewards: Leave remaining potions
@@ -2891,7 +2892,7 @@ relics:
     effect: "Neow’s Lament activated. {remaining} combats remaining."
   NlothHungryFace:
     name: N'loth's Hungry Face
-    description: The next non-boss chest you open is empty.
+    description: Removes one relic from the next non-boss chest you open.
   OddMushroom:
     name: Odd Mushroom
     description: When Vulnerable, take 25% more damage rather than 50%.

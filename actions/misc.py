@@ -285,42 +285,38 @@ class OpenChestAction(Action):
         self.treasure_room.init()
         self.treasure_room.chest_opened = True
         chest_open_actions = self.treasure_room.get_chest_open_actions()
-        empty_chest = False
-
-        if game_state and game_state.player:
-            for relic in list(game_state.player.relics):
-                hook = getattr(relic, "should_empty_chest", None)
-                if not hook:
-                    continue
-                if hook(chest_type=self.treasure_room.chest_type):
-                    empty_chest = True
-                    break
-
         # Handle chest contents based on type
         if self.treasure_room.chest_type == "boss":
             from actions.reward import ChooseBossRelicAction
 
-            if empty_chest:
-                add_actions([*chest_open_actions, LeaveRoomAction(room=self.treasure_room)], to_front=True)
-            else:
-                add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
+            add_actions([*chest_open_actions, ChooseBossRelicAction(room=self.treasure_room)])
             return
 
         rewards: list[Action] = [action for action in chest_open_actions if isinstance(action, AddRelicAction)]
         effects = [action for action in chest_open_actions if not isinstance(action, AddRelicAction)]
         linked = None
-        if not empty_chest:
-            base_gold, rarity = self.treasure_room.chest_reward
-            if base_gold:
-                rewards.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
-            relic = get_random_relic(rarities=[rarity])
-            if relic:
-                relic_reward = AddRelicAction(relic)
-                rewards.append(relic_reward)
-                if not game_state.has_key(BlueKey):
-                    key_reward = AddRelicAction(BlueKey())
-                    rewards.append(key_reward)
-                    linked = (relic_reward, key_reward)
+        base_gold, rarity = self.treasure_room.chest_reward
+        if base_gold:
+            rewards.append(AddGoldAction(amount=_chest_gold(base_gold), source="treasure"))
+        relic = get_random_relic(rarities=[rarity])
+        if relic:
+            relic_reward = AddRelicAction(relic)
+            rewards.append(relic_reward)
+            if not game_state.has_key(BlueKey):
+                key_reward = AddRelicAction(BlueKey())
+                rewards.append(key_reward)
+                linked = (relic_reward, key_reward)
+
+        for held_relic in game_state.player.relics:
+            remove_reward = getattr(held_relic, "should_remove_chest_relic", None)
+            if remove_reward is not None and remove_reward():
+                first_relic = next((reward for reward in rewards if isinstance(reward, AddRelicAction)), None)
+                if first_relic is not None:
+                    if linked is not None and first_relic is linked[0]:
+                        rewards.remove(linked[1])
+                        linked = None
+                    rewards.remove(first_relic)
+                break
 
         add_actions(
             [*effects, ChooseRoomRewardsAction(self.treasure_room, rewards, linked=linked)],

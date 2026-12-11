@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
 """Thievery power - steals gold when attacking."""
 
-from typing import List, Any, TYPE_CHECKING
+from typing import Any
+from engine.messages import CreatureDiedMessage
+from engine.subscriptions import MessagePriority, subscribe
 from powers.base import Power, StackType
 from utils.registry import register
 from tui.print_utils import tui_print
-
-if TYPE_CHECKING:
-    from actions.base import Action
-
 
 @register("power")
 class ThieveryPower(Power):
@@ -59,16 +57,12 @@ class ThieveryPower(Power):
             owner_name = getattr(self.owner, 'name', 'Enemy') if self.owner else 'Enemy'
             tui_print(t("combat.thievery_steal", default=f"{owner_name} stole {gold_to_steal} gold!", enemy=owner_name, amount=gold_to_steal))
         
-    def on_remove(self) -> None:
-        """Return stolen gold when the power is removed (enemy dies).
-        
-        Returns:
-            Empty list (no actions)
-        """
+    @subscribe(CreatureDiedMessage, priority=MessagePriority.REACTION)
+    def record_stolen_gold_reward(self) -> None:
+        """Reserve the defeated thief's gold for the victory reward screen."""
         from engine.game_state import game_state
-        
-        if self.stolen_gold > 0 and game_state.player:
-            game_state.player.gold += self.stolen_gold
-            from localization import t
-            tui_print(t("combat.thievery_return", default=f"Recovered {self.stolen_gold} stolen gold!", amount=self.stolen_gold))
-        
+
+        combat = game_state.current_combat
+        if combat is not None and self.owner in combat.enemies:
+            combat.stolen_gold += self.stolen_gold
+            self.stolen_gold = 0

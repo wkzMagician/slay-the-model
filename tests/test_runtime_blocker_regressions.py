@@ -10,7 +10,9 @@ import pytest
 from actions.card import AddCardAction
 from actions.combat import EndTurnAction, ModifyMaxHpAction, PlayCardAction, UsePotionAction
 from actions.display import InputRequestAction, MenuAction
-from actions.reward import AddPotionAction
+from actions.card_choice import ShowCardRewardAction
+from actions.reward import AddGoldAction, AddPotionAction, AddRelicAction
+from actions.room_rewards import ClaimRoomRewardAction
 from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_flow import GameFlow
@@ -251,6 +253,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     potion_rng = streams["potion"]
     potion_counter_before = potion_rng.counter
     claim = mode not in ('mushroom_statue_win', 'dead_sentries_win')
+    claim_relic = mode not in ('mushroom_statue_win', 'dead_sentries_win')
+    gold_claims = []
     added_reward = []
 
     def observe_result(combat):
@@ -313,6 +317,24 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
             if index is None:
                 index = next(i for i, o in enumerate(req.options) if o.enabled)
         else:
+            if getattr(req.title, 'key', None) == 'ui.room_rewards_title':
+                assert outcomes[-1] == GameTerminalState.COMBAT_WIN
+                offered = {
+                    i: action.claim for i, option in enumerate(req.options)
+                    for action in option.actions if isinstance(action, ClaimRoomRewardAction)
+                }
+                for reward_type in (ShowCardRewardAction, AddPotionAction, AddGoldAction, AddRelicAction):
+                    for i, receipt in offered.items():
+                        if not isinstance(receipt, reward_type):
+                            continue
+                        if isinstance(receipt, AddRelicAction) and not claim_relic:
+                            continue
+                        if isinstance(receipt, AddPotionAction):
+                            potion_rewards.append(receipt.potion)
+                        if isinstance(receipt, AddGoldAction):
+                            gold_claims.append(receipt.amount)
+                        return state._build_submission(req.options, [i])
+                return state._build_submission(req.options, [len(req.options) - 1])
             if getattr(req.title, 'key', None) == 'ui.potion_rewards_title':
                 assert outcomes[-1] == GameTerminalState.COMBAT_WIN
                 if isinstance(event, TheColosseum):
@@ -416,7 +438,9 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     if mode.startswith('sphere'):
         assert initial_enemies[0] == ['OrbWalker'] * 2
     if mode.startswith('mushroom') and wins:
-        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == 1
+        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == int(claim_relic)
+        assert len(gold_claims) == 1 and 20 <= gold_claims[0] <= 30
+        assert state.player.gold == before[0] + gold_claims[0]
     elif mode == 'sphere_win':
         assert 45 <= state.player.gold - before[0] <= 55
         assert len(state.player.deck) == before[1] + 1
@@ -426,7 +450,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     elif mode in ('mind_win', 'mind_smoke_blocked') or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
         acquired = state.player.relics[before[2]:]
         ids = [relic.idstr for relic in acquired if isinstance(relic, Relic)]
-        assert ids == (["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1])
+        expected_ids = ["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1]
+        assert ids == (expected_ids if claim_relic else [])
         if second_fight:
             assert state.player.gold == before[0] + 100
         if smoke_blocked:

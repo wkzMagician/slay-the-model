@@ -59,6 +59,7 @@ class Combat(Localizable):
         self._opening_extra_draw = 0
 
     event_elite_trigger = False
+    stolen_gold = 0
 
     @property
     def elite_trigger(self) -> bool:
@@ -605,6 +606,10 @@ class Combat(Localizable):
         
         # Check if all enemies are dead
         if not self.enemies or all(e.is_dead() for e in self.enemies):
+            for relic in game_state.player.relics:
+                before_victory = getattr(relic, "on_before_victory", None)
+                if before_victory is not None:
+                    before_victory()
             alive_enemies = [e for e in self.enemies if e.hp > 0]
             publish_message(
                 CombatEndedMessage(
@@ -659,6 +664,7 @@ class Combat(Localizable):
         # Reset combat flags
         self.combat_ended = False
         self.player_turn_ended = False
+        self.stolen_gold = 0
         
         # Reset combat state before any opening relics or powers take effect.
         game_state.player.block = 0

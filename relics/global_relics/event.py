@@ -212,18 +212,15 @@ class Enchiridion(Relic):
 
 @register("relic")
 class NlothHungryFace(Relic):
-    """The next non-boss chest you open is empty."""
+    """Remove one relic from the next non-boss chest."""
     
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.EVENT
         self.chest_consumed = False
 
-    def should_empty_chest(self, chest_type: str | None = None) -> bool:
-        """The next non-boss chest opened by player is empty."""
+    def should_remove_chest_relic(self) -> bool:
         if self.chest_consumed:
-            return False
-        if chest_type == "boss":
             return False
         self.chest_consumed = True
         return True

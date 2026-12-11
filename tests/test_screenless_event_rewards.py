@@ -115,7 +115,8 @@ def test_event_combat_reserves_the_original_reward_type_before_fighting(factory)
     while not isinstance(queue.queue[0], StartFightAction):
         queue.execute_next()
     fight = cast(StartFightAction, queue.queue[0])
-    rewards = [action.relic.idstr for action in fight.victory_actions if isinstance(action, AddRelicAction)]
+    actions = fight.victory_rewards if factory is DeadAdventurer else fight.victory_actions
+    rewards = [action.relic.idstr for action in actions or [] if isinstance(action, AddRelicAction)]
 
     if factory is DeadAdventurer:
         reference.random_int(99)

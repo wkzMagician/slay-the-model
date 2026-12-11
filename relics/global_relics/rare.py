@@ -223,11 +223,14 @@ class Girya(Relic):
         """Triggered when player chooses Lift option at rest site"""
         if self.uses_remaining > 0:
             self.uses_remaining -= 1
-            from engine.game_state import game_state
-            from engine.game_state import game_state
-            add_actions([ApplyPowerAction(power="Strength", target=game_state.player, amount=1)])
-            return
-        return
+
+    def on_combat_start(self, floor: int) -> None:
+        from engine.game_state import game_state
+
+        strength = 3 - self.uses_remaining
+        if strength > 0:
+            add_actions([ApplyPowerAction(power="Strength", target=game_state.player, amount=strength)])
+
     def can_use_at_rest(self) -> bool:
         """Check if Girya can still be used"""
         return self.uses_remaining > 0

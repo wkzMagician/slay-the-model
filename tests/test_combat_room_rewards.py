@@ -7,6 +7,7 @@ from unittest.mock import Mock
 from actions.card_choice import ShowCardRewardAction
 from actions.misc import LeaveRoomAction
 from actions.room_rewards import ChooseRoomRewardsAction
+from engine.combat import Combat
 from engine.game_state import game_state
 from rooms.combat import CombatRoom
 from utils.types import CombatType, RoomType
@@ -53,7 +54,7 @@ class TestCombatRoomRewards(unittest.TestCase):
         game_state.current_act = 1
         game_state.player.namespace = "ironclad"
         room = CombatRoom(enemies=[], room_type=RoomType.MONSTER)
-        room.combat = Mock(combat_type=CombatType.NORMAL)
+        room.combat = Combat(enemies=[], combat_type=CombatType.NORMAL)
 
         actions = room._handle_victory()
 

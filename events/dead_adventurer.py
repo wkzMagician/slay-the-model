@@ -8,7 +8,6 @@ from engine.runtime_api import add_action, add_actions
 
 from events.base_event import Event
 from events.event_pool import register_event
-from actions.card_choice import EventCombatCardRewardAction
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.reward import AddGoldAction, AddScreenlessRelicAction, AddRelicAction
 from actions.combat import StartFightAction
@@ -91,18 +90,18 @@ class DeadAdventurer(Event):
 
     def _fight(self, enemies: list, gold: AddGoldAction) -> None:
         self._count_search()
-        victory_rewards: list[Action] = [EventCombatCardRewardAction(), gold]
+        victory_rewards: list[Action] = [gold]
         for reward in self.rewards:
             if reward == "gold":
                 victory_rewards.append(self._reward_action(reward, source="event_combat"))
             elif reward == "relic":
                 victory_rewards.append(AddRelicAction(get_random_relic()))
-        victory_rewards.append(LambdaAction(self.end_event))
         add_action(StartFightAction(
             enemies=enemies,
             pre_potion_reward_count=1 + int("relic" in self.rewards),
             escape_actions=[LambdaAction(self.end_event)],
-            victory_actions=victory_rewards,
+            victory_rewards=victory_rewards,
+            finish_rewards=LambdaAction(self.end_event),
         ), to_front=True)
 
     def trigger(self) -> None:

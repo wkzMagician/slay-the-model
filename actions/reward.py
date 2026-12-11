@@ -383,14 +383,17 @@ def roll_combat_potion_reward(reward_count: int) -> "Potion | None":
 class OfferRandomPotionRewardsAction(Action):
     """Draw all potion rewards before asking the player to claim any."""
 
-    def __init__(self, count: int):
+    def __init__(self, count: int, *, character: str | None = None):
         self.count = count
+        self.character = character
 
     def execute(self) -> None:
         rng = get_rng("potion")
+        character = getattr(self, "character", None)
+        characters = [character] if character is not None else None
         rewards = []
         for _ in range(self.count):
-            potion = get_random_potion(uniform=True, rng=rng)
+            potion = get_random_potion(characters=characters, uniform=True, rng=rng)
             if potion is not None:
                 rewards.append(potion)
         if rewards:

@@ -10,7 +10,7 @@ import pytest
 
 from actions.combat import HealAction, LoseHPAction
 from actions.display import InputRequestAction, build_selected_options, show_selected_options
-from actions.reward import AddGoldAction, AddRandomPotionAction, LoseGoldAction
+from actions.reward import AddGoldAction, LoseGoldAction, OfferRandomPotionRewardsAction
 from cards.ironclad.strike import Strike
 from engine.game_state import game_state
 from events.base_event import Event
@@ -117,7 +117,8 @@ def test_woman_in_blue_always_offers_three_purchases_and_correct_leave_damage(pl
     assert all(o.enabled for o in options)
     for option, count, cost in zip(options[:3], (1, 2, 3), (20, 30, 40)):
         assert str(cost) in resolve_text(option.detail)
-        assert sum(isinstance(a, AddRandomPotionAction) for a in option.actions) == count
+        reward = option.actions[1]
+        assert isinstance(reward, OfferRandomPotionRewardsAction) and reward.count == count
         assert isinstance(option.actions[0], LoseGoldAction)
         assert option.actions[0].amount == cost
     loss_actions = [a for a in options[3].actions if isinstance(a, LoseHPAction)]

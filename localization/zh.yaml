@@ -92,6 +92,7 @@ ui:
   potion_rewards_title: 药水奖励
   room_rewards_title: 房间奖励
   room_reward_gold: "{amount} 金币"
+  room_reward_stolen_gold: "找回的 {amount} 金币"
   room_reward_card: 选择一张卡牌
   leave_room_rewards: 放弃剩余奖励并离开
   leave_potion_rewards: 放弃剩余药水并离开
@@ -2849,7 +2850,7 @@ relics:
     effect: "涅奥的悲恸已触发，剩余 {remaining} 场战斗。"
   NlothHungryFace:
     name: 恩洛斯的饥饿的脸
-    description: 下一个非 Boss 宝箱是空的。
+    description: 下次打开非首领宝箱时，移除其中一件遗物。
   OddMushroom:
     name: 奇怪蘑菇
     description: 你处于易伤时，受到的额外伤害从 50% 降到 25%。

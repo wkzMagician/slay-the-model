@@ -33,7 +33,8 @@ class ChooseRemoveCardAction(Action):
                  exclude_card_types: Optional[List] = None,
                  exclude_rarities: Optional[List] = None,
                  exclude_bottled: bool = False, *,
-                 purgeable_only: bool = False, auto_select_all: bool = False):
+                 purgeable_only: bool = False, auto_select_all: bool = False,
+                 on_confirm: Action | None = None, on_cancel: Action | None = None):
         self.pile = pile
         self.amount = amount
         self.exclude_card_types = exclude_card_types
@@ -41,6 +42,8 @@ class ChooseRemoveCardAction(Action):
         self.exclude_bottled = exclude_bottled
         self.purgeable_only = purgeable_only
         self.auto_select_all = auto_select_all
+        self.on_confirm = on_confirm
+        self.on_cancel = on_cancel
         
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -75,10 +78,10 @@ class ChooseRemoveCardAction(Action):
                     ]
                 )
             )
-        if not options:
-            return
         if getattr(self, "auto_select_all", False) and len(options) <= self.amount:
             add_actions([action for option in options for action in option.actions], to_front=True)
+            return
+        if not _finish_card_choice_options(options, self):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_remove"),
@@ -87,6 +90,22 @@ class ChooseRemoveCardAction(Action):
             must_select = True
         )
         add_action(select_action, to_front=True)
+
+
+def _finish_card_choice_options(options: list[Option], choice: Action) -> bool:
+    """Attach the room continuation to each outcome of an optional card picker."""
+    cancel = getattr(choice, "on_cancel", None)
+    if not options:
+        if cancel is not None:
+            add_action(cancel, to_front=True)
+        return False
+    confirm = getattr(choice, "on_confirm", None)
+    if confirm is not None:
+        for option in options:
+            option.actions.append(confirm)
+    if cancel is not None:
+        options.append(Option(LocalStr("ui.cancel"), [cancel], commands=["cancel", "back"]))
+    return True
 
 @register("action")         
 class ChooseTransformCardAction(Action):
@@ -157,10 +176,14 @@ class ChooseUpgradeCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, pile: str = 'hand', amount: int = 1, exclude_cards: Optional[List['Card']] = None):
+    def __init__(self, pile: str = 'hand', amount: int = 1,
+                 exclude_cards: Optional[List['Card']] = None, *,
+                 on_confirm: Action | None = None, on_cancel: Action | None = None):
         self.pile = pile
         self.amount = amount
         self.exclude_cards = exclude_cards or []
+        self.on_confirm = on_confirm
+        self.on_cancel = on_cancel
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -222,13 +245,13 @@ class ChooseUpgradeCardAction(Action):
                     ]
                 )
             )
-        if not options:
-            return
         if amount == -1:
             add_actions(
                 [action for option in options for action in option.actions],
                 to_front=True
             )
+            return
+        if not _finish_card_choice_options(options, self):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_upgrade"),
@@ -978,19 +1001,27 @@ class ShowCardRewardAction(Action):
 class EventCombatCardRewardAction(Action):
     """Offer the standard card reward for a victory inside an event room."""
 
-    def execute(self) -> None:
+    def prepare(self) -> ShowCardRewardAction | None:
         from engine.game_state import game_state
 
         player = game_state.player
         if player is None:
-            return
+            return None
         # Event rooms use ordinary rarity and get one reward regardless of elite triggers.
-        ChooseObtainCardAction(
+        candidates = ChooseObtainCardAction(
             total=card_reward_count(),
             namespace=player.namespace,
             use_rolling_offset=True,
             allow_upgraded=True,
-        ).execute()
+        ).generate_candidates()
+        if candidates:
+            return ShowCardRewardAction(candidates, "deck", can_skip=True, allow_singing_bowl=True)
+        return None
+
+    def execute(self) -> None:
+        reward = self.prepare()
+        if reward is not None:
+            reward.execute()
 
 
 @register("action")

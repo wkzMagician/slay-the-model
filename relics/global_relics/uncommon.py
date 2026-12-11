@@ -311,14 +311,14 @@ class MeatOnBone(Relic):
         super().__init__()
         self.rarity = RarityType.UNCOMMON
     
-    def on_combat_end(self):
-        """Heal if HP at or below 50% at combat end"""
+    def on_before_victory(self) -> None:
+        """Heal at half health before the ordinary victory callbacks."""
         from engine.game_state import game_state
+
         player = game_state.player
-        if player and player.hp <= (player.max_hp / 2):
-            add_actions([HealAction(amount=12)])
-            return
-        return
+        if 0 < player.hp * 2 <= player.max_hp:
+            HealAction(target=player, amount=12).execute()
+
 @register("relic")
 class MercuryHourglass(Relic):
     """At the start of your turn, deal 3 damage to ALL enemies."""
