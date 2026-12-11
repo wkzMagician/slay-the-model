@@ -2,7 +2,22 @@
 Base event definitions for new architecture.
 Events use global action queue - they represent random encounters in Unknown Rooms.
 """
+from typing import TYPE_CHECKING
+
 from localization import Localizable
+
+if TYPE_CHECKING:
+    from relics.base import Relic
+
+
+def relic_or_circlet(relic: "Relic") -> "Relic":
+    """Resolve an event reward with an explicit duplicate fallback."""
+    from engine.game_state import game_state
+    from relics.global_relics.special import Circlet
+
+    if any(getattr(owned, "idstr", None) == relic.idstr for owned in game_state.player.relics):
+        return Circlet()
+    return relic
 
 
 class Event(Localizable):

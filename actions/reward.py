@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from relics.base import Relic
 
 
-def _handle_obtained_relic(relic: "Relic"):
+def _handle_obtained_relic(relic: "Relic", *, replacing: "Relic | None" = None):
     from engine.game_state import game_state
     from engine.messages import RelicObtainedMessage
 
@@ -33,7 +33,14 @@ def _handle_obtained_relic(relic: "Relic"):
             cast(Circlet, existing).counter += 1
             return
     replacement = relic.replaces_relic
-    if replacement is not None:
+    if replacing is not None:
+        if replacing not in player.relics:
+            return
+        index = player.relics.index(replacing)
+        replacing.on_lose()
+        player.relics[index] = relic
+        game_state.obtained_relics.add(replacing.idstr)
+    elif replacement is not None:
         index = next((i for i, old in enumerate(player.relics) if getattr(old, "idstr", None) == replacement), None)
         if index is None:
             return
@@ -55,8 +62,9 @@ class AddRelicAction(Action):
     Required:
         relic (Relic): Relic instance to add
     """
-    def __init__(self, relic: "Relic"):
+    def __init__(self, relic: "Relic", *, replacing: "Relic | None" = None):
         self.relic = relic
+        self.replacing = replacing
     
     def execute(self) -> None:
         """Execute: add relic to player"""
@@ -66,7 +74,7 @@ class AddRelicAction(Action):
         if isinstance(self.relic, (RedKey, BlueKey, GreenKey)) and game_state.has_key(type(self.relic)):
             return
         if self.relic and game_state.player:
-            _handle_obtained_relic(self.relic)
+            _handle_obtained_relic(self.relic, replacing=getattr(self, "replacing", None))
             
 @register("action")
 class AddRelicByNameAction(Action):

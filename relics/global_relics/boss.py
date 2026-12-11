@@ -6,7 +6,7 @@ from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions
 from typing import List
 from actions.base import Action, LambdaAction
-from actions.card import AddCardAction, ChooseRemoveCardAction, DrawCardsAction, TransformCardAction, ChooseTransformAndUpgradeAction
+from actions.card import AddCardAction, ChooseRemoveCardAction, DrawCardsAction, RemoveCardAction, ChooseTransformAndUpgradeAction
 from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDamageAction, ApplyPowerAction
 from powers.definitions.confused import ConfusedPower
 from powers.definitions.strength import StrengthPower
@@ -189,16 +189,32 @@ class PandorasBox(Relic):
         super().__init__()
         self.rarity = RarityType.BOSS
     
-    def on_obtain(self):
-        actions = []
+    def on_obtain(self) -> None:
+        from engine.card_pools import (
+            STARTER_DEFEND_IDS, STARTER_STRIKE_IDS, TIERS, current_pools, definitions, original_id,
+        )
         from engine.game_state import game_state
-        namespace = game_state.player.namespace
-        for card in game_state.player.card_manager.get_pile('deck'):
-            if card.idstr == f"{namespace}.Attack" or card.idstr == f"{namespace}.Defend":
-                actions.append(TransformCardAction(card, 'deck'))
-        from engine.game_state import game_state
-        add_actions(actions)
-        return
+
+        player = game_state.player
+        starter_ids = STARTER_STRIKE_IDS | STARTER_DEFEND_IDS
+        removed = [card for card in player.deck if original_id(card) in starter_ids]
+        if not removed:
+            return
+
+        pool = current_pools().source
+        candidates = [card_id for tier in TIERS for card_id in pool[(player.namespace, tier)]]
+        if not candidates:
+            return
+
+        rng = get_rng("card_random")
+        records = definitions()
+        replacements = [records[rng.choice(candidates)].make_card() for _ in removed]
+        add_actions([
+            *[RemoveCardAction(card, "deck") for card in removed],
+            *[AddCardAction(card, dest_pile="deck") for card in replacements],
+        ], to_front=True)
+
+
 @register("relic")
 class PhilosophersStone(Relic):
     """Gain 1 Energy at start of each turn. ALL enemies start with 1 Strength."""

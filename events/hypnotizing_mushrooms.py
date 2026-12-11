@@ -4,7 +4,7 @@ A mushroom event offering healing with a curse or a fight for a relic.
 """
 from engine.runtime_api import add_action, add_actions
 
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
@@ -82,6 +82,6 @@ class HypnotizingColoredMushrooms(Event):
             enemies=enemies,
             pre_potion_reward_count=2,
             escape_actions=[LambdaAction(self.end_event)],
-            victory_rewards=[gold, AddRelicAction(relic=OddMushroom())],
+            victory_rewards=[gold, AddRelicAction(relic=relic_or_circlet(OddMushroom()))],
             finish_rewards=LambdaAction(self.end_event),
         ), to_front=True)

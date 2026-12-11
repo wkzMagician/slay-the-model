@@ -75,7 +75,7 @@ class DollysMirror(Relic):
         
     def on_obtain(self):
         from engine.game_state import game_state
-        add_actions([ChooseCopyCardAction(pile='deck', copies=1)])
+        add_actions([ChooseCopyCardAction(pile="deck", copies=1, dest_pile="deck")])
         return
 @register("relic")
 class FrozenEye(Relic):

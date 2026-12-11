@@ -234,17 +234,19 @@ def test_nloth_caches_both_options_from_construction(player, monkeypatch):
 
 
 @pytest.mark.parametrize('language', ['en', 'zh'])
-def test_nloth_resolves_relic_name_and_trade_effect(player, language):
+@pytest.mark.parametrize('owned', [False, True])
+def test_nloth_resolves_relic_name_and_trade_effect(player, language, owned):
     from relics.global_relics.event import GoldenIdol, NlothGift
     set_language(language)
-    player.relics = [GoldenIdol(), NlothGift()]
+    player.relics = [GoldenIdol(), NlothGift() if owned else Anchor()]
     options = menu_for(Nloth()).options
     for option in options[:2]:
         assert isinstance(option.name, LocalStr)
         assert option.name.kwargs['relic'].resolve() in resolve_text(option.name)
         assert 'events.' not in resolve_text(option.detail)
         assert '{' not in resolve_text(option.detail)
-        assert ('恩洛斯的礼物' if language == 'zh' else "N'loth's Gift") in resolve_text(option.detail)
+        reward = Circlet() if owned else NlothGift()
+        assert resolve_text(reward.local("name")) in resolve_text(option.detail)
 
 
 @pytest.mark.parametrize('language', ['en', 'zh'])

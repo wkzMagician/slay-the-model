@@ -11,7 +11,7 @@ from engine.runtime_api import add_action, add_actions, publish_message, request
 
 from localization import t
 from engine.card_pools import purgeable_deck_cards
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import RemoveCardAction
@@ -43,6 +43,7 @@ class BonfireSpirits(Event):
             for card in purgeable_deck_cards(player, exclude_bottled=True):
                 # Determine reward based on card rarity
                 reward_actions = [RemoveCardAction(card=card, src_pile='deck')]
+                relic_reward = None
                 
                 if card.rarity == RarityType.STARTER:
                     # Basic: Nothing happens
@@ -62,15 +63,19 @@ class BonfireSpirits(Event):
                 elif card.rarity == RarityType.CURSE:
                     # Curse: Spirit Poop relic
                     from relics.global_relics.event import SpiritPoop
-                    reward_actions.append(AddRelicAction(relic=SpiritPoop()))
+                    relic_reward = relic_or_circlet(SpiritPoop())
+                    reward_actions.append(AddRelicAction(relic=relic_reward))
                 
                 reward_key = {
                     RarityType.COMMON: 'common', RarityType.UNCOMMON: 'uncommon',
                     RarityType.RARE: 'rare', RarityType.SPECIAL: 'common', RarityType.CURSE: 'curse',
                 }.get(card.rarity, 'basic')
+                detail_key = 'events.bonfire_spirits.' + reward_key + '_detail'
+                detail = (LocalStr(detail_key, relic=relic_reward.local("name"))
+                          if relic_reward is not None else LocalStr(detail_key))
                 card_options.append(Option(
                     name=LocalStr(f'{card.display_name} ({t("ui.rarity." + card.rarity.name.lower(), default=card.rarity.name)})'),
-                    detail=LocalStr('events.bonfire_spirits.' + reward_key + '_detail'),
+                    detail=detail,
                     actions=reward_actions
                 ))
         

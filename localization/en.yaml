@@ -200,6 +200,7 @@ stance:
   wrath: Wrath
   choose_stance: Choose a stance
 events:
+  obtain_relic: "Obtain {relic}."
   lose_hp: "Lose {hp} HP."
   gain_gold: "Gain {gold} Gold."
   no_effect: "Nothing happens."
@@ -218,7 +219,7 @@ events:
       Suddenly, the message becomes clear...'
   augmenter:
     not_enough_cards: "Your deck has fewer than two eligible cards."
-    mutagens_detail: "Obtain Mutagenic Strength."
+    mutagens_detail: "Obtain {relic}."
     transform_detail: "Transform 2 cards in your deck."
     test_jax_detail: "Obtain J.A.X."
     title: Augmenter
@@ -255,7 +256,7 @@ events:
 
       What do you do?'
   bonfire_spirits:
-    curse_detail: "Remove this card. Obtain Spirit Poop."
+    curse_detail: "Remove this card. Obtain {relic}."
     rare_detail: "Remove this card. Gain 10 Max HP and heal to full HP."
     uncommon_detail: "Remove this card. Heal to full HP."
     common_detail: "Remove this card. Heal 5 HP."
@@ -811,7 +812,7 @@ events:
     hide_detail: "Lose {hp} Max HP."
     smash_detail: "Lose {hp} HP."
     outrun_detail: "Become Cursed: Injury."
-    take_detail: "Obtain Golden Idol, then choose how to escape the trap."
+    take_detail: "Obtain {relic}, then choose how to escape the trap."
     title: Golden Idol
     description: "You come across an inconspicuous pedestal with a shining gold idol sitting peacefully atop. It looks incredibly valuable. You sure don't see any traps nearby."
     take: Take

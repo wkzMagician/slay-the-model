@@ -5,7 +5,7 @@ Exclusive source of J.A.X. card and Mutagenic Strength relic.
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
 from engine.card_pools import purgeable_deck_cards
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction, ChooseTransformCardAction
@@ -31,6 +31,7 @@ class Augmenter(Event):
             text_key='events.augmenter.description'
         ))
         
+        mutagen_reward = relic_or_circlet(MutagenicStrength())
         # Build options
         options = [
             Option(
@@ -47,8 +48,8 @@ class Augmenter(Event):
             ),
             Option(
                 name=LocalStr('events.augmenter.mutagens'),
-                detail=LocalStr('events.augmenter.mutagens_detail'),
-                actions=[AddRelicAction(relic=MutagenicStrength())]
+                detail=LocalStr('events.augmenter.mutagens_detail', relic=mutagen_reward.local("name")),
+                actions=[AddRelicAction(relic=mutagen_reward)]
             )
         ]
         

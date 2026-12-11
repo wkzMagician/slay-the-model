@@ -136,6 +136,12 @@ class Necronomicon(Relic):
         self.rarity = RarityType.EVENT
         self.double_attack_played = False
 
+    def on_obtain(self) -> None:
+        from actions.card import AddCardAction
+        from cards.colorless.necronomicurse import Necronomicurse
+
+        add_actions([AddCardAction(Necronomicurse(), dest_pile="deck")], to_front=True)
+
     def on_player_turn_start(self):
         """The first costly attack of each turn can be replayed."""
         self.double_attack_played = False

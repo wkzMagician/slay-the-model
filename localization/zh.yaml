@@ -196,6 +196,7 @@ blessing:
   transform_card_option: 转化牌组中的一张卡牌
   replace_starter_relic_option: 失去你的初始遗物。获得一个随机 Boss 遗物
 events:
+  obtain_relic: "获得{relic}。"
   lose_hp: "失去 {hp} 点生命。"
   gain_gold: "获得 {gold} 金币。"
   no_effect: "无事发生。"
@@ -214,7 +215,7 @@ events:
       突然之间，文字的意义变得清晰了……'
   augmenter:
     not_enough_cards: "牌组中符合条件的牌不足两张。"
-    mutagens_detail: "获得突变之力。"
+    mutagens_detail: "获得{relic}。"
     transform_detail: "变化牌组中的 2 张牌。"
     test_jax_detail: "获得 J.A.X.。"
     title: 增益研究者
@@ -248,7 +249,7 @@ events:
 
       你会怎么做？'
   bonfire_spirits:
-    curse_detail: "移除此牌。获得精灵便便。"
+    curse_detail: "移除此牌。获得{relic}。"
     rare_detail: "移除此牌。增加 10 点最大生命并回复全部生命。"
     uncommon_detail: "移除此牌。回复全部生命。"
     common_detail: "移除此牌。回复 5 点生命。"
@@ -780,7 +781,7 @@ events:
     hide_detail: "失去 {hp} 点最大生命。"
     smash_detail: "失去 {hp} 点生命。"
     outrun_detail: "被诅咒：受伤。"
-    take_detail: "获得黄金神像，然后选择如何逃离陷阱。"
+    take_detail: "获得{relic}，然后选择如何逃离陷阱。"
     title: 金神像
     description: 在一个不引人注意的小高台上，你发现了一个闪闪发光的金神像安然放置在上面，看起来非常值钱。周围看起来完全没有什么陷阱的样子。
     take: 拿走

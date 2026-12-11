@@ -19,6 +19,8 @@ from utils.types import CardType, RarityType
 COLORS = ("ironclad", "silent", "defect", "watcher")
 NAMESPACES = (*COLORS, "colorless", "curse", "status")
 TIERS = ("COMMON", "UNCOMMON", "RARE")
+STARTER_STRIKE_IDS = frozenset(f"Strike_{color}" for color in "RGBP")
+STARTER_DEFEND_IDS = frozenset(f"Defend_{color}" for color in "RGBP")
 # Independent CardLibrary.curses HashMap iteration, fixed-source/JDK8/17 reference.
 CURSE_TRANSFORM_IDS = (
     "Regret", "Injury", "Shame", "Parasite", "Normality",

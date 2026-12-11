@@ -32,7 +32,7 @@ from relics.global_relics.boss import BustedCrown
 from relics.global_relics.event import OddMushroom
 from relics.global_relics.rare import PrayerWheel
 from relics.global_relics.shop import SlingOfCourage
-from relics.global_relics.special import BlueKey, RedKey, GreenKey
+from relics.global_relics.special import BlueKey, RedKey, GreenKey, Circlet
 from relics.global_relics.uncommon import MoltenEgg, QuestionCard, SingingBowl, WhiteBeastStatue
 from rooms.combat import CombatRoom
 from rooms.event import EventRoom
@@ -161,7 +161,8 @@ def test_real_exhausted_event_pool_advances_to_room_selection():
 
 
 @pytest.mark.parametrize('ascension', [0, 15])
-@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
+@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_duplicate_win',
+                                  'mushroom_duplicate_decline_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
                                   'colosseum_first_escape', 'colosseum_first_death', 'colosseum_second_escape',
                                   'colosseum_second_win', 'colosseum_second_death', 'colosseum_cowardice',
                                   'sphere_win', 'sphere_escape', 'mind_win', 'mind_smoke_blocked',
@@ -179,6 +180,10 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     event_card_reward = mode.startswith(('mushroom', 'dead', 'colosseum'))
     if event_card_reward:
         state.player.relics.append(PrayerWheel())
+    mushroom_duplicate = mode.startswith('mushroom_duplicate')
+    circlet = Circlet()
+    if mushroom_duplicate:
+        state.player.relics.extend([OddMushroom(), circlet])
     if mode.startswith('colosseum'):
         state.player.relics.extend([WhiteBeastStatue(), SlingOfCourage()])
     size = 3
@@ -253,7 +258,7 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     potion_rng = streams["potion"]
     potion_counter_before = potion_rng.counter
     claim = mode not in ('mushroom_statue_win', 'dead_sentries_win')
-    claim_relic = mode not in ('mushroom_statue_win', 'dead_sentries_win')
+    claim_relic = mode not in ('mushroom_statue_win', 'dead_sentries_win', 'mushroom_duplicate_decline_win')
     gold_claims = []
     added_reward = []
 
@@ -323,6 +328,10 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
                     i: action.claim for i, option in enumerate(req.options)
                     for action in option.actions if isinstance(action, ClaimRoomRewardAction)
                 }
+                if mushroom_duplicate:
+                    relic_rewards = [receipt.relic for receipt in offered.values() if isinstance(receipt, AddRelicAction)]
+                    if relic_rewards:
+                        assert len(relic_rewards) == 1 and isinstance(relic_rewards[0], Circlet)
                 for reward_type in (ShowCardRewardAction, AddPotionAction, AddGoldAction, AddRelicAction):
                     for i, receipt in offered.items():
                         if not isinstance(receipt, reward_type):
@@ -438,7 +447,10 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     if mode.startswith('sphere'):
         assert initial_enemies[0] == ['OrbWalker'] * 2
     if mode.startswith('mushroom') and wins:
-        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == int(claim_relic)
+        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == int(mushroom_duplicate or claim_relic)
+        if mushroom_duplicate:
+            assert sum(isinstance(r, Circlet) for r in state.player.relics) == 1
+            assert circlet.counter == 1 + int(claim_relic)
         assert len(gold_claims) == 1 and 20 <= gold_claims[0] <= 30
         assert state.player.gold == before[0] + gold_claims[0]
     elif mode == 'sphere_win':
