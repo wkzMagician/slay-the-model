@@ -27,6 +27,6 @@ class Fasting(Card):
             [
                 ApplyPowerAction(StrengthPower(amount=amount, owner=player), player),
                 ApplyPowerAction(DexterityPower(amount=amount, owner=player), player),
-                ApplyPowerAction(FastingPower(owner=player), player),
+                ApplyPowerAction(FastingPower(amount=1, owner=player), player),
             ]
         )

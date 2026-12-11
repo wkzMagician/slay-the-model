@@ -81,6 +81,7 @@ class Card(Localizable):
     # * card behavior
     upgradeable = True
     upgrade_limit = 1
+    shuffle_back_into_draw_pile = False
     
     # * whether the card can be removed from deck
     removable = True
@@ -162,9 +163,20 @@ class Card(Localizable):
     @property
     def cost(self) -> int:
         """获取消耗能量"""
+        if self._cost == COST_UNPLAYABLE:
+            return COST_UNPLAYABLE
+        game_state = get_game_state()
+        player = game_state.player
+        combat = game_state.current_combat
+        if player is not None and combat is not None and not combat.combat_ended and player.powers:
+            if self.card_type == CardType.ATTACK:
+                swivel = player.get_power("Swivel")
+                if swivel is not None and swivel.amount > 0:
+                    return 0
+            if self.card_type == CardType.SKILL and self._cost >= 0 and player.has_power("Corruption"):
+                return 0
         if self._cost == COST_X:
-            from engine.game_state import game_state
-            return game_state.player.energy
+            return player.energy if player is not None else 0
         if self.cost_until_played is not None:
             return self.cost_until_played
         if self.cost_until_end_of_turn is not None:

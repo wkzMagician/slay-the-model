@@ -22,12 +22,3 @@ class CorruptionPower(Power):
             duration: 0 for permanent
         """
         super().__init__(amount=0, duration=-1, owner=owner)
-
-    def on_draw_card(self, card):
-        """Set drawn skills to 0 cost for the current turn."""
-        from utils.types import CardType
-
-        if hasattr(card, 'card_type') and card.card_type == CardType.SKILL:
-            card.cost_until_end_of_turn = 0
-
-        return

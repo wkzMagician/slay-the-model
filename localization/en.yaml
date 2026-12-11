@@ -1046,8 +1046,8 @@ cards:
       description: Deal {damage} damage. If the enemy has Vulnerable, gain 1 Energy and draw 1 card.
     DualWield:
       name: Dual Wield
-      description: Choose a card in your hand. Add a copy of it to your hand.
-      upgrade_description: Choose a card in your hand. Add 2 copies of it to your hand.
+      description: Choose an Attack or Power in your hand. Add a copy of it to your hand.
+      upgrade_description: Choose an Attack or Power in your hand. Add 2 copies of it to your hand.
     Entrench:
       name: Entrench
       description: Double your current Block.
@@ -1988,7 +1988,7 @@ cards:
       description: 'At the end of your turn, deal 50 damage to ALL enemies.'
     Omniscience:
       name: 'Omniscience'
-      description: 'Choose a card in your hand. Play it twice. Exhaust.'
+      description: 'Choose a card in your draw pile. Play it twice and Exhaust it. Exhaust.'
     Perseverance:
       name: 'Perseverance'
       description: 'Retain. Gain {block} Block. When retained, this gains {magic.retain_gain} Block.'
@@ -2048,13 +2048,13 @@ cards:
       description: 'At the end of your turn, shuffle {magic.amount} Insight into your draw pile.'
     Swivel:
       name: 'Swivel'
-      description: 'Gain {block} Block. Your next Attack this turn costs 0.'
+      description: 'Gain {block} Block. Your next Attack costs 0.'
     TalkToTheHand:
       name: 'Talk to the Hand'
       description: "Deal {damage} damage. Whenever you attack this enemy, gain {magic.block} Block. Exhaust."
     Tantrum:
       name: 'Tantrum'
-      description: 'Deal {damage} damage {attack_times} times. Enter Wrath.'
+      description: 'Deal {damage} damage {attack_times} times. Enter Wrath. Shuffle this card into your draw pile.'
     ThirdEye:
       name: 'Third Eye'
       description: 'Gain {block} Block. Scry {magic.scry}.'

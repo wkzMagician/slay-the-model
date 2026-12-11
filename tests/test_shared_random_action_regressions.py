@@ -105,12 +105,12 @@ def test_specimen_ignores_half_dead_collapse():
     assert rng.export_state() == before
 
 
-def test_snecko_oil_skips_negative_base_costs_with_nonnegative_effective_costs():
+def test_snecko_oil_skips_x_cost_and_unplayable_cards():
     rng = game_state.random_streams["card_random"]
     rng.seed(0)
     burn, strike, whirlwind, inflame = Burn(), Strike(), Whirlwind(), Inflame()
     burn.cost_until_played = 0
-    assert burn.cost == 0 and whirlwind.cost >= 0
+    assert burn.cost == -2 and whirlwind.cost >= 0
     game_state.player.card_manager.piles["hand"] = [burn, strike, whirlwind, inflame]
 
     SneckoOil().on_use([])

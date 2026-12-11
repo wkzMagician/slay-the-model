@@ -564,7 +564,7 @@ class ChooseCopyCardAction(Action):
 
     Required:
         pile (str): Source pile name ('hand' or 'deck')
-        copies (int): Number of copies to make
+        copies (int): Number of copies of the chosen card to make
 
     Optional:
         card_types (List[CardType]): List of allowed card types. If None, all types are allowed.
@@ -602,7 +602,8 @@ class ChooseCopyCardAction(Action):
                 Option(
                     name = option,
                     actions = [
-                        CopyCardAction(card=card, dest_pile=getattr(self, "dest_pile", "hand")),
+                        CopyCardAction(card=card, dest_pile=getattr(self, "dest_pile", "hand"))
+                        for _ in range(copies)
                     ]
                 )
             )
@@ -612,7 +613,7 @@ class ChooseCopyCardAction(Action):
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_copy"),
             options = options,
-            max_select = copies,
+            max_select = 1,
             must_select = True
         )
         add_action(select_action, to_front=True)
@@ -629,18 +630,24 @@ class MoveCardAction(Action):
     Optional:
         position (PilePosType): Position in destination pile (TOP or BOTTOM), default TOP
     """
-    def __init__(self, card, src_pile: str, dst_pile: str, position: PilePosType = PilePosType.TOP):
+    def __init__(self, card, src_pile: str, dst_pile: str, position: PilePosType = PilePosType.TOP,
+                 *, cost_for_turn: int | None = None):
         self.card = card
         self.src_pile = src_pile
         self.dst_pile = dst_pile
         self.position = position
+        self.cost_for_turn = cost_for_turn
 
     def execute(self) -> None:
         from engine.game_state import game_state
-        if self.card and game_state.player:
-            if hasattr(game_state.player, "card_manager"):
-                game_state.player.card_manager.remove_from_pile(self.card, self.src_pile)
-                game_state.player.card_manager.add_to_pile(self.card, self.dst_pile, pos=self.position)
+        if self.card is None or game_state.player is None:
+            return
+        moved = game_state.player.card_manager.move_to(
+            self.card, self.dst_pile, src=self.src_pile, pos=self.position,
+        )
+        cost = getattr(self, "cost_for_turn", None)
+        if moved and cost is not None and self.card._cost >= 0:
+            self.card.cost_until_end_of_turn = cost
 
 @register("action")
 class CopyCardAction(Action):
@@ -659,12 +666,14 @@ class CopyCardAction(Action):
     def execute(self) -> None:
         from engine.game_state import game_state
         if self.card and game_state.player:
+            copy = self.card.copy()
+            copy.bottled = False
+            if hasattr(copy, "origin_card"):
+                delattr(copy, "origin_card")
             if getattr(self, "dest_pile", "hand") == "deck":
-                copy = self.card.copy()
-                copy.bottled = False
                 AddCardAction(copy, dest_pile="deck").execute()
             elif hasattr(game_state.player, "card_manager"):
-                game_state.player.card_manager.add_to_pile(self.card, "hand", pos=PilePosType.TOP)
+                game_state.player.card_manager.add_to_pile(copy, "hand", pos=PilePosType.TOP)
 
 @register("action")
 class SetCostUntilEndOfTurnAction(Action):
@@ -726,10 +735,11 @@ class MoveAndSetCostAction(Action):
         from engine.game_state import game_state
         if self.card and game_state.player:
             if hasattr(game_state.player, "card_manager"):
-                # Move the card
-                game_state.player.card_manager.remove_from_pile(self.card, self.src_pile)
-                game_state.player.card_manager.add_to_pile(self.card, self.dst_pile, pos=self.position)
-                self.card.cost_until_played = self.cost_until_played
+                moved = game_state.player.card_manager.move_to(
+                    self.card, self.dst_pile, src=self.src_pile, pos=self.position,
+                )
+                if moved and self.card._cost >= 0:
+                    self.card.cost_until_played = self.cost_until_played
 
 @register("action")
 class ChooseMoveAndSetCostAction(Action):

@@ -18,6 +18,7 @@ from enemies.act1.cultist import Cultist
 from powers.definitions.collect import CollectPower
 from relics.character.watcher import Melange
 from tests.test_combat_utils import create_test_helper
+from tests.test_combat_choice_protocols import play
 from utils.types import StatusType
 
 
@@ -81,7 +82,7 @@ def test_tantrum_shuffles_itself_into_draw_pile_after_play():
     card = Tantrum()
     helper.add_card_to_hand(card)
 
-    assert helper.play_card(card, enemy) is True
+    play(card)
     assert card in helper.game_state.player.card_manager.get_pile("draw_pile")
 
 
@@ -118,7 +119,7 @@ def test_omniscience_plays_selected_card_twice_and_exhausts_it():
     omniscience = Omniscience()
     strike = IroncladStrike()
     helper.add_card_to_hand(omniscience)
-    helper.add_card_to_hand(strike)
+    helper.add_card_to_draw_pile(strike)
 
     assert helper.play_card(omniscience) is True
     assert enemy.hp == 38
@@ -141,7 +142,7 @@ def test_collect_power_adds_base_miracle_at_turn_start():
     assert miracles[0].upgrade_level == 1
 
 
-def test_swivel_only_makes_the_next_attack_free_for_the_turn():
+def test_swivel_only_makes_the_next_attack_free():
     helper = create_test_helper()
     player = helper.create_player(energy=10)
     enemy = helper.create_enemy(Cultist, hp=50)

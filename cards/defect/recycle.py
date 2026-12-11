@@ -2,6 +2,7 @@
 
 from typing import List
 
+from actions.base import LambdaAction
 from actions.card import ChooseCardLambdaAction
 from actions.card_lifecycle import ExhaustCardAction
 from actions.combat import GainEnergyAction
@@ -29,6 +30,18 @@ class Recycle(Card):
                 amount=1,
                 title=LocalStr("ui.choose_cards_to_exhaust"),
                 must_select=True,
-                action_builder=lambda card: [GainEnergyAction(energy=max(0, card.cost)), ExhaustCardAction(card=card)],
+                action_builder=lambda card: LambdaAction(lambda: self._recycle(card)),
             )
         )
+
+    def _recycle(self, card: Card) -> None:
+        from engine.game_state import game_state
+        from engine.runtime_api import add_action
+
+        manager = game_state.player.card_manager
+        if manager.get_card_location(card) != "hand":
+            return
+        energy = card.cost
+        ExhaustCardAction(card=card, source_pile="hand").execute()
+        if energy > 0:
+            add_action(GainEnergyAction(energy=energy), to_front=True)

@@ -76,6 +76,8 @@ class PlayTwiceAction(Action):
 
         if game_state.player is None:
             return
+        if game_state.player.card_manager.get_card_location(self.card) != "draw_pile":
+            return
         clone = make_replay_copy(self.card)
         energy = game_state.player.energy
         queue_card_play(self.card, exhaust_once=True, energy_on_use=energy)

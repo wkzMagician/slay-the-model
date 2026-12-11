@@ -18,4 +18,5 @@ class Establishment(Card):
     text_description = "At the end of your turn, reduce the cost of retained cards by 1."
 
     def on_play(self, targets: List = []):
-        add_action(ApplyPowerAction(EstablishmentPower(owner=game_state_module.game_state.player), game_state_module.game_state.player))
+        player = game_state_module.game_state.player
+        add_action(ApplyPowerAction(EstablishmentPower(amount=1, owner=player), player))

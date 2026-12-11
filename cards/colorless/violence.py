@@ -6,7 +6,6 @@ from engine.runtime_api import add_action
 
 from typing import List, cast
 from actions.base import Action
-from actions.card import MoveCardAction
 from cards.base import Card
 from entities.creature import Creature
 from utils.dynamic_values import get_magic_value
@@ -28,9 +27,10 @@ class ViolenceSelectionAction(Action):
         if player is None:
             return
 
+        manager = player.card_manager
         candidates = []
         card_rng = cast(StreamRandom, get_rng("card_random"))
-        for card in player.card_manager.get_pile("draw_pile"):
+        for card in manager.get_pile("draw_pile"):
             if card.card_type != CardType.ATTACK:
                 continue
             if candidates:
@@ -42,7 +42,8 @@ class ViolenceSelectionAction(Action):
         for _ in range(min(self.amount, len(candidates))):
             shuffle_rng.shuffle(candidates)
             card = candidates.pop(0)
-            MoveCardAction(card, src_pile="draw_pile", dst_pile="hand").execute()
+            destination = "discard_pile" if len(manager.get_pile("hand")) >= manager.HAND_LIMIT else "hand"
+            manager.move_to(card, destination, src="draw_pile")
 
 
 @register("card")

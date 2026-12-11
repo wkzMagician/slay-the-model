@@ -417,40 +417,30 @@ class LiquidMemories(Potion):
         self._amount = 1  # Sacred Bark doubles to 2
 
     def on_use(self, targets) -> None:
-        from actions.card import MoveCardAction, SetCostUntilEndOfTurnAction
+        from actions.card import MoveCardAction
         from actions.display import InputRequestAction
         from engine.game_state import game_state
         from localization import LocalStr
         
-        # Build options for each card in discard pile
-        discard_pile = game_state.player.card_manager.get_pile("discard_pile")
-        options = []
-        for card in discard_pile:
-            options.append(Option(
-                name=card.display_name,
-                actions=[
-                    MoveCardAction(card=card, src_pile="discard_pile", dst_pile="hand"),
-                    SetCostUntilEndOfTurnAction(card=card, cost_until_end_of_turn=0),
-                ]
-            ))
-        
-        # Add a "Done" option
-        options.append(Option(
-            name=LocalStr("ui.done"),
-            actions=[]
-        ))
-        
-        # Let player choose which card to return to hand
-        self.queue_actions(
-            [
-                InputRequestAction(
-                    title="Liquid Memories",
-                    options=options,
-                    max_select=max(1, self.amount),
-                    must_select=False,
-                )
-            ]
-        )
+        cards = game_state.player.card_manager.get_pile("discard_pile")
+        amount = self.amount
+        if not cards or amount <= 0:
+            return
+        options = [
+            Option(name=card.display_name, actions=[
+                MoveCardAction(card, src_pile="discard_pile", dst_pile="hand", cost_for_turn=0),
+            ])
+            for card in cards
+        ]
+        if len(options) <= amount:
+            self.queue_actions([action for option in options for action in option.actions])
+            return
+        self.queue_actions([InputRequestAction(
+            title=LocalStr("ui.choose_cards_to_move"),
+            options=options,
+            max_select=amount,
+            must_select=True,
+        )])
 
 @register("potion")
 class RegenPotion(Potion):
@@ -562,7 +552,10 @@ class SneckoOil(Potion):
         # Randomize costs of cards in hand (including newly drawn cards)
         for card in game_state.player.card_manager.get_pile("hand"):
             if card._cost >= 0:
-                card.cost_until_end_of_turn = get_rng("card_random").randint(0, 3)
+                cost = get_rng("card_random").randint(0, 3)
+                if cost != card._cost:
+                    card.cost = cost
+                    card.cost_until_end_of_turn = cost
 
 @register("potion")
 class CultistPotion(Potion):

@@ -137,17 +137,17 @@ class CardManager:
         Returns:
             bool: True if the card was successfully moved, False otherwise.
         """
-        if dst not in self.piles:
+        if dst not in self.piles or (pos is not None and pos not in tuple(PilePosType)):
             return False
-            
-        source_pile = src if src in self.piles else self.get_card_location(card)
-        if not source_pile:
-            return False  # Card not found in any 
-        if not pos:
-            pos = PilePosType.TOP
-        
-        self.remove_from_pile(card, source_pile)
-        return self.add_to_pile(card, dst, pos)
+
+        source_pile = self.get_card_location(card) if src is None else src
+        if source_pile is None:
+            return False
+        if dst == "hand" and source_pile != dst and len(self.piles[dst]) >= self.HAND_LIMIT:
+            return False
+        if not self.remove_from_pile(card, source_pile):
+            return False
+        return self.add_to_pile(card, dst, pos or PilePosType.TOP)
 
     def exhaust(self, card: Card, src: Optional[str]) -> bool:
         """Exhaust a card (move to exhaust pile).
@@ -159,7 +159,10 @@ class CardManager:
         Returns:
             bool: True if the card was successfully exhausted, False otherwise.
         """
-        return self.move_to(card, 'exhaust_pile', src, PilePosType.TOP)
+        source_pile = self.get_card_location(card) if src is None else src
+        return source_pile not in (None, "exhaust_pile") and self.move_to(
+            card, "exhaust_pile", source_pile, PilePosType.TOP,
+        )
     
     def discard(self, card: Card, src: Optional[str]) -> bool:
         """Discard a card (move to discard pile).

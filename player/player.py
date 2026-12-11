@@ -101,7 +101,7 @@ class Player(Creature):
 
     @energy.setter
     def energy(self, value: int) -> None:
-        self._energy = max(0, int(value))
+        self._energy = max(0, min(999, int(value)))
 
     @property
     def potion_limit(self) -> int:

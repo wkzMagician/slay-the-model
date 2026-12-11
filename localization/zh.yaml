@@ -1016,8 +1016,8 @@ cards:
       description: 造成 {damage} 点伤害。如果敌人有易伤，获得 1 点能量并抽 1 张牌。
     DualWield:
       name: 双持
-      description: 选择手牌中的一张牌。向手牌添加一张它的复制。
-      upgrade_description: 选择手牌中的一张牌。向手牌添加两张它的复制。
+      description: 选择手牌中的一张攻击牌或能力牌。将它的一张复制加入手牌。
+      upgrade_description: 选择手牌中的一张攻击牌或能力牌。将它的两张复制加入手牌。
     Entrench:
       name: 巩固
       description: 将当前格挡翻倍。
@@ -1956,7 +1956,7 @@ cards:
       description: 在你的回合结束时，对所有敌人造成50点伤害。
     Omniscience:
       name: 通晓万物
-      description: 选择你手牌中的一张牌。将其打出两次。消耗。
+      description: 选择抽牌堆中的一张牌。将其打出两次，然后消耗它。消耗。
     Perseverance:
       name: 坚韧
       description: 保留。获得{block}点格挡。每当这张牌被保留时，其格挡增加{magic.retain_gain}点。
@@ -2016,13 +2016,13 @@ cards:
       description: 在你的回合结束时，在你的抽牌堆中加入{magic.amount}张洞见。
     Swivel:
       name: 旋身
-      description: 获得{block}点格挡。你本回合打出的下一张攻击牌耗能变为0。
+      description: 获得{block}点格挡。你打出的下一张攻击牌耗能变为0。
     TalkToTheHand:
       name: 以手拒之
       description: "造成 {damage} 点伤害。每当你攻击该敌人时，获得 {magic.block} 点格挡。消耗。"
     Tantrum:
       name: 发泄
-      description: 造成{damage}点伤害{attack_times}次。进入愤怒。
+      description: 造成{damage}点伤害{attack_times}次。进入愤怒。将这张牌洗入抽牌堆。
     ThirdEye:
       name: 天眼
       description: 获得{block}点格挡。预见{magic.scry}。

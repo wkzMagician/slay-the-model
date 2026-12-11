@@ -179,11 +179,8 @@ class ExhaustCardAction(Action):
         if self.card and game_state.player and hasattr(game_state.player, "card_manager"):
             # Actually exhaust card
             exhausted = game_state.player.card_manager.exhaust(self.card, src=self.source_pile)
-            
-            # Trigger card's on_exhaust method
-            if hasattr(self.card, 'on_exhaust'):
-                self.card.on_exhaust()
             if exhausted:
+                self.card.on_exhaust()
                 publish_message(
                     CardExhaustedMessage(
                         card=self.card,

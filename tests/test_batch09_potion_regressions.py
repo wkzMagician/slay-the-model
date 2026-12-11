@@ -181,7 +181,7 @@ def test_sacred_bark_liquid_memories_allows_selecting_two_cards():
     player.relics.append(SacredBark())
     strike_a = Strike()
     strike_b = Strike()
-    player.card_manager.piles["discard_pile"] = [strike_a, strike_b]
+    player.card_manager.piles["discard_pile"] = [strike_a, strike_b, Strike()]
     potion = LiquidMemories()
 
     potion.on_use([player])
