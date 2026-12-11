@@ -34,7 +34,7 @@ class TestSwordBoomerang(unittest.TestCase):
         card.upgrade()
         self.helper.add_card_to_hand(card)
         self.helper.play_card(card, enemy)
-        self.assertEqual(enemy.hp, 100 - 16)  # 4 * 4 hits
+        self.assertEqual(enemy.hp, 100 - 12)  # 3 * 4 hits
 
 if __name__ == '__main__':
     unittest.main()

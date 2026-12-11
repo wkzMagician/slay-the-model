@@ -13,6 +13,7 @@ class BattleHymn(Card):
     target_type = TargetType.SELF
     rarity = RarityType.UNCOMMON
     base_cost = 1
+    upgrade_innate = True
     text_name = "Battle Hymn"
     text_description = "At the start of your turn, add a Smite into your hand."
 

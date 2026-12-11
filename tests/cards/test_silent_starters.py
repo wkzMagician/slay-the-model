@@ -40,7 +40,7 @@ class TestSilentStarters:
 
         result = self.helper.play_card(card, target=enemy)
         assert result is True
-        assert enemy.hp == 35
+        assert enemy.hp == 36
 
         weak_power = next((power for power in enemy.powers if power.idstr == "WeakPower"), None)
         assert weak_power is not None

@@ -640,6 +640,7 @@ class Card(Localizable):
 
         # Apply upgrade effects
         self.apply_upgrade()
+        self.target_type = self._resolve_target()
         
         # Check if there's an upgraded combat description
         if self.has_local("upgrade_combat_description"):

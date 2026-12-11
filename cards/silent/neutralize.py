@@ -21,7 +21,7 @@ class Neutralize(Card):
     base_damage = 3
     base_magic = {"weak": 1}
 
-    upgrade_damage = 5
+    upgrade_damage = 4
     upgrade_magic = {"weak": 2}
 
     def on_play(self, targets: List[Creature] = []):

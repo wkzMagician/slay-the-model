@@ -14,6 +14,7 @@ class Expunger(Card):
     rarity = RarityType.SPECIAL
     base_cost = 1
     base_damage = 9
+    upgrade_damage = 15
     text_name = "Expunger"
     text_description = "Deal {damage} damage X times."
 

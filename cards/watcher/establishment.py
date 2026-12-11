@@ -13,6 +13,7 @@ class Establishment(Card):
     target_type = TargetType.SELF
     rarity = RarityType.RARE
     base_cost = 1
+    upgrade_innate = True
     text_name = "Establishment"
     text_description = "At the end of your turn, reduce the cost of retained cards by 1."
 

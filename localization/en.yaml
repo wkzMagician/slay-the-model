@@ -1961,7 +1961,7 @@ cards:
       description: 'If the enemy has {magic.threshold} HP or less, it dies.'
     JustLucky:
       name: 'Just Lucky'
-      description: 'Deal {damage} damage. Scry 1. Gain {block} Block.'
+      description: 'Deal {damage} damage. Scry {magic.scry}. Gain {block} Block.'
     LessonLearned:
       name: 'Lesson Learned'
       description: "Deal {damage} damage. If Fatal, Upgrade a random card in your deck. Exhaust."

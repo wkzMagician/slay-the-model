@@ -14,8 +14,8 @@ class Tantrum(Card):
     rarity = RarityType.UNCOMMON
     base_cost = 1
     base_damage = 3
-    upgrade_damage = 4
     base_attack_times = 3
+    upgrade_attack_times = 4
     text_name = "Tantrum"
     text_description = "Deal {damage} damage {attack_times} times. Enter Wrath."
 

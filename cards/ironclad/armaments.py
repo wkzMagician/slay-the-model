@@ -24,7 +24,6 @@ class Armaments(Card):
     base_block = 5
     base_magic = {"upgrade_hand": 1}
 
-    upgrade_block = 7
     upgrade_magic = {"upgrade_hand": -1}
 
     def on_play(self, targets: List[Creature] = []):        

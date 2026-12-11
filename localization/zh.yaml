@@ -1929,7 +1929,7 @@ cards:
       description: 如果敌人的生命值小于等于{magic.threshold}点，则将其消灭。
     JustLucky:
       name: 幸运一击
-      description: 造成{damage}点伤害。预见1。获得{block}点格挡。
+      description: 造成{damage}点伤害。预见{magic.scry}。获得{block}点格挡。
     LessonLearned:
       name: 勤学精进
       description: "造成 {damage} 点伤害。斩杀时，升级你牌组中的一张随机牌。消耗。"

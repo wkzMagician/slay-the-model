@@ -63,13 +63,13 @@ class TestArmaments(unittest.TestCase):
         print(f"✓ Armaments gains block and moves to discard")
     
     def test_upgraded_version(self):
-        """Test upgraded Armaments has increased block and upgrades all cards"""
+        """Test upgraded Armaments keeps base block and upgrades all cards"""
         # Create upgraded Armaments
         upgraded_armaments = Armaments()
         upgraded_armaments.upgrade()
         
         # Verify upgraded properties
-        self.assertEqual(upgraded_armaments.block, 7)  # 5 -> 7
+        self.assertEqual(upgraded_armaments.block, 5)
         self.assertEqual(upgraded_armaments.cost, 1)
         
         # Verify magic effect changed (use get_magic_value method)
@@ -77,7 +77,7 @@ class TestArmaments(unittest.TestCase):
         upgrade_amount = upgraded_armaments.get_magic_value("upgrade_hand")
         self.assertEqual(upgrade_amount, -1)  # Upgrades ALL cards
         
-        print(f"✓ Upgraded Armaments gains 7 block and upgrades all cards")
+        print(f"✓ Upgraded Armaments gains 5 block and upgrades all cards")
     
     def test_insufficient_energy(self):
         """Test Armaments requires 1 energy"""

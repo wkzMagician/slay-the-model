@@ -9,7 +9,7 @@ from utils.types import CardType, RarityType, TargetType
 
 @register("card")
 class WaveOfTheHand(Card):
-    card_type = CardType.POWER
+    card_type = CardType.SKILL
     target_type = TargetType.SELF
     rarity = RarityType.UNCOMMON
     base_cost = 1
