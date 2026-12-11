@@ -1,5 +1,7 @@
 """A08 card attributes through normal upgrades, targeting and combat."""
 
+from typing import cast
+
 import pytest
 
 from actions.display import InputRequestAction
@@ -117,8 +119,9 @@ def test_master_reality_cost_and_generated_expunger_hits(upgraded, monkeypatch):
         assert player.energy == 10
     player.energy = 3
     play_from_empty_hand(ConjureBlade())
-    expunger, = player.card_manager.get_pile("draw_pile")
-    assert isinstance(expunger, Expunger)
+    generated, = player.card_manager.get_pile("draw_pile")
+    assert isinstance(generated, Expunger)
+    expunger = cast(Expunger, generated)
     assert (expunger.upgrade_level, expunger.damage, expunger.hits) == (
         int(upgraded), 15 if upgraded else 9, 3,
     )
