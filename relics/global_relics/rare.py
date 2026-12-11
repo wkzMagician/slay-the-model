@@ -468,25 +468,27 @@ class Calipers(Relic):
 
 @register("relic")
 class UnceasingTop(Relic):
-    """Whenever you have no Cards in hand during your turn, draw a Card."""
-    
+    """Draw when the player has no cards after resolving the card queue."""
+
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.triggered_this_empty = False
 
-    def on_card_play(self, card, targets):
-        """Check if hand is empty after playing a card"""
+    def on_card_queue_idle(self) -> bool:
         from engine.game_state import game_state
-        if game_state.current_combat is not None:
-            hand = game_state.player.card_manager.get_pile('hand')
-            if len(hand) == 0 and not self.triggered_this_empty:
-                self.triggered_this_empty = True
-                from engine.game_state import game_state
-                add_actions([DrawCardsAction(count=1)])
-                return
-        return
-    def on_player_turn_start(self):
-        """Reset tracker at start of turn"""
-        self.triggered_this_empty = False
-        return
+
+        combat, player = game_state.current_combat, game_state.player
+        if combat is None or combat.combat_ended or combat.player_turn_ended or player.is_dead():
+            return False
+        if not any(not enemy.is_dead() or enemy.half_dead for enemy in combat.enemies):
+            return False
+        if combat.combat_state.current_phase not in ("player_action", "player_start"):
+            return False
+
+        piles = player.card_manager.piles
+        if piles["hand"] or not (piles["draw_pile"] or piles["discard_pile"]):
+            return False
+        if any(getattr(power, "prevents_draw", False) for power in player.powers):
+            return False
+        add_actions([DrawCardsAction(count=1)])
+        return True

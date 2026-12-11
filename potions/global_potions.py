@@ -2,7 +2,8 @@ from engine.random_streams import get_rng
 # Global Potions - Available to all characters
 from typing import List
 from actions.base import Action, LambdaAction
-from actions.card import ChooseAddRandomCardAction, ChooseReplaceCardAction, DiscardCardAction, DrawCardsAction
+from actions.card import ChooseAddRandomCardAction, DiscardCardAction, DrawCardsAction
+from actions.card_choice import GamblingChipAction
 from actions.combat import DealDamageAction, GainBlockAction, GainEnergyAction, ApplyPowerAction, HealAction
 from actions.display import InputRequestAction
 from actions.misc import EscapeAction
@@ -388,7 +389,7 @@ class GamblersBrew(Potion):
         super().__init__()
 
     def on_use(self, targets) -> None:
-        self.queue_actions([ChooseReplaceCardAction(must_select=False)])
+        self.queue_actions([GamblingChipAction()])
 
 @register("potion")
 class LiquidBronze(Potion):

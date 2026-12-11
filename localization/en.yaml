@@ -1109,7 +1109,7 @@ cards:
         "Strike".
     PowerThrough:
       name: Power Through
-      description: Gain {block} Block. Add 2 Wounds into your hand.
+      description: Add 2 Wounds into your hand. Gain {block} Block.
     Rage:
       name: Rage
       description: Whenever you play an Attack this turn, gain {block} Block.
@@ -1882,7 +1882,7 @@ cards:
       description: 'Retain. Enter Wrath. Exhaust.'
     CrushJoints:
       name: 'Crush Joints'
-      description: 'Deal {damage} damage. If the previous card played this turn was a Skill, apply {magic.vuln} Vulnerable.'
+      description: 'Deal {damage} damage. If the last card played was a Skill, apply {magic.vuln} Vulnerable.'
     CutThroughFate:
       name: 'Cut Through Fate'
       description: 'Deal {damage} damage. Scry {magic.scry}. Draw {draw} card.'
@@ -1894,7 +1894,7 @@ cards:
       description: 'Gain {block} Block.'
     DeusExMachina:
       name: 'Deus Ex Machina'
-      description: 'Unplayable. When drawn, add {magic.count} Miracles to your hand. Exhaust.'
+      description: 'Unplayable. When drawn, Exhaust this card, then add {magic.count} Miracles to your hand.'
     DevaForm:
       name: 'Deva Form'
       description: "Ethereal. At the start of your turn, gain Energy and increase this gain."
@@ -1909,7 +1909,7 @@ cards:
       description: 'Deal {damage} damage. Exit your stance.'
     EmptyMind:
       name: 'Empty Mind'
-      description: 'Exit your stance. Draw {draw} cards.'
+      description: 'Draw {draw} cards. Exit your stance.'
     Eruption:
       name: 'Eruption'
       description: 'Deal {damage} damage. Enter Wrath.'
@@ -1936,7 +1936,7 @@ cards:
       description: 'Retain. Deal {damage} damage {attack_times} times.'
     FollowUp:
       name: 'Follow-Up'
-      description: 'Deal {damage} damage. If the previous card played this turn was an Attack, gain 1 Energy.'
+      description: 'Deal {damage} damage. If the last card played was an Attack, gain 1 Energy.'
     ForeignInfluence:
       name: 'Foreign Influence'
       description: Choose 1 of 3 attacks from any color to add to your hand. Exhaust.
@@ -2024,7 +2024,7 @@ cards:
       description: 'Retain. Deal {damage} damage. Retaining this card reduces its cost by 1.'
     SashWhip:
       name: 'Sash Whip'
-      description: 'Deal {damage} damage. If the previous card played this turn was an Attack, apply {magic.weak} Weak.'
+      description: 'Deal {damage} damage. If the last card played was an Attack, apply {magic.weak} Weak.'
     Scrawl:
       name: 'Scrawl'
       description: 'Draw cards until your hand is full. Exhaust.'

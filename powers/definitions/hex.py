@@ -1,35 +1,29 @@
-"""Hex Power - Causes player to spawn Dazed cards when playing skills."""
-from engine.runtime_api import add_action, add_actions
-from powers.base import Power, StackType
+"""Hex adds Dazed to the draw pile when the owner plays a non-Attack."""
+
+from actions.card_lifecycle import AddCardAction
+from engine.runtime_api import add_actions
+from powers.base import Power
 from utils.registry import register
+from utils.types import CardType, PilePosType
 
 
 @register("power")
 class HexPower(Power):
-    """Hex causes the player to add a Dazed card to their discard pile
-    whenever they play a Skill card.
-    
-    This is a debuff power typically applied by the Chosen enemy.
-    """
-    
+    name = "Hex"
+    is_buff = False
+    is_debuff = True
+
     def __init__(self, amount: int = 1, owner=None):
         super().__init__(amount=amount, owner=owner)
-        self.name = "Hex"
-        self.is_buff = False
-        self.is_debuff = True
-        self.stack_type = StackType.INTENSITY
-    
+
     def get_description(self) -> str:
-        return f"Whenever you play a Skill, add {self.amount} Dazed card(s) to your discard pile."
-    
+        return f"Whenever you play a non-Attack card, shuffle {self.amount} Dazed into your draw pile."
+
     def on_card_play(self, card, targets) -> None:
-        """Trigger when a card is played - add Dazed if it's a Skill."""
-        from utils.types import CardType
-        from engine.game_state import game_state
-        from cards.colorless import Dazed
-        
-        if hasattr(card, 'card_type') and card.card_type == CardType.SKILL:
-            for _ in range(self.amount):
-                dazed = Dazed()
-                if game_state and game_state.player:
-                    game_state.player.card_manager.piles['discard_pile'].append(dazed)
+        from cards.colorless.dazed import Dazed
+
+        if card.card_type != CardType.ATTACK:
+            add_actions([
+                AddCardAction(card=Dazed(), dest_pile="draw_pile", position=PilePosType.RANDOM)
+                for _ in range(self.amount)
+            ])

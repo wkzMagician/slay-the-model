@@ -404,6 +404,10 @@ class GameState:
                         if any(card is request.card for card in hand):
                             request.effect.execute()
                     continue
+                if self.current_combat is not None and self.player is not None:
+                    hooks = (getattr(relic, "on_card_queue_idle", None) for relic in self.player.relics)
+                    if any(hook() for hook in hooks if callable(hook)):
+                        continue
                 return None
 
             self.action_queue.execute_next()

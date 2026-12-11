@@ -1078,7 +1078,7 @@ cards:
       description: 造成 {damage} 点伤害。牌组中每张含“打击”的牌额外造成 {magic.strike_damage} 点伤害。
     PowerThrough:
       name: 硬撑
-      description: 获得 {block} 点格挡。向手牌添加 2 张伤口。
+      description: 向手牌添加 2 张伤口。获得 {block} 点格挡。
     Rage:
       name: 狂怒
       description: 本回合每当打出攻击牌时，获得 {block} 点格挡。
@@ -1850,7 +1850,7 @@ cards:
       description: 保留。进入愤怒。消耗。
     CrushJoints:
       name: 粉碎关节
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是技能牌，给予{magic.vuln}层易伤。
+      description: 造成{damage}点伤害。如果打出的上一张牌是技能牌，给予{magic.vuln}层易伤。
     CutThroughFate:
       name: 斩破命运
       description: 造成{damage}点伤害。预见{magic.scry}。抽{draw}张牌。
@@ -1862,7 +1862,7 @@ cards:
       description: 获得{block}点格挡。
     DeusExMachina:
       name: 机械降神
-      description: 不能被打出。当你抽到这张牌时，将{magic.count}张奇迹加入你的手牌。消耗。
+      description: 不能被打出。当你抽到这张牌时，先消耗它，再将{magic.count}张奇迹加入你的手牌。
     DevaForm:
       name: 天人形态
       description: 虚无。在你的回合开始时获得能量，并提高此效果。
@@ -1877,7 +1877,7 @@ cards:
       description: 造成{damage}点伤害。退出当前姿态。
     EmptyMind:
       name: 化智为空
-      description: 退出当前姿态。抽{draw}张牌。
+      description: 抽{draw}张牌。退出当前姿态。
     Eruption:
       name: 暴怒
       description: 造成{damage}点伤害。进入愤怒。
@@ -1904,7 +1904,7 @@ cards:
       description: 保留。造成{damage}点伤害{attack_times}次。
     FollowUp:
       name: 追击
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是攻击牌，获得1点能量。
+      description: 造成{damage}点伤害。如果打出的上一张牌是攻击牌，获得1点能量。
     ForeignInfluence:
       name: 他山之石
       description: 从任意颜色的 3 张攻击牌中选择 1 张加入手牌。消耗。
@@ -1992,7 +1992,7 @@ cards:
       description: 保留。造成{damage}点伤害。每当这张牌被保留时，其耗能减少1。
     SashWhip:
       name: 腰带抽打
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是攻击牌，给予{magic.weak}层虚弱。
+      description: 造成{damage}点伤害。如果打出的上一张牌是攻击牌，给予{magic.weak}层虚弱。
     Scrawl:
       name: 潦草急就
       description: 抽牌直到你的手牌已满。消耗。

@@ -19,14 +19,13 @@ class CrushJoints(Card):
     base_magic = {"vuln": 1}
     upgrade_magic = {"vuln": 2}
     text_name = "Crush Joints"
-    text_description = "Deal {damage} damage. If the previous card played this turn was a Skill, apply {magic.vuln} Vulnerable."
+    text_description = "Deal {damage} damage. If the last card played was a Skill, apply {magic.vuln} Vulnerable."
 
     def on_play(self, targets: List = []):
         target = targets[0] if targets else None
         super().on_play(targets)
-        player = game_state_module.game_state.player
-        discard = [] if player is None else player.card_manager.get_pile("discard_pile")
-        previous = discard[-1] if discard else None
+        combat = game_state_module.game_state.current_combat
+        previous = combat.combat_state.last_played_card if combat is not None else None
         if target is None or previous is None or getattr(previous, "card_type", None) != CardType.SKILL:
             return
         amount = self.get_magic_value("vuln")
