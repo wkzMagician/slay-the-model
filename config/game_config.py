@@ -12,6 +12,7 @@ class GameConfig:
             "character": "Ironclad",
             "ascension": 0,
             "daily_run": False,
+            "secret_portal_enabled": True,
             "seen_bosses": None,
             "highest_unlocked_ascension": {},
             "select_overflow": "truncate",
@@ -64,6 +65,7 @@ class GameConfig:
         self.character = defaults["character"]
         self.ascension = defaults["ascension"]
         self.daily_run = bool(defaults["daily_run"])
+        self.secret_portal_enabled = bool(defaults["secret_portal_enabled"])
         # Older configurations use the fully seen encounter profile.
         seen_bosses = defaults["seen_bosses"]
         if seen_bosses is not None and (

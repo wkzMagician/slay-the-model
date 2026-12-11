@@ -16,7 +16,6 @@ from engine.input_protocol import InputRequest, InputSubmission
 from engine.message_bus import MessageBus
 from engine.runtime_context import RuntimeContext
 from engine.event_pool_state import EventPoolState
-from engine.run_clock import RunClock
 from engine.random_streams import RandomStreams, using_streams
 from utils.result_types import GameTerminalState
 from config.game_config import GameConfig
@@ -73,7 +72,6 @@ class GameState:
         # Key tracking for treasure events
         self.sapphire_key_picked = False
         self.skip_to_boss = False
-        self.run_clock = RunClock()
 
         # Tiny Chest relic tracking
         self.event_room_counter = 0
@@ -150,14 +148,6 @@ class GameState:
         self.card_rarity_offset = max(-40, min(5, 5 - int(value)))
 
     @property
-    def elapsed_time(self) -> float:
-        return self.run_clock.elapsed
-
-    @elapsed_time.setter
-    def elapsed_time(self, seconds: float) -> None:
-        self.run_clock.elapsed = seconds
-
-    @property
     def highest_unlocked_ascension(self) -> int:
         values = self.config.highest_unlocked_ascension
         character = self.player.namespace.lower()
@@ -165,8 +155,6 @@ class GameState:
 
     def begin_run(self) -> None:
         self.event_pool_state.reset(self.config.seed)
-        self.run_clock.reset()
-        self.run_clock.start()
 
     def publish_message(self, message, *, followups: list["Action"] | None = None) -> None:
         """Publish a runtime message and append its actions to the chosen queue."""
@@ -328,7 +316,6 @@ class GameState:
         
         self.event_pool_state.enter_act(self.current_act)
         self.random_streams.enter_act(self.current_act)
-        self.run_clock.start()
         self.map_manager = MapManager(self.random_streams.map_seed(self.current_act),
                                       act_id=self.current_act, random_streams=self.random_streams)
         self.map_manager.encounter_pool.prepare_chapter(

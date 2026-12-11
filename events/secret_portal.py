@@ -1,7 +1,4 @@
-"""Event: Secret Portal - Act 3 Shrine Event.
-
-Skip to boss if 800+ seconds elapsed.
-"""
+"""Event: Secret Portal - optional Act 3 Shrine Event."""
 
 from actions.display import DisplayTextAction, InputRequestAction
 from actions.misc import SkipToBossAction
@@ -19,8 +16,7 @@ class SecretPortal(Event):
 
     @classmethod
     def can_appear(cls) -> bool:
-        """Only appears if 800+ seconds (13:20) elapsed."""
-        return game_state.current_act == 3 and game_state.elapsed_time >= 800
+        return game_state.current_act == 3 and getattr(game_state.config, "secret_portal_enabled", True)
 
     def trigger(self) -> None:
         actions = []
