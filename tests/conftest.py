@@ -10,6 +10,7 @@ if str(ROOT) not in sys.path:
 
 from config.game_config import GameConfig
 import engine.game_state as game_state_module
+import engine.run_checkpoint as run_checkpoint
 
 
 def _build_test_config() -> GameConfig:
@@ -31,8 +32,13 @@ def seed(request):
     return request.param
 
 
+@pytest.fixture(scope="session")
+def checkpoint_dir(tmp_path_factory):
+    return tmp_path_factory.mktemp("checkpoints")
+
+
 @pytest.fixture(autouse=True)
-def reset_global_game_state(monkeypatch):
+def reset_global_game_state(monkeypatch, checkpoint_dir):
     """Restore the real engine.game_state module and reset the singleton."""
     original_load = GameConfig.load
 
@@ -42,6 +48,7 @@ def reset_global_game_state(monkeypatch):
         return original_load(config_path)
 
     monkeypatch.setattr(GameConfig, "load", staticmethod(_load_test_config))
+    monkeypatch.setattr(run_checkpoint, "CHECKPOINT_DIR", checkpoint_dir)
     sys.modules["engine.game_state"] = game_state_module
     game_state_module.game_state.__init__()
     yield

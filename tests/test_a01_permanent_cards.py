@@ -197,8 +197,12 @@ def test_note_accepts_ordinary_curse_and_excludes_bottled_and_protected(monkeypa
     protected = card("CurseOfTheBell")
     player = deck(bottled, protected, regret)
     requests = enter_event(monkeypatch, a_note_for_yourself.ANoteForYourself(), [0], [0])
-    assert len(requests[1].options) == 1
+    assert len(requests[1].options) == 2
     assert regret not in player.deck and bottled in player.deck and protected in player.deck
+    assert a_note_for_yourself._load_stored_card() is None
+    room = game_state.current_room
+    assert room is not None
+    room.leave()
     stored = a_note_for_yourself._load_stored_card()
     assert stored is not None and stored["name"] == "Regret"
 

@@ -5,7 +5,6 @@ from typing import cast
 
 import pytest
 
-from actions.card import AddCardAction, RemoveCardAction
 from actions.display import InputRequestAction
 from cards.colorless.doubt import Doubt
 from cards.ironclad.inflame import Inflame
@@ -13,18 +12,13 @@ from cards.ironclad.iron_wave import IronWave
 from cards.ironclad.strike import Strike
 from engine.card_pools import current_pools, original_id, original_rarity
 from engine.game_state import game_state
-from events.a_note_for_yourself import ANoteForYourself, StoreCardForFutureAction
+from events.a_note_for_yourself import ANoteForYourself
 from events.match_and_keep import _generate_card_pairs
 from events.we_meet_again import WeMeetAgain
 from potions.ironclad import BloodPotion
 from tests.test_combat_utils import create_test_helper
 from tests.test_designer_joust_protocol import choose, next_menu, open_event
 from utils.types import RarityType
-
-
-def _requests_in(actions) -> list[InputRequestAction]:
-    found = [action for action in actions if isinstance(action, InputRequestAction)]
-    return [cast(InputRequestAction, action) for action in found]
 
 
 def _options(event) -> list:
@@ -134,39 +128,26 @@ def test_we_meet_again_rechecks_payment_before_giving_a_relic():
     assert room.should_leave
 
 
-def test_note_defaults_to_iron_wave_and_stores_the_card_you_leave(monkeypatch, tmp_path):
-    helper = create_test_helper()
-    player = helper.create_player()
+def test_note_offers_default_card_before_permanent_selection(monkeypatch, tmp_path):
+    player = create_test_helper().create_player()
     strike = Strike()
     doubt = Doubt()
     player.deck.extend([strike, doubt])
     storage = tmp_path / "note.json"
     monkeypatch.setattr("events.a_note_for_yourself.STORAGE_FILE", storage)
 
-    options = _options(ANoteForYourself())
-    trades = [option for option in options if option.actions]
+    room = open_event(ANoteForYourself())
+    choose(0)
+    assert len(next_menu().options) == 3
+    received = player.deck[-1]
+    assert isinstance(received, IronWave)
+    assert received.upgrade_level == 0 and received.damage == 5
 
-    assert len(trades) == 1
-    picker = _requests_in(trades[0].actions)[0]
-    removed = [
-        next(action.card for action in option.actions if isinstance(action, RemoveCardAction))
-        for option in picker.options
-    ]
-    assert removed == [strike, doubt]
-    added = next(
-        action.card
-        for action in picker.options[0].actions
-        if isinstance(action, AddCardAction)
-    )
-    assert isinstance(added, IronWave)
-    assert added.upgrade_level == 0
-    assert added.damage == 5
-
-    for action in picker.options[0].actions:
-        action.execute()
-
-    assert strike not in player.deck
-    assert any(isinstance(card, IronWave) and card.upgrade_level == 0 for card in player.deck)
+    choose(0)
+    assert game_state.drive_actions() is None and room.should_leave
+    assert player.deck == [doubt, received]
+    assert not storage.exists()
+    room.leave()
     saved = storage.read_text(encoding="utf-8")
     assert '"namespace": "ironclad"' in saved
     assert '"name": "Strike"' in saved
@@ -176,9 +157,9 @@ def test_note_defaults_to_iron_wave_and_stores_the_card_you_leave(monkeypatch, t
 def test_note_returns_the_stored_card_from_its_namespace(monkeypatch, tmp_path):
     import cards.silent.strike  # noqa: F401
 
-    helper = create_test_helper()
-    player = helper.create_player()
-    player.deck.append(Strike())
+    player = create_test_helper().create_player()
+    original = Strike()
+    player.deck.append(original)
     storage = tmp_path / "note.json"
     storage.write_text(
         '{"stored_card": {"namespace": "ironclad", "name": "Strike", "upgrade_level": 1}}',
@@ -186,35 +167,36 @@ def test_note_returns_the_stored_card_from_its_namespace(monkeypatch, tmp_path):
     )
     monkeypatch.setattr("events.a_note_for_yourself.STORAGE_FILE", storage)
 
-    options = _options(ANoteForYourself())
-    picker = _requests_in(next(option.actions for option in options if option.actions))[0]
-    added = next(
-        action.card
-        for action in picker.options[0].actions
-        if isinstance(action, AddCardAction)
-    )
-
-    assert isinstance(added, Strike)
-    assert added.namespace == "ironclad"
-    assert added.__class__.__module__ == "cards.ironclad.strike"
-    assert added.upgrade_level == 1
-    assert added.damage == 9
-    assert any(isinstance(action, StoreCardForFutureAction) for action in picker.options[0].actions)
+    room = open_event(ANoteForYourself())
+    choose(0)
+    assert len(next_menu().options) == 2
+    received = player.deck[-1]
+    assert received is not original and isinstance(received, Strike)
+    assert received.namespace == "ironclad"
+    assert received.__class__.__module__ == "cards.ironclad.strike"
+    assert received.upgrade_level == 1 and received.damage == 9
+    choose(1)
+    assert game_state.drive_actions() is None and room.should_leave
+    assert player.deck == [original]
 
 
-def test_note_hides_the_trade_when_every_card_is_protected(monkeypatch, tmp_path):
-    helper = create_test_helper()
-    player = helper.create_player()
+def test_note_can_exchange_with_no_removable_cards_before_receipt(monkeypatch, tmp_path):
+    player = create_test_helper().create_player()
     from engine.card_pools import definitions
 
-    player.deck.append(definitions()["AscendersBane"].make_card())
-    monkeypatch.setattr("events.a_note_for_yourself.STORAGE_FILE", tmp_path / "note.json")
+    protected = definitions()["AscendersBane"].make_card()
+    player.deck.append(protected)
+    storage = tmp_path / "note.json"
+    monkeypatch.setattr("events.a_note_for_yourself.STORAGE_FILE", storage)
 
-    options = _options(ANoteForYourself())
-
-    assert options
-    assert all(not option.actions for option in options)
-    assert not (tmp_path / "note.json").exists()
+    room = open_event(ANoteForYourself())
+    choose(0)
+    assert len(next_menu().options) == 1
+    choose(0)
+    assert game_state.drive_actions() is None and room.should_leave
+    assert player.deck == [protected]
+    room.leave()
+    assert '"name": "IronWave"' in storage.read_text(encoding="utf-8")
 
 
 def test_note_stays_hidden_on_ascension_15():

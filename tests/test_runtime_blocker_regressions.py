@@ -19,6 +19,7 @@ from engine.game_flow import GameFlow
 from engine.input_protocol import InputRequest
 from engine.game_state import game_state as state
 from engine.random_streams import ROOM_DOMAINS, StreamRandom
+from entities.collection import Collection
 from events.dead_adventurer import DeadAdventurer
 from events.hypnotizing_mushrooms import HypnotizingColoredMushrooms
 from events.mind_bloom import MindBloom
@@ -516,11 +517,10 @@ def test_encounter_pool_roundtrip_preserves_rng_and_factory_tables(act):
 
 
 def save_fixture_path(monkeypatch, tmp_path):
-    import actions.display as display
-    actions_dir = tmp_path / 'actions'
-    actions_dir.mkdir()
-    monkeypatch.setattr(display, '__file__', str(actions_dir / 'display.py'))
-    return tmp_path / 'savegame.pkl'
+    import engine.run_checkpoint as checkpoints
+
+    monkeypatch.setattr(checkpoints, "CHECKPOINT_DIR", tmp_path)
+    return checkpoints.checkpoint_path(state)
 
 
 @pytest.mark.parametrize('act', [1, 2, 3, 4])
@@ -535,8 +535,12 @@ def test_native_save_writes_complete_snapshot_without_changing_rng(monkeypatch, 
     assert target.stat().st_size > 100
     assert list(pickletools.genops(target.read_bytes()))[-1][0].name == 'STOP'
     assert before == (random.getstate(), state.map_manager.encounter_pool.rng.getstate())
-    assert not list(tmp_path.glob('.savegame-*.tmp'))
-    # Full GameState deserialization is separately tracked as RUN-042.
+    assert not list(tmp_path.glob('.*.tmp'))
+    with target.open('rb') as stream:
+        restored = pickle.load(stream)
+    assert restored.current_act == act
+    assert len(restored.player.relics) == len(state.player.relics)
+    assert restored.player.relics.limit == cast(Collection, state.player.relics).limit
 
 
 @pytest.mark.parametrize('failure', ['dump', 'replace'])
@@ -553,6 +557,6 @@ def test_failed_save_preserves_old_snapshot_and_cleans_temporary_file(monkeypatc
     else:
         monkeypatch.setattr(os, 'replace', fail_replace)
     with pytest.raises((pickle.PicklingError, OSError), match='controlled'):
-        MenuAction(InputRequest(options=[]))._save_game({'local': 'fixture'})
+        MenuAction(InputRequest(options=[]))._save_game(state)
     assert target.read_bytes() == b'previous snapshot'
-    assert not list(tmp_path.glob('.savegame-*.tmp'))
+    assert not list(tmp_path.glob('.*.tmp'))

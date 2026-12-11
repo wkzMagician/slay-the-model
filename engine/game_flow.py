@@ -55,10 +55,7 @@ class GameFlow:
         while self.flow_phase != "finished":
             result = self._execute_next_phase(game_state)
             if isinstance(result, GameTerminalState):
-                if result == GameTerminalState.GAME_EXIT:
-                    self._handle_game_exit()
-                elif result == GameTerminalState.GAME_LOSE:
-                    self._handle_game_over()
+                self._handle_terminal_result(result)
                 break
 
     def _execute_next_phase(self, game_state):
@@ -108,6 +105,9 @@ class GameFlow:
             return None
 
         cur_room = self._select_next_room(game_state)
+        if isinstance(cur_room, GameTerminalState):
+            self.flow_phase = "finished"
+            return cur_room
         if cur_room is None:
             self.flow_phase = "complete_act"
             return None
@@ -194,6 +194,9 @@ class GameFlow:
         while game_state.current_act == current_act:
             # Select next room from map
             cur_room = self._select_next_room(game_state)
+            if isinstance(cur_room, GameTerminalState):
+                self._handle_terminal_result(cur_room)
+                return cur_room == GameTerminalState.GAME_WIN
             if cur_room is None:
                 # No more rooms available
                 break
@@ -212,16 +215,15 @@ class GameFlow:
             
             # Check for game end conditions
             if isinstance(result, GameTerminalState):
-                if result == GameTerminalState.GAME_EXIT:
-                    self._handle_game_exit()
-                    return False
-                elif result == GameTerminalState.GAME_LOSE:
-                    self._handle_game_over()
-                    return False
+                self._handle_terminal_result(result)
+                return result == GameTerminalState.GAME_WIN
             
             # Handle results from rooms
             if not isinstance(result, GameTerminalState):
                 result = game_state.drive_actions()
+            if isinstance(result, GameTerminalState):
+                self._handle_terminal_result(result)
+                return result == GameTerminalState.GAME_WIN
             
             # Leave the room (cleanup)
             cur_room.leave()
@@ -315,7 +317,9 @@ class GameFlow:
         # Use SelectMapNodeAction to handle selection
         select_action = SelectMapNodeAction()
         select_action.execute()
-        game_state.drive_actions()
+        result = game_state.drive_actions()
+        if isinstance(result, GameTerminalState):
+            return result
         
         # After execution, get the current room from game_state
         room = game_state.current_room
@@ -324,6 +328,9 @@ class GameFlow:
     
     def _handle_game_over(self):
         """Handle player death/game over."""
+        from engine.run_checkpoint import retire_checkpoint
+
+        retire_checkpoint(game_state)
         tui_print(t('ui.game_over', default='\n=== GAME OVER ==='))
         tui_print(t('ui.death_message', default='You have fallen in the Spire...'))
         tui_print(t('ui.floor_reached', floor=game_state.current_floor, 
@@ -338,8 +345,19 @@ class GameFlow:
     
     def _handle_game_won(self):
         """Handle game victory."""
+        from engine.run_checkpoint import retire_checkpoint
+
+        retire_checkpoint(game_state)
         tui_print(t('ui.game_won', default='\n=== VICTORY! ==='))
         tui_print(t('ui.victory_message', default='You have conquered the Spire!'))
         tui_print(t('ui.congratulations', default='Congratulations!'))
         flush_runtime_events()
+
+    def _handle_terminal_result(self, result: GameTerminalState) -> None:
+        if result == GameTerminalState.GAME_EXIT:
+            self._handle_game_exit()
+        elif result == GameTerminalState.GAME_LOSE:
+            self._handle_game_over()
+        elif result == GameTerminalState.GAME_WIN:
+            self._handle_game_won()
 

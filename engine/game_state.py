@@ -21,6 +21,8 @@ from utils.result_types import GameTerminalState
 from config.game_config import GameConfig
 import os
 import time
+from copy import copy
+from uuid import uuid4
 
 from rooms.base import Room
 from .combat_state import CombatState
@@ -101,6 +103,8 @@ class GameState:
 
         # Current room tracking
         self.current_room: Optional[Room] = None
+        self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
         
         # Global action queue - shared across all rooms and events
         from actions.base import ActionQueue
@@ -139,6 +143,41 @@ class GameState:
         self.pending_input_request = None
         self.terminal_state = None
 
+    def __getstate__(self) -> dict:
+        """Capture gameplay state without live input, callbacks or an API client."""
+        transient = {
+            "action_queue", "active_card_plays", "pending_card_plays", "pending_turn_end_cards",
+            "pending_turn_start_actions", "pending_input_request", "terminal_state", "event_stack",
+            "decision_engine", "message_bus", "runtime_context", "room_checkpoint_pending",
+        }
+        snapshot = {
+            key: value for key, value in vars(self).items()
+            if key not in transient and not callable(value)
+        }
+        config = copy(self.config)
+        config.ai = {**config.ai, "api_key": ""}
+        snapshot["config"] = config
+        return snapshot
+
+    def __setstate__(self, snapshot: dict) -> None:
+        from actions.base import ActionQueue
+
+        vars(self).update(snapshot)
+        if "checkpoint_id" not in snapshot:
+            self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
+        self.action_queue = ActionQueue()
+        self.active_card_plays = []
+        self.pending_card_plays = []
+        self.pending_turn_end_cards = []
+        self.pending_turn_start_actions = []
+        self.pending_input_request = None
+        self.terminal_state = None
+        self.event_stack = []
+        self.decision_engine = None
+        self.message_bus = MessageBus()
+        self.runtime_context = RuntimeContext(game_state=self)
+
     @property
     def card_chance_common_counter(self) -> int:
         return 5 - self.card_rarity_offset
@@ -149,6 +188,8 @@ class GameState:
 
     def begin_run(self) -> None:
         self.event_pool_state.reset(self.config.seed)
+        self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
 
     def publish_message(self, message, *, followups: list["Action"] | None = None) -> None:
         """Publish a runtime message and append its actions to the chosen queue."""
@@ -325,6 +366,7 @@ class GameState:
         """Run actions until queue drains or the game reaches a terminal state."""
         while True:
             if self.terminal_state is not None:
+                self.room_checkpoint_pending = False
                 result = self.terminal_state
                 self.terminal_state = None
                 self.pending_turn_start_actions = []
@@ -389,6 +431,16 @@ class GameState:
                     hooks = (getattr(relic, "on_card_queue_idle", None) for relic in self.player.relics)
                     if any(hook() for hook in hooks if callable(hook)):
                         continue
+                if self.room_checkpoint_pending:
+                    import pickle
+                    from engine.run_checkpoint import save_checkpoint
+                    from engine.runtime_events import emit_text
+
+                    self.room_checkpoint_pending = False
+                    try:
+                        save_checkpoint(self)
+                    except (OSError, pickle.PickleError, AttributeError, TypeError) as error:
+                        emit_text(f"Could not save the room checkpoint: {error}")
                 return None
 
             self.action_queue.execute_next()

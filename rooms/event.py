@@ -120,6 +120,13 @@ class EventRoom(Room):
         if getattr(event, "event_ended", False):
             self.should_leave = True
 
+    def leave(self):
+        if self.should_leave:
+            on_leave = getattr(self.triggered_event, "on_room_leave", None)
+            if callable(on_leave):
+                on_leave()
+        super().leave()
+
     def _empty_pool_result(self) -> None:
         """Return the explicit runtime result for an empty event pool."""
         emit_text(

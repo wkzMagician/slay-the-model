@@ -228,8 +228,8 @@ events:
 
       你说怎么样？ 想不想试一下？”'
   a_note_for_yourself:
-    choose_detail: "交出牌组中一张可移除且未瓶装的牌，获得 {received}。"
-    exchange_detail: "移除 {given} 并留给未来的一局。获得 {received}。"
+    choose_detail: "获得 {received}，然后从牌组中留下一张可移除且未瓶装的牌。"
+    leave_detail: "移除 {given} 并留给未来的一局。"
     title: 留给自己的讯息
     take_and_give: 取之与之
     ignore: 无视

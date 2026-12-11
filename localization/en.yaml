@@ -234,8 +234,8 @@ events:
 
       "Whad''ya say?"'
   a_note_for_yourself:
-    choose_detail: "Obtain {received} in exchange for a removable, non-bottled card from your deck."
-    exchange_detail: "Remove {given} and store it for a future run. Obtain {received}."
+    choose_detail: "Obtain {received}, then leave a removable, non-bottled card from your deck."
+    leave_detail: "Remove {given} and leave it for a future run."
     title: A Note For Yourself
     take_and_give: Take and Give
     ignore: Ignore
