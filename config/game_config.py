@@ -14,7 +14,6 @@ class GameConfig:
             "daily_run": False,
             "secret_portal_enabled": True,
             "seen_bosses": None,
-            "highest_unlocked_ascension": {},
             "select_overflow": "truncate",
             "auto_select": False,  # Auto select for all modes (human, ai, debug)
             "human": {
@@ -74,10 +73,6 @@ class GameConfig:
         ):
             raise ValueError("seen_bosses must be a list of encounter names")
         self.seen_bosses = None if seen_bosses is None else frozenset(seen_bosses)
-        self.highest_unlocked_ascension = {
-            str(character).lower(): int(level)
-            for character, level in defaults["highest_unlocked_ascension"].items()
-        }
         self.select_overflow = defaults["select_overflow"]
         self.auto_select = defaults["auto_select"]
         self.human = defaults["human"]

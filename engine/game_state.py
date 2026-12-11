@@ -147,12 +147,6 @@ class GameState:
     def card_chance_common_counter(self, value: int) -> None:
         self.card_rarity_offset = max(-40, min(5, 5 - int(value)))
 
-    @property
-    def highest_unlocked_ascension(self) -> int:
-        values = self.config.highest_unlocked_ascension
-        character = self.player.namespace.lower()
-        return int(values.get(character, 20))
-
     def begin_run(self) -> None:
         self.event_pool_state.reset(self.config.seed)
 

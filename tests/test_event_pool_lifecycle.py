@@ -172,26 +172,30 @@ def test_colosseum_uses_strict_original_map_midpoint():
     assert not TheColosseum.can_appear()
 
 
-@pytest.mark.parametrize(('ascension', 'highest', 'daily', 'expected'), [
-    (0, 0, False, True), (0, 20, True, False), (1, 0, False, False),
-    (14, 14, False, False), (14, 15, False, True), (15, 20, False, False),
+@pytest.mark.parametrize(('ascension', 'daily', 'expected'), [
+    (0, False, True), (0, True, False), (1, False, True),
+    (14, False, True), (15, False, False), (20, False, False),
 ])
-def test_note_unlock_conditions(ascension: int, highest: int, daily: bool, expected: bool):
+def test_note_uses_current_ascension(ascension: int, daily: bool, expected: bool):
     from events.a_note_for_yourself import ANoteForYourself
     game_state.ascension = ascension
     game_state.config.daily_run = daily
-    game_state.config.highest_unlocked_ascension = {game_state.player.namespace.lower(): highest}
     assert ANoteForYourself.can_appear() is expected
 
 
 @pytest.mark.parametrize("character", ["Ironclad", "Silent", "Defect", "Watcher"])
-def test_missing_character_unlock_defaults_to_ascension_20(character):
+def test_legacy_unlock_setting_does_not_limit_ascension(character, tmp_path):
     from events.a_note_for_yourself import ANoteForYourself
     from player.player_factory import create_player
 
-    game_state.config = GameConfig(character=character, highest_unlocked_ascension={})
-    game_state.player = create_player(character)
-    assert game_state.ascension == 0
-    assert game_state.highest_unlocked_ascension == 20
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        f"character: {character}\nascension: 20\nhighest_unlocked_ascension: {{{character}: 0}}\n",
+        encoding="utf-8",
+    )
+    game_state.config = GameConfig.load(config_path)
+    assert game_state.config.ascension == 20
+    game_state.player = create_player(character, ascension=game_state.config.ascension)
+    assert not hasattr(game_state.config, "highest_unlocked_ascension")
     game_state.ascension = 14
     assert ANoteForYourself.can_appear()

@@ -125,9 +125,7 @@ class ANoteForYourself(Event):
     
     @classmethod
     def can_appear(cls) -> bool:
-        if game_state.config.daily_run or game_state.ascension >= 15:
-            return False
-        return game_state.ascension == 0 or game_state.ascension < game_state.highest_unlocked_ascension
+        return not game_state.config.daily_run and game_state.ascension < 15
 
     def trigger(self) -> None:
         actions = []
