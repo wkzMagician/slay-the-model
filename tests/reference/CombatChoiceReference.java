@@ -25,13 +25,24 @@ public class CombatChoiceReference {
         }
     }
 
+    static class QuietHand extends CardGroup {
+        QuietHand() { super(CardGroupType.HAND); }
+        public void refreshHandLayout() {}
+        public void applyPowers() {}
+        public void glowCheck() {}
+    }
+
+    static class QuietSound extends com.megacrit.cardcrawl.audio.SoundMaster {
+        public long play(String key) { return 0; }
+    }
+
     public static void main(String[] args) throws Exception {
         RewardReference.setup();
         Graphics previous = Gdx.graphics;
         Gdx.graphics = (Graphics) Proxy.newProxyInstance(
             CombatChoiceReference.class.getClassLoader(), new Class[]{Graphics.class},
             (proxy, method, values) -> {
-                if (method.getName().equals("getDeltaTime")) return 0.01f;
+                if (method.getName().equals("getDeltaTime")) return 1.0f / 60;
                 return method.invoke(previous, values);
             }
         );
@@ -87,8 +98,10 @@ public class CombatChoiceReference {
         for (String id : SpecialCardReference.metadata.keySet()) {
             CardLibrary.cards.put(id, SpecialCardReference.card(id));
         }
+        com.megacrit.cardcrawl.core.CardCrawlGame.sound =
+            (QuietSound) RewardReference.u.allocateInstance(QuietSound.class);
         for (String color : new String[]{"RED", "GREEN", "BLUE", "PURPLE"}) {
-            for (String variant : new String[]{"default", "ATTACK", "SKILL", "POWER"}) {
+            for (String variant : new String[]{"default", "ATTACK", "SKILL", "POWER", "COLORLESS"}) {
                 for (long seed : new long[]{0, 42, 20261112}) {
                     SpecialCardReference.preparePools(color);
                     SpecialCardReference.Trace rng = new SpecialCardReference.Trace(seed);
@@ -96,8 +109,14 @@ public class CombatChoiceReference {
                     AbstractDungeon.cardRng = new RewardReference.Trace(seed + 1);
                     RecordingScreen screen = (RecordingScreen) RewardReference.u.allocateInstance(RecordingScreen.class);
                     AbstractDungeon.cardRewardScreen = screen;
+                    AbstractDungeon.player.powers = new ArrayList<>();
+                    AbstractDungeon.player.hand = new QuietHand();
+                    AbstractDungeon.effectList.clear();
+                    int copies = seed == 42 && !variant.equals("default") ? 2 : 1;
                     DiscoveryAction action = variant.equals("default")
-                        ? new DiscoveryAction() : new DiscoveryAction(AbstractCard.CardType.valueOf(variant), 1);
+                        ? new DiscoveryAction() : variant.equals("COLORLESS")
+                        ? new DiscoveryAction(true, copies)
+                        : new DiscoveryAction(AbstractCard.CardType.valueOf(variant), copies);
                     action.update();
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("kind", "discovery");
@@ -108,8 +127,23 @@ public class CombatChoiceReference {
                     List<String> ids = new ArrayList<>();
                     for (AbstractCard card : screen.generated) ids.add(card.cardID);
                     row.put("cards", ids);
-                    row.put("calls", rng.calls);
+                    row.put("calls", new ArrayList<>(rng.calls));
                     row.put("state", RewardReference.state(rng));
+                    boolean skip = seed == 0 && screen.skippableValue;
+                    row.put("skip", skip);
+                    row.put("copies", copies);
+                    screen.discoveryCard = skip ? null : screen.generated.get(0);
+                    action.update();
+                    row.put("receipt_state", RewardReference.state(rng));
+                    int updates = 2;
+                    while (!action.isDone && updates < 100) {
+                        action.update();
+                        ++updates;
+                    }
+                    if (!action.isDone || updates != 16) throw new AssertionError(updates);
+                    row.put("hand", AbstractDungeon.player.hand.group.stream().map(c -> c.cardID).toList());
+                    row.put("end_state", RewardReference.state(rng));
+                    row.put("next_target", rng.random(0, 2));
                     output.add(row);
                 }
             }

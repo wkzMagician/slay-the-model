@@ -34,6 +34,21 @@ def _pick_distinct(ids, seen, rng):
     raise RuntimeError("Card selection duplicate rejection exceeded its safety limit")
 
 
+def fixed_choice_ids(total, namespaces, rarities, card_types, pool_kind, rng):
+    ids = current_pools().candidates(
+        namespaces, rarities, card_types, pool_kind=pool_kind, exclude_starter=True,
+    )
+    seen = set()
+    result = []
+    for _ in range(min(total, len(set(ids)))):
+        card_id = _pick_distinct(ids, seen, rng)
+        if card_id is None:
+            break
+        seen.add(card_id)
+        result.append(card_id)
+    return result
+
+
 def fixed_choices(total, namespaces, rarities, card_types, pool_kind, rng):
     if namespaces and any(namespace not in NAMESPACES for namespace in namespaces):
         from utils.random import get_random_card
@@ -48,18 +63,8 @@ def fixed_choices(total, namespaces, rarities, card_types, pool_kind, rng):
                 selected.append(card.idstr)
                 result.append(card)
         return result
-    ids = current_pools().candidates(
-        namespaces, rarities, card_types, pool_kind=pool_kind, exclude_starter=True,
-    )
-    seen = set()
-    result = []
-    for _ in range(min(total, len(set(ids)))):
-        card_id = _pick_distinct(ids, seen, rng)
-        if card_id is None:
-            break
-        seen.add(card_id)
-        result.append(definitions()[card_id].make_card())
-    return result
+    ids = fixed_choice_ids(total, namespaces, rarities, card_types, pool_kind, rng)
+    return [definitions()[card_id].make_card() for card_id in ids]
 
 
 def neow_choices(total, namespace, rare_only=False):

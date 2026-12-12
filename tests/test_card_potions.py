@@ -71,7 +71,6 @@ def _potion_request(potion_type: type[Potion], bark: bool):
     potion_type().on_use([])
     game_state.action_queue.execute_next()
     queued = game_state.action_queue.queue
-    assert len(queued) == 1
     action = queued.pop(0)
     assert isinstance(action, InputRequestAction)
     selection = cast(InputRequestAction, action)

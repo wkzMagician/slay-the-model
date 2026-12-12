@@ -25,6 +25,7 @@ class Discovery(Card):
         super().on_play(targets)
         add_actions([
             ChooseAddRandomCardAction(
+                selection_kind="discovery",
                 total=3,
                 must_select=True,
                 cost_until_end_of_turn=0,

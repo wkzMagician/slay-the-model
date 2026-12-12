@@ -7,7 +7,7 @@ from utils.registry import register
 from utils.types import CardType, PilePosType, RarityType
 from utils.random import get_card_reward_options
 from engine.random_streams import get_rng
-from engine.card_generation import fixed_choices, foreign_choices, library_choices, neow_choices
+from engine.card_generation import fixed_choice_ids, fixed_choices, foreign_choices, library_choices, neow_choices
 from engine.card_rewards import card_reward_count
 from engine.card_pools import purgeable_deck_cards
 if TYPE_CHECKING:
@@ -303,7 +303,43 @@ class ChooseExhaustCardAction(Action):
         )
         add_action(select_action, to_front=True)
 
-@register("action")      
+class _FinishDiscoveryAction(Action):
+    # Original DiscoveryAction takes 16 updates at a fixed 1/60 s step.
+    # The first opens the menu, leaving 15 independent groups of three.
+    HIDDEN_GROUPS = 15
+
+    def __init__(self, namespace: str | None, card_type: CardType | None):
+        self.namespace = namespace
+        self.card_type = card_type
+        self.remaining = self.HIDDEN_GROUPS
+
+    def _sample_group(self) -> None:
+        fixed_choice_ids(
+            3, [self.namespace] if self.namespace else None, None,
+            [self.card_type] if self.card_type else None, "combat", get_rng("card_random"),
+        )
+        self.remaining -= 1
+
+    def before_adding_cards(self) -> None:
+        if self.remaining == self.HIDDEN_GROUPS:
+            self._sample_group()
+
+    def execute(self) -> None:
+        while self.remaining:
+            self._sample_group()
+
+
+class _AddDiscoveredCardAction(AddCardAction):
+    def __init__(self, card: "Card", finish: _FinishDiscoveryAction):
+        super().__init__(card, dest_pile="hand")
+        self.finish = finish
+
+    def execute(self):
+        self.finish.before_adding_cards()
+        super().execute()
+
+
+@register("action")
 class ChooseAddRandomCardAction(Action):
     """Choose once from random candidates and add independent copies to a pile.
     
@@ -349,7 +385,7 @@ class ChooseAddRandomCardAction(Action):
             candidates = foreign_choices(self.total)
         elif self.selection_kind == "neow":
             candidates = neow_choices(self.total, self.namespace, self.rarity == RarityType.RARE)
-        elif self.selection_kind == "fixed":
+        elif self.selection_kind in ("fixed", "discovery"):
             candidates = fixed_choices(
                 self.total, [self.namespace] if self.namespace else None,
                 [self.rarity] if self.rarity else None,
@@ -359,6 +395,7 @@ class ChooseAddRandomCardAction(Action):
             )
         else:
             raise ValueError(f"Unknown card choice protocol: {self.selection_kind}")
+        finish = _FinishDiscoveryAction(self.namespace, self.card_type) if self.selection_kind == "discovery" else None
         for random_card in candidates:
             # Apply a temporary cost override to the generated card.
             if self.cost_until_end_of_turn is not None and random_card.cost >= 0:
@@ -368,7 +405,8 @@ class ChooseAddRandomCardAction(Action):
                 Option(
                     name = option,
                     actions = [
-                        AddCardAction(card=random_card.copy(), dest_pile=self.pile)
+                        _AddDiscoveredCardAction(random_card.copy(), finish) if finish is not None
+                        else AddCardAction(card=random_card.copy(), dest_pile=self.pile)
                         for _ in range(self.copies)
                     ]
                 )
@@ -381,7 +419,10 @@ class ChooseAddRandomCardAction(Action):
             max_select = 1,
             must_select = self.must_select,
         )
-        add_action(select_action, to_front=True)
+        if finish is not None:
+            add_actions([select_action, finish], to_front=True)
+        else:
+            add_action(select_action, to_front=True)
 
 @register("action")
 class ChooseReplaceCardAction(Action):

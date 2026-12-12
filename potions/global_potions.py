@@ -29,6 +29,7 @@ class AttackPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.ATTACK,
@@ -65,6 +66,7 @@ class ColorlessPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             namespace="colorless",
@@ -201,6 +203,7 @@ class PowerPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.POWER,
@@ -222,6 +225,7 @@ class SkillPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.SKILL,
