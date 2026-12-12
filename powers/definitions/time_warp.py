@@ -1,13 +1,12 @@
 """Time Warp power for Time Eater boss.
 
 Whenever the player plays a certain number of cards (x12), 
-ends their turn and the owner gains 1 Strength.
+ends their turn and all enemies gain 2 Strength.
 """
-from engine.runtime_api import add_action, add_actions
-from typing import List
-from actions.base import Action
+from engine.runtime_api import add_actions
 from actions.combat import ApplyPowerAction, EndTurnAction
 from powers.base import Power, StackType
+from utils.combat import living_enemies
 from utils.registry import register
 from tui.print_utils import tui_print
 from localization import LocalStr
@@ -18,11 +17,11 @@ class TimeWarpPower(Power):
     """Time Warp - Time Eater's signature power.
     
     Whenever the player plays 12 cards, ends their turn 
-    and the owner gains 1 Strength.
+    and all enemies gain 2 Strength.
     """
     
     name = "Time Warp"
-    description = "Whenever you play 12 cards, end your turn and gain 1 Strength."
+    description = "Whenever you play 12 cards, end your turn and all enemies gain 2 Strength."
     stack_type = StackType.INTENSITY
     observes_all_player_card_plays = True
     is_buff = True
@@ -77,29 +76,17 @@ class TimeWarpPower(Power):
             tui_print(
                 t(
                     "powers.TimeWarpPower.trigger",
-                    default="Time Warp triggers! Turn ended and Time Eater gains Strength!",
+                    default="Time Warp triggers! Turn ended and all enemies gain Strength!",
                 )
             )
             
-            # Return actions: end turn and gain strength
-            actions = []
-            
-            # End player turn using EndTurnAction
-            actions.append(EndTurnAction())
-            
-            # Time Eater gains 1 Strength
-            if self.owner:
-                from powers.definitions.strength import StrengthPower
-                actions.append(ApplyPowerAction(
-                    StrengthPower(amount=1, owner=self.owner),
-                    self.owner
-                ))
-            
-            from engine.game_state import game_state
-            
-            add_actions(actions)
-            
-            return
+            from powers.definitions.strength import StrengthPower
+
+            add_actions([
+                EndTurnAction(),
+                *(ApplyPowerAction(StrengthPower(amount=2), enemy, source=enemy)
+                  for enemy in living_enemies()),
+            ])
         return
     @property
     def counter(self) -> int:

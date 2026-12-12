@@ -9,10 +9,11 @@ different behavior:
 - Gremlin Wizard: Charges for big attack
 """
 from engine.random_streams import get_rng
-from engine.runtime_api import add_actions
+from engine.runtime_api import add_action, add_actions
 
 from typing import List
 
+from actions.base import LambdaAction
 from actions.combat import (
     ApplyPowerAction,
     AttackAction,
@@ -75,11 +76,12 @@ class MadGremlinScratchIntention(Intention):
     
     def __init__(self, enemy: Enemy):
         super().__init__("mad_gremlin_scratch", enemy)
-        self.base_damage = 5
+        from engine.game_state import game_state
+
+        self.base_damage = 5 if game_state.ascension >= 2 else 4
     
     def execute(self) -> None:
         """Deal damage to player."""
-        from engine.game_state import game_state
         from engine.game_state import game_state
         add_actions(
         [
@@ -94,23 +96,25 @@ class MadGremlinScratchIntention(Intention):
 
 
 class ShieldGremlinProtectIntention(Intention):
-    """Shield Gremlin gains block."""
+    """Give Block to a random eligible ally, or to the source if alone."""
     
     def __init__(self, enemy: Enemy):
         super().__init__("shield_gremlin_protect", enemy)
         self.base_block = 6
     
     def execute(self) -> None:
-        from engine.game_state import game_state
+        add_action(LambdaAction(self._grant_block))
 
-        combat = game_state.current_combat
+    def _grant_block(self) -> None:
+        from utils.combat import living_enemies
+
         allies = [
-            enemy for enemy in combat.enemies
-            if enemy is not self.enemy and enemy.is_alive
+            enemy for enemy in living_enemies()
+            if enemy is not self.enemy
             and (enemy.current_intention is None or enemy.current_intention.name != "escape")
-        ] if combat is not None else []
+        ]
         target = get_rng("ai").choice(allies) if allies else self.enemy
-        add_actions([GainBlockAction(block=self.base_block, target=target, source=self.enemy)])
+        GainBlockAction(block=self.base_block, target=target, source=self.enemy).execute()
 
 
 class ShieldGremlinBashIntention(Intention):

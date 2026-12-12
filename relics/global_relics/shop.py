@@ -2,14 +2,16 @@
 Shop Relics
 Relics available only at shop.
 """
+from engine.messages import DamageResolvedMessage
 from engine.random_streams import StreamRandom, get_rng
+from engine.subscriptions import MessagePriority, subscribe
 from engine.runtime_api import add_action, add_actions
 from typing import List, cast
 from actions.base import Action, LambdaAction
 from actions.card import ChooseAddRandomCardAction, ChooseCopyCardAction, ChooseObtainCardAction, DrawCardsAction
 from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDamageAction, ApplyPowerAction, ModifyMaxHpAction
 from relics.base import Relic
-from utils.types import RarityType, CardType
+from utils.types import RarityType
 from utils.registry import register
 
 # Reward actions are imported lazily inside methods.
@@ -73,7 +75,7 @@ class DollysMirror(Relic):
         
     def on_obtain(self):
         from engine.game_state import game_state
-        add_actions([ChooseCopyCardAction(pile='deck', copies=1)])
+        add_actions([ChooseCopyCardAction(pile="deck", copies=1, dest_pile="deck")])
         return
 @register("relic")
 class FrozenEye(Relic):
@@ -96,13 +98,14 @@ class HandDrill(Relic):
         super().__init__()
         self.rarity = RarityType.SHOP
 
-    def on_damage_dealt(self, damage, target, source=None, card=None, damage_type="direct"):
+    @subscribe(DamageResolvedMessage, priority=MessagePriority.PLAYER_RELIC)
+    def on_damage_resolved(self, result: DamageResolvedMessage):
+        from enemies.base import Enemy
         from engine.game_state import game_state
-        add_actions(
-        [ApplyPowerAction(power="Vulnerable", target=target,
-                                 amount=2, duration=2)]
-        )
-        return
+
+        if result.block_broken and result.source is game_state.player and isinstance(result.target, Enemy):
+            add_action(ApplyPowerAction(power="Vulnerable", target=result.target, amount=2, duration=2))
+
 
 @register("relic")
 class LeesWaffle(Relic):
@@ -207,10 +210,9 @@ class SlingOfCourage(Relic):
     def on_combat_start(self, floor: int):
         """Start Elite combats with 2 Strength"""
         from engine.game_state import game_state
-        from utils.types import CombatType
         
         combat = game_state.current_combat
-        if combat is not None and combat.combat_type == CombatType.ELITE:
+        if combat is not None and combat.elite_trigger:
             player = game_state.player
             if player is None:
                 return
@@ -257,33 +259,6 @@ class Toolbox(Relic):
         add_action(ChooseAddRandomCardAction(namespace="colorless", must_select=True))
 
 
-@register("relic")
-class StrikeDummy(Relic):
-    """Strike cards deal 3 additional damage."""
-    
-    def __init__(self):
-        super().__init__()
-        self.rarity = RarityType.SHOP
-    
-    def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Add 3 damage to Strike cards."""
-        if card and hasattr(card, 'card_type') and card.card_type == CardType.ATTACK:
-            # Check if it's a Strike card by name pattern or card_id
-            if hasattr(card, 'card_id') and 'strike' in card.card_id.lower():
-                return base_damage + 3
-        return base_damage
-
-
-@register("relic")
-class PotionBeltShop(Relic):
-    """Gain 2 additional potion slots."""
-    
-    def __init__(self):
-        super().__init__()
-        self.rarity = RarityType.SHOP
-    
-    def on_obtain(self):
-        """Increase potion slots by 2."""
-        from engine.game_state import game_state
-        game_state.player.potion_slots += 2
-        return
+# Retain these module names for relics serialized before the definitions were unified.
+from relics.global_relics.common import PotionBelt as PotionBeltShop
+from relics.global_relics.uncommon import StrikeDummy as StrikeDummy

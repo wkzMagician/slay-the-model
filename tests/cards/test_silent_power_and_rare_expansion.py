@@ -39,7 +39,7 @@ class TestSilentPowerAndRareExpansion:
         assert len(self.player.potions) == 1
         assert card in self.player.card_manager.get_pile('exhaust_pile')
 
-    def test_distraction_queues_random_skill_choice(self):
+    def test_distraction_adds_random_skill(self):
         self.helper.start_combat([])
         card = Distraction()
         self.helper.add_card_to_hand(card)

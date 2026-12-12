@@ -10,7 +10,7 @@ from utils.registry import register
 class InfiniteBladesPower(Power):
     name = "Infinite Blades"
     description = "At the start of your turn, add 1 Shiv into your hand."
-    stack_type = StackType.PRESENCE
+    stack_type = StackType.INTENSITY
     is_buff = True
 
     def __init__(self, amount: int = 1, duration: int = -1, owner=None):
@@ -19,5 +19,4 @@ class InfiniteBladesPower(Power):
     def on_turn_start(self):
         from cards.colorless.shiv import Shiv
 
-        add_actions([AddCardAction(card=Shiv(), dest_pile="hand")])
-        return
+        add_actions([AddCardAction(card=Shiv(), dest_pile="hand") for _ in range(self.amount)])

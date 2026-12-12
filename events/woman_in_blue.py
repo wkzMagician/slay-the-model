@@ -5,7 +5,7 @@ from engine.runtime_api import add_action, add_actions, publish_message, request
 from events.base_event import Event
 from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import LoseGoldAction, AddRandomPotionAction
+from actions.reward import LoseGoldAction, OfferRandomPotionRewardsAction
 from actions.combat import LoseHPAction
 from events.event_pool import register_event
 from localization import LocalStr
@@ -50,9 +50,11 @@ class WomanInBlueEvent(Event):
             options.append(Option(
                 name=LocalStr("events.woman_in_blue.buy", count=count),
                 detail=LocalStr("events.woman_in_blue.buy_detail", count=count, cost=cost),
-                actions=[LoseGoldAction(amount=cost),
-                         *[AddRandomPotionAction(character=game_state.player.character, uniform=True) for _ in range(count)],
-                         LambdaAction(self.end_event)],
+                actions=[
+                    LoseGoldAction(amount=cost),
+                    OfferRandomPotionRewardsAction(count, character=game_state.player.character),
+                    LambdaAction(self.end_event),
+                ],
             ))
 
         leave_damage = (game_state.player.max_hp + 19) // 20 if game_state.ascension >= 15 else 0

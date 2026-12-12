@@ -1,6 +1,6 @@
 """Choke debuff for follow-up damage on card plays."""
 
-from actions.combat import DealDamageAction
+from actions.combat import LoseHPAction
 from powers.base import Power, StackType
 from utils.registry import register
 
@@ -22,4 +22,4 @@ class ChokePower(Power):
         from engine.runtime_api import add_actions
         from engine.game_state import game_state
 
-        add_actions([DealDamageAction(damage=self.amount, target=self.owner, source=game_state.player, card=card)])
+        add_actions([LoseHPAction(amount=self.amount, target=self.owner, source=game_state.player, card=card)])

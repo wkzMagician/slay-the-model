@@ -30,7 +30,7 @@ class DarkEmbrace(Card):
 
         actions = []
         # Apply DarkEmbracePower
-        actions.append(ApplyPowerAction(power="DarkEmbracePower", target=target, amount=0, duration=-1))
+        actions.append(ApplyPowerAction(power="DarkEmbracePower", target=target, amount=1, duration=-1))
 
         from engine.game_state import game_state
 

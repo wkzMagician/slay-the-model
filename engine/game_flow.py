@@ -48,23 +48,64 @@ class GameFlow:
         - Player dies (DEATH)
         """
         game_state.begin_run()
-        try:
-            # Display game welcome messages
-            self._display_welcome()
-            self.flow_phase = "init_act"
-            self.phase_act = None
+        self._display_welcome()
+        self.flow_phase = "init_act"
+        self.phase_act = None
+        self._run_phases(game_state)
 
-            while self.flow_phase != "finished":
-                result = self._execute_next_phase(game_state)
-                if isinstance(result, GameTerminalState):
-                    if result == GameTerminalState.GAME_EXIT:
-                        self._handle_game_exit()
-                    elif result == GameTerminalState.GAME_LOSE:
-                        self._handle_game_over()
+    def launch(self, game_state, load_id: str | None = None):
+        """Choose a local run in human mode, or resume the requested run directly."""
+        from uuid import UUID
+        from engine.input_protocol import InputRequest, abandon_confirmation
+        from engine.run_checkpoint import CheckpointError, abandon_checkpoint, list_checkpoints, load_checkpoint
+        from utils.option import Option
+
+        if load_id is None and game_state.config.mode == "human":
+            files = list_checkpoints()
+            show_menu = bool(files)
+            while show_menu:
+                options = [Option(LocalStr("ui.new_run"), [])]
+                options.extend(Option(LocalStr("ui.continue_run", run_id=path.stem), []) for path in files)
+                options.extend(Option(LocalStr("ui.abandon_saved_run", run_id=path.stem), []) for path in files)
+                request = InputRequest(title=LocalStr("ui.choose_run"), options=options,
+                                       request_type="startup", allow_menu=False)
+                index, = game_state.runtime_context.default_resolve_human_selection(request)
+                if not index:
                     break
+                if index > len(files):
+                    selected = files[index - len(files) - 1]
+                    confirm = abandon_confirmation(selected.stem, cancel_actions=[], confirm_actions=[])
+                    choice, = game_state.runtime_context.default_resolve_human_selection(confirm)
+                    if choice == 1 and abandon_checkpoint(UUID(selected.stem)):
+                        self._handle_terminal_result(GameTerminalState.GAME_ABANDONED)
+                        files = list_checkpoints()
+                    continue
+                selected = files[index - 1]
+                try:
+                    self.flow_phase = load_checkpoint(game_state, selected.stem)
+                except CheckpointError as error:
+                    tui_print(t("ui.load_failed", error=error))
+                    flush_runtime_events()
+                    continue
+                load_id = selected.stem
+                break
+        elif load_id is not None:
+            self.flow_phase = load_checkpoint(game_state, load_id)
+        if load_id is None:
+            self.start_game(game_state)
+            return
+        self.current_room = game_state.current_room if self.flow_phase == "enter_room" else None
+        self.phase_act = getattr(getattr(game_state, "map_manager", None), "act_id", None)
+        tui_print(t("ui.loaded_run", floor=game_state.current_floor, seed=game_state.config.seed_code))
+        flush_runtime_events()
+        self._run_phases(game_state)
 
-        finally:
-            game_state.run_clock.stop()
+    def _run_phases(self, game_state):
+        while self.flow_phase != "finished":
+            result = self._execute_next_phase(game_state)
+            if isinstance(result, GameTerminalState):
+                self._handle_terminal_result(result)
+                break
 
     def _execute_next_phase(self, game_state):
         """Advance the global game flow by one explicit phase."""
@@ -96,6 +137,8 @@ class GameFlow:
 
     def _execute_neo_room_phase(self, game_state):
         """Run the special Neo room once at the start of act 1."""
+        from engine.run_checkpoint import save_boundary
+        save_boundary(game_state, "neo_room")
         result = self._start_neo_room()
         if isinstance(result, GameTerminalState):
             self.flow_phase = "finished"
@@ -112,7 +155,12 @@ class GameFlow:
             self.flow_phase = "complete_act"
             return None
 
+        from engine.run_checkpoint import save_boundary
+        save_boundary(game_state, "select_room")
         cur_room = self._select_next_room(game_state)
+        if isinstance(cur_room, GameTerminalState):
+            self.flow_phase = "finished"
+            return cur_room
         if cur_room is None:
             self.flow_phase = "complete_act"
             return None
@@ -199,6 +247,9 @@ class GameFlow:
         while game_state.current_act == current_act:
             # Select next room from map
             cur_room = self._select_next_room(game_state)
+            if isinstance(cur_room, GameTerminalState):
+                self._handle_terminal_result(cur_room)
+                return cur_room == GameTerminalState.GAME_WIN
             if cur_room is None:
                 # No more rooms available
                 break
@@ -217,16 +268,15 @@ class GameFlow:
             
             # Check for game end conditions
             if isinstance(result, GameTerminalState):
-                if result == GameTerminalState.GAME_EXIT:
-                    self._handle_game_exit()
-                    return False
-                elif result == GameTerminalState.GAME_LOSE:
-                    self._handle_game_over()
-                    return False
+                self._handle_terminal_result(result)
+                return result == GameTerminalState.GAME_WIN
             
             # Handle results from rooms
             if not isinstance(result, GameTerminalState):
                 result = game_state.drive_actions()
+            if isinstance(result, GameTerminalState):
+                self._handle_terminal_result(result)
+                return result == GameTerminalState.GAME_WIN
             
             # Leave the room (cleanup)
             cur_room.leave()
@@ -244,10 +294,8 @@ class GameFlow:
         VictoryRoom (Acts 3-4) handles its own completion via the room itself.
         Returns True if game should continue to next act.
         """
-        from rooms.treasure import TreasureRoom
-        
-        # Check if can advance to next act
-        if game_state.current_act == 4: # this means act3 finish!
+        # The departing room has already set the destination chapter.
+        if game_state.current_act == 4:
             if not game_state.has_all_keys:
                 # No keys - game victory after Act 3
                 self._handle_game_won()
@@ -320,7 +368,9 @@ class GameFlow:
         # Use SelectMapNodeAction to handle selection
         select_action = SelectMapNodeAction()
         select_action.execute()
-        game_state.drive_actions()
+        result = game_state.drive_actions()
+        if isinstance(result, GameTerminalState):
+            return result
         
         # After execution, get the current room from game_state
         room = game_state.current_room
@@ -329,6 +379,9 @@ class GameFlow:
     
     def _handle_game_over(self):
         """Handle player death/game over."""
+        from engine.run_checkpoint import retire_checkpoint
+
+        retire_checkpoint(game_state)
         tui_print(t('ui.game_over', default='\n=== GAME OVER ==='))
         tui_print(t('ui.death_message', default='You have fallen in the Spire...'))
         tui_print(t('ui.floor_reached', floor=game_state.current_floor, 
@@ -343,8 +396,22 @@ class GameFlow:
     
     def _handle_game_won(self):
         """Handle game victory."""
+        from engine.run_checkpoint import retire_checkpoint
+
+        retire_checkpoint(game_state)
         tui_print(t('ui.game_won', default='\n=== VICTORY! ==='))
         tui_print(t('ui.victory_message', default='You have conquered the Spire!'))
         tui_print(t('ui.congratulations', default='Congratulations!'))
         flush_runtime_events()
+
+    def _handle_terminal_result(self, result: GameTerminalState) -> None:
+        if result == GameTerminalState.GAME_ABANDONED:
+            tui_print(t("ui.run_abandoned"))
+            flush_runtime_events()
+        elif result == GameTerminalState.GAME_EXIT:
+            self._handle_game_exit()
+        elif result == GameTerminalState.GAME_LOSE:
+            self._handle_game_over()
+        elif result == GameTerminalState.GAME_WIN:
+            self._handle_game_won()
 

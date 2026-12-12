@@ -6,7 +6,7 @@ from actions.card import ChooseMoveAndSetCostAction
 from cards.base import Card
 from entities.creature import Creature
 from utils.registry import register
-from utils.types import CardType, RarityType
+from utils.types import CardType, PilePosType, RarityType
 
 
 @register("card")
@@ -21,4 +21,6 @@ class Setup(Card):
         super().on_play(targets)
         from engine.runtime_api import add_actions
 
-        add_actions([ChooseMoveAndSetCostAction(src_pile='hand', dst_pile='draw_pile', amount=1)])
+        add_actions([ChooseMoveAndSetCostAction(
+            src_pile="hand", dst_pile="draw_pile", amount=1, position=PilePosType.TOP,
+        )])

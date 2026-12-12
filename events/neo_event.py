@@ -43,8 +43,7 @@ class NeoEvent(Event):
             text_key="events.neo.welcome"
         ))
 
-        # Check if player has reached boss before
-        if game_state.run_history.get("reached_exordium_boss", False):
+        if getattr(game_state.config, "neow_four_choices", True):
             four_blessing_actions = self._show_four_blessings()
             if four_blessing_actions:
                 actions.extend(four_blessing_actions)

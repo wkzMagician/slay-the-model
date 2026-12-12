@@ -1,22 +1,19 @@
-"""
-No Block power for combat effects.
-Prevents gaining block for duration.
-"""
-from __future__ import annotations
-from typing import List
-from actions.base import Action
+"""Temporarily prevents Block from cards."""
+
 from powers.base import Power, StackType
+from utils.damage_phase import DamagePhase
 from utils.registry import register
 
 
 @register("power")
 class NoBlockPower(Power):
-    """Cannot gain block for duration."""
+    """Set card Block to zero after other modifiers."""
 
     name = "No Block"
     description = "Cannot gain block."
     stack_type = StackType.DURATION
     is_buff = False
+    modify_phase = DamagePhase.CAPPING
 
     def __init__(self, amount: int = 0, duration: int = 2, owner=None):
         """
@@ -26,6 +23,5 @@ class NoBlockPower(Power):
         """
         super().__init__(amount=amount, duration=duration, owner=owner)
     
-    def on_gain_block(self, amount: int, source=None, card=None) -> None:
-        """Prevent all block gain."""
-        pass
+    def modify_block_gained(self, base_block: int) -> int:
+        return 0

@@ -8,7 +8,7 @@ from actions.card import AddCardAction
 from actions.combat import LoseMaxHPAction, ModifyMaxHpAction
 from actions.combat_damage import HealAction, LoseHPAction
 from actions.display import InputRequestAction
-from actions.reward import AddGoldAction, LoseGoldAction, LoseRelicAction
+from actions.reward import AddGoldAction, AddRelicAction, LoseGoldAction
 from cards.colorless.decay import Decay
 from cards.colorless.madness import Madness
 from cards.colorless.writhe import Writhe
@@ -19,7 +19,7 @@ from events.pleading_vagrant import PleadingVagrant
 from events.the_nest import TheNest
 from events.winding_halls import WindingHalls
 from localization import LocalStr
-from relics.global_relics.event import GoldenIdol
+from relics.global_relics.event import BloodyIdol, GoldenIdol
 from tests.test_combat_utils import create_test_helper
 
 
@@ -117,15 +117,17 @@ def test_winding_halls_previews_and_applies_rounded_amounts(ascension, maximum, 
 def test_forgotten_altar_has_no_leave_and_keeps_the_three_offerings():
     helper = create_test_helper()
     player = helper.create_player()
-    player.relics.append(GoldenIdol())
+    idol = GoldenIdol()
+    player.relics.append(idol)
     game_state.ascension = 0
 
     options = _options(ForgottenAltar())
 
-    assert options
+    assert len(options) == 3
     assert all(option.actions for option in options)
     assert any(
-        any(isinstance(action, LoseRelicAction) for action in option.actions)
+        any(isinstance(action, AddRelicAction) and action.replacing is idol and isinstance(action.relic, BloodyIdol)
+            for action in option.actions)
         for option in options
     )
     sacrifice = next(

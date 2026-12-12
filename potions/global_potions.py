@@ -2,13 +2,14 @@ from engine.random_streams import get_rng
 # Global Potions - Available to all characters
 from typing import List
 from actions.base import Action, LambdaAction
-from actions.card import ChooseAddRandomCardAction, ChooseReplaceCardAction, DiscardCardAction, DrawCardsAction
+from actions.card import ChooseAddRandomCardAction, DiscardCardAction, DrawCardsAction
+from actions.card_choice import GamblingChipAction
 from actions.combat import DealDamageAction, GainBlockAction, GainEnergyAction, ApplyPowerAction, HealAction
 from actions.display import InputRequestAction
 from actions.misc import EscapeAction
 from actions.reward import AddPotionAction, AddRandomPotionAction
 from potions.base import Potion
-from utils.types import CardType, CombatType, DamageType, RarityType, TargetType
+from utils.types import CardType, DamageType, EnemyType, RarityType, TargetType
 from utils.option import Option
 from utils.random import get_random_card
 from utils.registry import register
@@ -28,6 +29,7 @@ class AttackPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.ATTACK,
@@ -64,6 +66,7 @@ class ColorlessPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             namespace="colorless",
@@ -200,6 +203,7 @@ class PowerPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.POWER,
@@ -221,6 +225,7 @@ class SkillPotion(Potion):
 
     def on_use(self, targets) -> None:
         self.queue_actions([ChooseAddRandomCardAction(
+            selection_kind="discovery",
             pile='hand',
             total=3,
             card_type=CardType.SKILL,
@@ -388,7 +393,7 @@ class GamblersBrew(Potion):
         super().__init__()
 
     def on_use(self, targets) -> None:
-        self.queue_actions([ChooseReplaceCardAction(must_select=False)])
+        self.queue_actions([GamblingChipAction()])
 
 @register("potion")
 class LiquidBronze(Potion):
@@ -417,40 +422,30 @@ class LiquidMemories(Potion):
         self._amount = 1  # Sacred Bark doubles to 2
 
     def on_use(self, targets) -> None:
-        from actions.card import MoveCardAction, SetCostUntilEndOfTurnAction
+        from actions.card import MoveCardAction
         from actions.display import InputRequestAction
         from engine.game_state import game_state
         from localization import LocalStr
         
-        # Build options for each card in discard pile
-        discard_pile = game_state.player.card_manager.get_pile("discard_pile")
-        options = []
-        for card in discard_pile:
-            options.append(Option(
-                name=card.display_name,
-                actions=[
-                    MoveCardAction(card=card, src_pile="discard_pile", dst_pile="hand"),
-                    SetCostUntilEndOfTurnAction(card=card, cost_until_end_of_turn=0),
-                ]
-            ))
-        
-        # Add a "Done" option
-        options.append(Option(
-            name=LocalStr("ui.done"),
-            actions=[]
-        ))
-        
-        # Let player choose which card to return to hand
-        self.queue_actions(
-            [
-                InputRequestAction(
-                    title="Liquid Memories",
-                    options=options,
-                    max_select=max(1, self.amount),
-                    must_select=False,
-                )
-            ]
-        )
+        cards = game_state.player.card_manager.get_pile("discard_pile")
+        amount = self.amount
+        if not cards or amount <= 0:
+            return
+        options = [
+            Option(name=card.display_name, actions=[
+                MoveCardAction(card, src_pile="discard_pile", dst_pile="hand", cost_for_turn=0),
+            ])
+            for card in cards
+        ]
+        if len(options) <= amount:
+            self.queue_actions([action for option in options for action in option.actions])
+            return
+        self.queue_actions([InputRequestAction(
+            title=LocalStr("ui.choose_cards_to_move"),
+            options=options,
+            max_select=amount,
+            must_select=True,
+        )])
 
 @register("potion")
 class RegenPotion(Potion):
@@ -481,17 +476,12 @@ class SmokeBomb(Potion):
         self.queue_actions([EscapeAction()])
 
     def can_use(self, targets) -> bool:
-        if self.event_locked:
-            return False
         from engine.game_state import game_state
 
-        player = getattr(game_state, "player", None)
-        combat = getattr(game_state, "current_combat", None)
-        if player is not None and player.has_power("Surrounded"):
-            return False
-        if combat is not None and getattr(combat, "combat_type", None) == CombatType.BOSS:
-            return False
-        return True
+        combat = game_state.current_combat
+        return (super().can_use(targets) and combat is not None and not combat.combat_ended
+                and not any(enemy.enemy_type == EnemyType.BOSS or enemy.has_power("Back Attack")
+                            for enemy in combat.enemies))
 
 # Rare Potions
 @register("potion")
@@ -562,7 +552,10 @@ class SneckoOil(Potion):
         # Randomize costs of cards in hand (including newly drawn cards)
         for card in game_state.player.card_manager.get_pile("hand"):
             if card._cost >= 0:
-                card.cost_until_end_of_turn = get_rng("card_random").randint(0, 3)
+                cost = get_rng("card_random").randint(0, 3)
+                if cost != card._cost:
+                    card.cost = cost
+                    card.cost_until_end_of_turn = cost
 
 @register("potion")
 class CultistPotion(Potion):
@@ -585,9 +578,17 @@ class EntropicBrew(Potion):
     rarity = RarityType.RARE
     category = "Global"
     name = "Entropic Brew"
+    can_be_used_out_of_combat = True
 
     def __init__(self):
         super().__init__()
+
+    def can_use(self, targets) -> bool:
+        from engine.game_state import game_state
+        from events.we_meet_again import WeMeetAgain
+
+        event = getattr(game_state.current_room, "triggered_event", None)
+        return super().can_use(targets) and not isinstance(event, WeMeetAgain)
 
     def on_use(self, targets) -> None:
         from engine.game_state import game_state

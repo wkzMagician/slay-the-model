@@ -21,6 +21,7 @@ from engine.messages import (
     EnemyHpDepletedMessage,
     EnemyDefeatedMessage,
     DamageDealtMessage,
+    DamageResolvedMessage,
     DirectHpLossMessage,
     EliteVictoryMessage,
     FatalDamageMessage,
@@ -32,6 +33,7 @@ from engine.messages import (
     PhysicalAttackDealtMessage,
     PhysicalAttackTakenMessage,
     PlayerTurnPostDrawMessage,
+    PlayerEndPowersMessage,
     PlayerTurnEndedMessage,
     PlayerTurnStartedMessage,
     PotionUsedMessage,
@@ -75,10 +77,11 @@ class MessageContract:
     param_names: ParameterNames
     binder: Binder
     predicate: Predicate = _ALWAYS
+    alternate: tuple[ParameterNames, Binder] | None = None
 
     def supports(self, param_names: Iterable[str], method_name: str | None = None) -> bool:
         names = tuple(param_names)
-        return self.param_names == names
+        return names == self.param_names or (self.alternate is not None and names == self.alternate[0])
 
 
 def _bind(*value_getters: Callable[[Callable, GameMessage], object]) -> Binder:
@@ -148,6 +151,11 @@ def _build_contracts() -> dict[type[GameMessage], MessageContract]:
         ),
         PlayerTurnEndedMessage: MessageContract(
             message_type=PlayerTurnEndedMessage,
+            param_names=(),
+            binder=_bind(),
+        ),
+        PlayerEndPowersMessage: MessageContract(
+            message_type=PlayerEndPowersMessage,
             param_names=(),
             binder=_bind(),
         ),
@@ -225,6 +233,7 @@ def _build_contracts() -> dict[type[GameMessage], MessageContract]:
             message_type=PowerAppliedMessage,
             param_names=("power", "target"),
             binder=_bind(_POWER, _TARGET),
+            alternate=(("power", "target", "source"), _bind(_POWER, _TARGET, _SOURCE)),
         ),
         HealedMessage: MessageContract(
             message_type=HealedMessage,
@@ -255,6 +264,11 @@ def _build_contracts() -> dict[type[GameMessage], MessageContract]:
             message_type=DamageDealtMessage,
             param_names=("damage", "target", "source", "card", "damage_type"),
             binder=_bind(_AMOUNT, _TARGET, _SOURCE, _CARD, _DAMAGE_TYPE),
+        ),
+        DamageResolvedMessage: MessageContract(
+            message_type=DamageResolvedMessage,
+            param_names=("result",),
+            binder=_bind(lambda _bound_method, message: message),
         ),
         FatalDamageMessage: MessageContract(
             message_type=FatalDamageMessage,
@@ -346,8 +360,6 @@ def invoke_subscription_contract(bound_method: Callable, message: GameMessage, m
     if resolved_method_name is None:
         return None
     param_names = validate_bound_subscription(bound_method, type(message), resolved_method_name)
-    if contract.param_names != param_names:
-        return None
     # A pickup's one-time hook belongs to that acquired instance. Other
     # subscribers still observe every RelicObtainedMessage normally.
     if (isinstance(message, RelicObtainedMessage)
@@ -356,5 +368,7 @@ def invoke_subscription_contract(bound_method: Callable, message: GameMessage, m
         return None
     if not contract.predicate(bound_method, message):
         return None
+    if contract.alternate is not None and param_names == contract.alternate[0]:
+        return contract.alternate[1](bound_method, message)
     return contract.binder(bound_method, message)
 

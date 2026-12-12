@@ -1,15 +1,15 @@
-"""Regression coverage for event branching, run isolation and real elapsed time."""
+"""Regression coverage for event branching and run isolation."""
 import random
 import importlib
 from unittest.mock import patch
 
 import pytest
 
+from config.game_config import GameConfig
 from engine.game_state import game_state
 from engine.event_pool_state import EventPoolState
-from engine.run_clock import RunClock
 from engine.random_streams import RandomStreams, StreamRandom
-from events.event_pool import EventPool
+from events.event_pool import EventPool, event_pool
 from events.secret_portal import SecretPortal
 from events.the_cleric import TheClericEvent
 from rooms.event import EventRoom
@@ -124,50 +124,34 @@ def test_event_room_uses_local_stream_without_losing_pool_consumption(seed, pref
         assert event_state.used_in_act == {selected}
 
 
-def test_clock_waiting_stop_and_reset():
-    now = [100.0]
-    clock = RunClock(lambda: now[0])
-    assert clock.elapsed == 0
-    clock.start()
-    now[0] += 799
-    clock.start()
-    assert clock.elapsed == 799
-    clock.stop()
-    now[0] += 10
-    assert clock.elapsed == 799
-    clock.start()
-    now[0] += 1
-    assert clock.elapsed == 800
-    clock.reset()
-    assert clock.elapsed == 0
-
-
 def test_run_reset_and_chapter_transition_preserve_only_special_usage():
-    now = [0.0]
-    game_state.run_clock = RunClock(lambda: now[0])
     game_state.begin_run()
     state = game_state.event_pool_state
     state.used_in_act.add('ordinary')
     state.used_once.add('special')
-    now[0] = 800
     game_state.current_act = 2
     game_state.initialize_map()
     assert state.used_in_act == set()
     assert state.used_once == {'special'}
-    assert game_state.elapsed_time == 800
     game_state.begin_run()
     assert state.used_once == set()
-    assert game_state.elapsed_time == 0
 
 
-def test_portal_and_cleric_thresholds():
-    game_state.current_act = 3
-    game_state.elapsed_time = 799
-    assert not SecretPortal.can_appear()
-    game_state.elapsed_time = 800
-    assert SecretPortal.can_appear()
-    game_state.current_act = 2
-    assert not SecretPortal.can_appear()
+@pytest.mark.parametrize("enabled", [None, True, False])
+@pytest.mark.parametrize("act", [1, 2, 3, 4])
+def test_secret_portal_eligibility_uses_act_and_config(act, enabled, tmp_path):
+    config_path = tmp_path / "config.yaml"
+    setting = "{}" if enabled is None else f"secret_portal_enabled: {str(enabled).lower()}"
+    config_path.write_text(setting, encoding="utf-8")
+    game_state.config = GameConfig.load(config_path)
+    game_state.current_act = act
+    expected = act == 3 and enabled is not False
+    assert SecretPortal.can_appear() is expected
+    assert any(metadata.event_class is SecretPortal for metadata in event_pool.get_available_events(act)) is expected
+
+
+def test_cleric_gold_threshold():
+    game_state.current_act = 1
     game_state.player.gold = 34
     assert not TheClericEvent.can_appear()
     game_state.player.gold = 35
@@ -188,13 +172,30 @@ def test_colosseum_uses_strict_original_map_midpoint():
     assert not TheColosseum.can_appear()
 
 
-@pytest.mark.parametrize(('ascension', 'highest', 'daily', 'expected'), [
-    (0, 0, False, True), (0, 20, True, False), (1, 0, False, False),
-    (14, 14, False, False), (14, 15, False, True), (15, 20, False, False),
+@pytest.mark.parametrize(('ascension', 'daily', 'expected'), [
+    (0, False, True), (0, True, False), (1, False, True),
+    (14, False, True), (15, False, False), (20, False, False),
 ])
-def test_note_unlock_conditions(ascension: int, highest: int, daily: bool, expected: bool):
+def test_note_uses_current_ascension(ascension: int, daily: bool, expected: bool):
     from events.a_note_for_yourself import ANoteForYourself
     game_state.ascension = ascension
     game_state.config.daily_run = daily
-    game_state.config.highest_unlocked_ascension = {game_state.player.namespace.lower(): highest}
     assert ANoteForYourself.can_appear() is expected
+
+
+@pytest.mark.parametrize("character", ["Ironclad", "Silent", "Defect", "Watcher"])
+def test_legacy_unlock_setting_does_not_limit_ascension(character, tmp_path):
+    from events.a_note_for_yourself import ANoteForYourself
+    from player.player_factory import create_player
+
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        f"character: {character}\nascension: 20\nhighest_unlocked_ascension: {{{character}: 0}}\n",
+        encoding="utf-8",
+    )
+    game_state.config = GameConfig.load(config_path)
+    assert game_state.config.ascension == 20
+    game_state.player = create_player(character, ascension=game_state.config.ascension)
+    assert not hasattr(game_state.config, "highest_unlocked_ascension")
+    game_state.ascension = 14
+    assert ANoteForYourself.can_appear()

@@ -22,6 +22,7 @@ from engine.messages import (
     CombatPreDrawMessage,
     PlayerTurnPostDrawMessage,
     PlayerTurnEndedMessage,
+    PlayerEndPowersMessage,
     PlayerTurnStartedMessage,
     RoundEndedMessage,
 )
@@ -56,6 +57,13 @@ class Combat(Localizable):
         self.player_turn_ended = False
         self._opening_draw_queued = False
         self._opening_extra_draw = 0
+
+    event_elite_trigger = False
+    stolen_gold = 0
+
+    @property
+    def elite_trigger(self) -> bool:
+        return self.combat_type == CombatType.ELITE or self.event_elite_trigger
 
     def add_enemy(self, enemy: Enemy):
         """Add an enemy to combat."""
@@ -407,7 +415,8 @@ class Combat(Localizable):
         """
         from engine.game_state import game_state
 
-         # Trigger end-of-turn effects
+        self.player_turn_ended = True
+        # Relics, pre-card powers and orbs precede queued end-of-turn cards.
         alive_enemies = [e for e in self.enemies if e.hp > 0]
         hand = game_state.player.card_manager.get_pile("hand")
         publish_message(
@@ -415,8 +424,16 @@ class Combat(Localizable):
                 owner=game_state.player,
                 enemies=alive_enemies,
                 hand_cards=list(hand),
+                early_only=True,
             )
         )
+        result = game_state.drive_actions()
+        if result is not None:
+            return result
+
+        if game_state.player.is_dead():
+            return GameTerminalState.GAME_LOSE
+        publish_message(PlayerEndPowersMessage(owner=game_state.player))
         result = game_state.drive_actions()
         if result is not None:
             return result
@@ -467,6 +484,8 @@ class Combat(Localizable):
         """
         from engine.game_state import game_state
         from localization import t
+
+        self.player_turn_ended = True
 
         if getattr(self.combat_state, "skip_enemy_turn_once", False):
             self.combat_state.skip_enemy_turn_once = False
@@ -587,6 +606,10 @@ class Combat(Localizable):
         
         # Check if all enemies are dead
         if not self.enemies or all(e.is_dead() for e in self.enemies):
+            for relic in game_state.player.relics:
+                before_victory = getattr(relic, "on_before_victory", None)
+                if before_victory is not None:
+                    before_victory()
             alive_enemies = [e for e in self.enemies if e.hp > 0]
             publish_message(
                 CombatEndedMessage(
@@ -641,6 +664,7 @@ class Combat(Localizable):
         # Reset combat flags
         self.combat_ended = False
         self.player_turn_ended = False
+        self.stolen_gold = 0
         
         # Reset combat state before any opening relics or powers take effect.
         game_state.player.block = 0
@@ -698,6 +722,7 @@ class Combat(Localizable):
 
     def _start_player_turn(self):
         """Start player turn - draw cards, reset energy, trigger start-of-turn effects"""
+        self.player_turn_ended = False
         self.combat_state.reset_turn_info()
         from engine.game_state import game_state
         from localization import t
@@ -747,7 +772,8 @@ class Combat(Localizable):
 
         if self.combat_state.combat_turn != 0:
             has_barricade = any(p.name == "Barricade" for p in game_state.player.powers)
-            has_blur = any(p.name == "Blur" for p in game_state.player.powers)
+            blur = game_state.player.get_power("Blur")
+            has_blur = blur is not None and blur.duration > 0
             has_calipers = any(
                 getattr(r, "idstr", None) == "Calipers" for r in game_state.player.relics
             )
@@ -757,6 +783,8 @@ class Combat(Localizable):
                 game_state.player.block = max(0, game_state.player.block - 15)
             else:
                 game_state.player.block = 0
+            if has_blur and blur is not None and blur.tick():
+                game_state.player.remove_power(blur)
 
         if draw_count > 0:
             tui_print(f"\n{t('combat.draw_cards', count=draw_count, default=f'Draw {draw_count} cards')}")

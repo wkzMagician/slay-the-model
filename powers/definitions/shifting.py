@@ -36,7 +36,8 @@ class ShiftingPower(Power):
         actions: List[Action] = [
             ApplyPowerAction(
                 StrengthPower(amount=-amount, owner=self.owner),
-                self.owner
+                self.owner,
+                source=self.owner,
             )
         ]
 

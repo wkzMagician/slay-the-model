@@ -6,7 +6,7 @@ CombatChoiceReference.java executes actual MadnessAction.update and
 DiscoveryAction.update methods with headless initialization from
 RewardReference.java and prepared pools from SpecialCardReference.java.
 
-The deterministic gzip contains 180 rows. Madness has 22 prepared hands
+The deterministic gzip contains 192 rows. Madness has 22 prepared hands
 across seeds 0, 1, 42, 999, -1 and 20261112, giving 132 rows. Card metadata
 supplies cost, costForTurn and freeToPlayOnce. Input group order is retained.
 Empty and ineligible hands, single targets, repeated rejection, ten-card
@@ -17,14 +17,14 @@ The Python turn-cost projection uses base cost when its turn override is
 None. Its effective payment getter also incorporates free-once and X energy,
 so the production eligibility test reads the turn-cost fields directly.
 
-Discovery has four colors, default/ATTACK/SKILL/POWER variants and seeds
-0, 42 and 20261112, giving 48 rows. Original card selectors execute with
-prepared catalog cards and pools. A RecordingScreen overrides only
-customCombatOpen to capture generated candidates and skippable. Default
-Discovery is mandatory. Typed generic variants allow skipping. Candidate
-IDs, selection flags, integer calls and final RNG state are compared.
-The screen is allocated with Unsafe. Gdx.graphics delegates to the existing
-headless proxy and supplies deltaTime 0.01 for action duration processing.
+Discovery has 60 rows covering four colors, five variants (the card and
+four potions), and seeds 0, 42 and 20261112. A recording screen captures
+the three candidates and whether the menu allows skipping. The driver
+submits a choice or skips, then runs the original action to completion at
+a fixed 1/60 second step. The checks cover the opening draws, RNG state
+when cards enter the hand, final hand, final RNG state and next target
+index. Seed 42 checks two copies for potions. The hand and sound adapters
+suppress presentation callbacks.
 
 Project integration tests use prepared combat arenas with actual character
 factories, four roles, A0/A20, ordinary/upgraded cards and PlayCardAction.

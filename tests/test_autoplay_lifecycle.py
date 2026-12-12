@@ -362,9 +362,8 @@ def test_necronomicon_does_not_consume_trigger_on_zero_until_played_bash(monkeyp
 
 def test_omniscience_two_plays_resolve_in_order_and_use_one_original(monkeypatch):
     helper, player, enemy, combat, messages = prepare(monkeypatch, energy=4)
-    # CARD-010's hand-vs-draw selection is outside this scheduler regression.
     card = Strike()
-    helper.add_card_to_hand(card)
+    helper.add_card_to_draw_pile(card)
     assert play(helper, Omniscience()) is None
     snapshots = [(m.card, hp) for m, hp, _ in messages if isinstance(m, CardPlayedMessage)]
     assert len(snapshots) == 3

@@ -134,12 +134,21 @@ class RuntimeContext:
 
         base_options = list(request.options or [])
         augmented_options = list(base_options)
+        offered = {
+            id(cast(UsePotionAction, action).potion)
+            for option in base_options for action in option.actions
+            if isinstance(action, UsePotionAction)
+        }
         for potion in list(getattr(player, "potions", []) or []):
+            if id(potion) in offered:
+                continue
             if getattr(potion, "event_locked", False):
                 continue
             if not getattr(potion, "can_be_used_actively", True):
                 continue
             if not getattr(potion, "can_be_used_out_of_combat", False):
+                continue
+            if not potion.can_use([player]):
                 continue
             augmented_options.append(
                 Option(
@@ -245,7 +254,8 @@ class RuntimeContext:
 
         add_creature(getattr(message, "owner", None))
         add_creature(getattr(message, "target", None))
-        add_creature(getattr(message, "source", None))
+        if type(message).__name__ != "PhysicalAttackTakenMessage":
+            add_creature(getattr(message, "source", None))
         add_creature(getattr(message, "creature", None))
 
         for enemy in list(getattr(message, "enemies", []) or []):
@@ -293,7 +303,7 @@ class RuntimeContext:
     def resolve_input_request(self, request: InputRequest) -> InputSubmission:
         """Resolve one declarative input request based on the configured mode."""
         request = self._augment_noncombat_potion_options(request)
-        if request.request_type != "selection":
+        if request.request_type not in ("selection", "confirmation"):
             return InputSubmission([])
 
         options = list(request.options or [])
@@ -506,6 +516,13 @@ class RuntimeContext:
         """Select enabled options while preserving their original indices."""
         options = list(request.options or [])
         enabled_indices = [i for i, option in enumerate(options) if getattr(option, "enabled", True)]
+        costs = request.context.get("knowing_skull_costs")
+        if costs is not None and self.player is not None:
+            leave = len(costs) - 1
+            enabled_indices = [
+                i for i in enabled_indices
+                if i >= leave or self.player.hp > costs[i] + costs[leave]
+            ]
         maximum = len(enabled_indices) if request.max_select == -1 else max(0, request.max_select)
         if maximum == 0 or not enabled_indices:
             return []

@@ -16,7 +16,7 @@ from .act1 import (
 
 # Act 2 Enemies
 from .act2 import (
-    Byrd, Chosen, Mugger, ShelledParasite,
+    Byrd, Chosen, Mugger, ShelledParasite, Bear, Pointy, Romeo,
     SphericGuardian, Centurion, Mystic,
     SnakePlant, Snecko,
     BookOfStabbing, GremlinLeader, Taskmaster,
@@ -67,6 +67,9 @@ __all__ = [
     'Byrd',
     'Chosen',
     'Mugger',
+    'Bear',
+    'Pointy',
+    'Romeo',
     'ShelledParasite',
     'SphericGuardian',
     'Centurion',

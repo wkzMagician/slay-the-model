@@ -28,7 +28,7 @@ def test_mayhem_power_uses_draw_pile_on_turn_start():
     assert top_card not in card_manager.get_pile("hand")
 
 
-def test_mayhem_plays_top_card_before_normal_turn_draw():
+def test_mayhem_plays_the_top_card_remaining_after_normal_turn_draw():
     helper = create_test_helper()
     player = helper.create_player()
     player.base_draw_count = 1
@@ -38,10 +38,10 @@ def test_mayhem_plays_top_card_before_normal_turn_draw():
     card_manager.get_pile("draw_pile").clear()
     card_manager.get_pile("hand").clear()
 
-    drawn_after_mayhem = Strike()
+    drawn_before_mayhem = Strike()
     played_by_mayhem = Zap()
-    card_manager.add_to_pile(drawn_after_mayhem, "draw_pile", PilePosType.TOP)
     card_manager.add_to_pile(played_by_mayhem, "draw_pile", PilePosType.TOP)
+    card_manager.add_to_pile(drawn_before_mayhem, "draw_pile", PilePosType.TOP)
 
     player.add_power(MayhemPower(owner=player))
 
@@ -49,6 +49,6 @@ def test_mayhem_plays_top_card_before_normal_turn_draw():
     helper.game_state.drive_actions()
 
     hand = card_manager.get_pile("hand")
-    assert drawn_after_mayhem in hand
+    assert drawn_before_mayhem in hand
     assert played_by_mayhem not in hand
     assert len(player.orb_manager.orbs) == 1

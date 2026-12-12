@@ -9,7 +9,7 @@ from typing import cast
 
 from relics.base import Relic
 
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.reward import AddRelicAction, LoseRelicAction
@@ -47,6 +47,8 @@ class Nloth(Event):
         
         # Build options - each offered relic as separate choice
         options = []
+        reward = relic_or_circlet(NlothGift())
+        trade = reward.idstr == "NlothGift"
         
         for relic in self.offered_relics:
             # Get relic display name
@@ -54,10 +56,11 @@ class Nloth(Event):
             
             options.append(Option(
                 name=LocalStr('events.nloth.trade', relic=relic_name),
-                detail=LocalStr('events.nloth.trade_detail', relic=relic_name),
+                detail=LocalStr('events.nloth.trade_detail', relic=relic_name) if trade
+                    else LocalStr('events.obtain_relic', relic=reward.local("name")),
                 actions=[
-                    LoseRelicAction(relic=relic),
-                    AddRelicAction(relic=NlothGift())
+                    *([LoseRelicAction(relic=relic)] if trade else []),
+                    AddRelicAction(reward),
                 ]
             ))
         

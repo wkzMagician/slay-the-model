@@ -17,7 +17,7 @@ class Reprogram(Card):
     card_type = CardType.SKILL
     rarity = RarityType.UNCOMMON
 
-    base_cost = 0
+    base_cost = 1
     base_magic = {"focus_loss": 1, "gain": 1}
     upgrade_magic = {"focus_loss": 2, "gain": 2}
 

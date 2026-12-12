@@ -19,4 +19,4 @@ class FlashOfSteel(Card):
     base_damage = 3
     base_draw = 1
 
-    upgrade_damage = 5
+    upgrade_damage = 6

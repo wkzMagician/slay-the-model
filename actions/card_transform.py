@@ -63,40 +63,20 @@ class TransformCardAction(Action):
 
 @register("action")
 class RemoveAllStrikesAction(Action):
-    """Remove all Strike cards from player's deck.
+    """Remove all starter Strikes from the permanent deck."""
 
-    Required:
-        None
-
-    Optional:
-        None
-    """
     def execute(self) -> None:
+        from engine.card_pools import STARTER_STRIKE_IDS, original_id
         from engine.game_state import game_state
-        from cards.namespaces import CARD_NAMESPACES
-        strike_class = CARD_NAMESPACES["ironclad"].get("strike")
 
         if not game_state.player:
             return
 
-        removed_count = 0
-        # Check all piles
-        piles = ['draw_pile', 'hand', 'discard_pile', 'exhaust_pile']
+        add_actions([
+            RemoveCardAction(card, "deck") for card in game_state.player.deck
+            if original_id(card) in STARTER_STRIKE_IDS
+        ], to_front=True)
 
-        for pile_name in piles:
-            if not hasattr(game_state.player, 'card_manager'):
-                continue
-            pile = getattr(game_state.player.card_manager, pile_name, None)
-            if not pile:
-                continue
-
-            # Find all Strike cards in this pile
-            strikes = [card for card in pile if strike_class is not None and isinstance(card, strike_class)]
-            for strike in strikes:
-                game_state.player.card_manager.remove_from_pile(strike, pile_name)
-                removed_count += 1
-
-        print(f"[Event] Removed {removed_count} Strike card(s)")
 
 @register("action")
 class RemoveRandomCardAction(Action):

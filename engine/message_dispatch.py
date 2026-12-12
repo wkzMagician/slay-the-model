@@ -5,7 +5,7 @@ from typing import List
 
 from engine.message_contracts import invoke_subscription_contract
 from engine.message_helpers import as_actions
-from engine.messages import GameMessage, PhysicalAttackTakenMessage
+from engine.messages import AnyHpLostMessage, GameMessage, PhysicalAttackTakenMessage, PlayerTurnEndedMessage
 from engine.subscriptions import iter_bound_subscribers
 
 
@@ -16,18 +16,23 @@ def invoke_subscription(bound_method, message: GameMessage, method_name: str | N
     return as_actions(result)
 
 
-_OWNER_SCOPED_TURN_HOOKS = {"on_turn_start", "on_turn_end"}
-_PLAYER_TURN_MESSAGES = {"PlayerTurnStartedMessage", "PlayerTurnEndedMessage"}
+_OWNER_SCOPED_TURN_HOOKS = {"on_turn_start", "on_turn_end", "on_late_turn_end"}
+_PLAYER_TURN_MESSAGES = {"PlayerTurnStartedMessage", "PlayerTurnEndedMessage", "PlayerEndPowersMessage"}
 
 
 def _owner_hook_applies(participant, message: GameMessage, method_name: str) -> bool:
     """Apply owner checks to hooks that are scoped to a creature."""
-    if (
-        isinstance(message, PhysicalAttackTakenMessage)
-        and method_name == "on_physical_attack_taken"
-        and getattr(participant, "requires_owner_as_attack_target", False)
-    ):
-        return participant.owner is not None and participant.owner is message.target
+    if isinstance(message, PhysicalAttackTakenMessage) and method_name == "on_physical_attack_taken":
+        owner = getattr(participant, "owner", None)
+        if owner is not None or getattr(participant, "requires_owner_as_attack_target", False):
+            return owner is message.target
+        if participant is message.source:
+            return participant is message.target
+    if isinstance(message, AnyHpLostMessage) and getattr(participant, "requires_owner_as_hp_loss_target", False):
+        return participant.owner is message.target
+    if (method_name == "on_turn_end" and isinstance(message, PlayerTurnEndedMessage)
+            and message.early_only and not getattr(participant, "end_turn_before_cards", True)):
+        return False
     if method_name not in _OWNER_SCOPED_TURN_HOOKS:
         return True
     if type(message).__name__ not in _PLAYER_TURN_MESSAGES:

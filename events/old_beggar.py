@@ -39,7 +39,7 @@ class OldBeggar(Event):
                 detail=LocalStr('events.old_beggar.offer_gold_detail'),
                 actions=[
                     LoseGoldAction(amount=75),
-                    ChooseRemoveCardAction()
+                    ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)
                 ],
                 enabled=game_state.player.gold >= 75
             ),

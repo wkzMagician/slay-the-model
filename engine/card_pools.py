@@ -1,20 +1,26 @@
 """Run-owned normal-mode card pools, independent of Python import order.
 
 The fixed source/JDK catalog supplies IDs, pool metadata and library iteration.
-Card effects still belong to the existing Python definitions. Locked profiles
-and deferred special modes have separate implementation/acceptance scopes.
+Card effects belong to the Python definitions. Normal runs use the full
+unlocked catalog for each character.
 """
 from dataclasses import dataclass
 from functools import lru_cache
 import importlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from player.player import Player
 
 from utils.types import CardType, RarityType
 
 COLORS = ("ironclad", "silent", "defect", "watcher")
 NAMESPACES = (*COLORS, "colorless", "curse", "status")
 TIERS = ("COMMON", "UNCOMMON", "RARE")
+STARTER_STRIKE_IDS = frozenset(f"Strike_{color}" for color in "RGBP")
+STARTER_DEFEND_IDS = frozenset(f"Defend_{color}" for color in "RGBP")
 # Independent CardLibrary.curses HashMap iteration, fixed-source/JDK8/17 reference.
 CURSE_TRANSFORM_IDS = (
     "Regret", "Injury", "Shame", "Parasite", "Normality",
@@ -63,6 +69,19 @@ def original_id(card) -> str:
         return value
     project_id = getattr(card, "idstr", None)
     return next((row.id for row in catalog() if row.project_id == project_id), str(project_id))
+
+
+def purgeable_deck_cards(player: "Player", *, exclude_bottled: bool = False):
+    """Return the permanent cards eligible for an effect using getPurgeableCards."""
+    protected = {"Necronomicurse", "CurseOfTheBell", "AscendersBane"}
+    bottled_ids = {
+        id(getattr(relic, "selected_card", None)) for relic in player.relics
+    } if exclude_bottled else set()
+    return [
+        card for card in player.deck
+        if original_id(card) not in protected
+        and (not exclude_bottled or (not card.bottled and id(card) not in bottled_ids))
+    ]
 
 
 def original_rarity(card) -> RarityType:

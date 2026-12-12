@@ -122,18 +122,11 @@ class CharonsAshes(Relic):
         self.rarity = RarityType.RARE
 
     def on_card_exhausted(self, card, source_pile=None):
+        from actions.combat_damage import DamageAllEnemiesAction
         from engine.game_state import game_state
-        if game_state.player is None or not game_state.current_combat:
-            return
-        combat = game_state.current_combat
-        add_actions(
-        [
-            DealDamageAction(damage=3, target=enemy)
-            for enemy in list(combat.enemies)
-            if not enemy.is_dead()
-        ]
-        )
-        return
+
+        if game_state.current_combat is not None:
+            add_action(DamageAllEnemiesAction(damage=3), to_front=True)
 
 @register("relic")
 class MagicFlower(Relic):
@@ -148,7 +141,7 @@ class MagicFlower(Relic):
         from engine.game_state import game_state
         combat = game_state.current_combat
         if base_heal > 0 and combat is not None and not combat.combat_ended:
-            return int(base_heal * 1.5)
+            return (3 * base_heal + 1) // 2
         return base_heal
 
 # Boss Relic
@@ -227,11 +220,15 @@ class OrangePellets(Relic):
         """Reset counters at start of combat"""
         add_actions([LambdaAction(func=lambda: self._reset_counters())])
         return
+
+    def on_player_turn_start(self):
+        self._reset_counters()
+
     def on_card_play(self, card, targets):
         """Track cards played and remove debuffs when all 3 types played"""
         from engine.game_state import game_state
         from utils.types import CardType
-        from actions.combat import RemovePowerAction
+        from actions.combat_status import RemoveDebuffsAction
         
         if card is None:
             return
@@ -246,17 +243,11 @@ class OrangePellets(Relic):
         if (self.power_count > 0 and 
             self.attack_count > 0 and 
             self.skill_count > 0):
-            # Remove all debuffs from player
-            actions = []
             player = game_state.player
             if player is None:
                 return
-            for power in list(player.powers):
-                if not power.is_buff:  # is a debuff
-                    actions.append(RemovePowerAction(power=power.idstr, target=player, is_buff=False))
-            
             self._reset_counters()
-            add_actions(actions)
+            add_action(RemoveDebuffsAction(player))
             return
         return
     def _reset_counters(self):

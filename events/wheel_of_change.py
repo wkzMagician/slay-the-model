@@ -67,7 +67,7 @@ class WheelOfChange(Event):
             ),
             self._build_result_actions(
                 "events.wheel_of_change.result_remove",
-                ChooseRemoveCardAction(),
+                ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True),
             ),
             self._build_result_actions(
                 "events.wheel_of_change.result_damage",

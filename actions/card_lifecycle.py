@@ -1,7 +1,7 @@
 from engine.random_streams import get_rng
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 from actions.base import Action
-from typing import List, Optional, TYPE_CHECKING
+from typing import Callable, List, Optional, TYPE_CHECKING
 from localization import LocalStr, t
 from utils.option import Option
 from utils.registry import register
@@ -179,11 +179,8 @@ class ExhaustCardAction(Action):
         if self.card and game_state.player and hasattr(game_state.player, "card_manager"):
             # Actually exhaust card
             exhausted = game_state.player.card_manager.exhaust(self.card, src=self.source_pile)
-            
-            # Trigger card's on_exhaust method
-            if hasattr(self.card, 'on_exhaust'):
-                self.card.on_exhaust()
             if exhausted:
+                self.card.on_exhaust()
                 publish_message(
                     CardExhaustedMessage(
                         card=self.card,
@@ -256,10 +253,11 @@ class DrawCardsAction(Action):
         count (int): Number of cards to draw
 
     Optional:
-        None
+        after_draw: Receive only the cards drawn by this request, after their draw messages.
     """
-    def __init__(self, count: int):
+    def __init__(self, count: int, *, after_draw: Optional[Callable[[List["Card"]], None]] = None):
         self.count = count
+        self.after_draw = after_draw
 
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -292,6 +290,9 @@ class DrawCardsAction(Action):
                         owner=game_state.player,
                     )
                 )
+            after_draw = getattr(self, "after_draw", None)
+            if cards and after_draw is not None:
+                after_draw(cards)
 
 @register("action")
 class ReplaceCardAction(Action):

@@ -172,14 +172,28 @@ def test_native_events_draw_uniform_potions_before_obtain_constraints(event_name
         calls.append(list(ids))
         return ids[0]
     monkeypatch.setattr(get_rng('potion'), 'choice', choose)
-    selections = iter([count-1 if event_name == 'woman' else 0] + [0]*5)
-    monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [next(selections)])
+    inventory_before = list(game_state.player.potions)
+
+    def select(request):
+        if getattr(request.title, 'key', None) != 'ui.potion_rewards_title':
+            return [count - 1 if event_name == 'woman' else 0]
+        if request.options[0].enabled:
+            return [0]
+        leave_index = next(i for i, option in enumerate(request.options)
+                           if getattr(option.name, 'key', None) == 'ui.leave_potion_rewards')
+        return [leave_index]
+
+    monkeypatch.setattr(game_state, '_resolve_debug_selection', select)
     event = Lab() if event_name == 'lab' else WomanInBlueEvent()
     event.trigger()
     game_state.drive_actions()
     assert calls == [potion_catalog()['pools'][role]]*count
     if blocked == 'sozu':
         assert not game_state.player.potions
+    elif blocked == 'full':
+        assert list(game_state.player.potions) == inventory_before
+    else:
+        assert len(game_state.player.potions) == min(count, game_state.player.potion_limit)
 
 
 def test_elite_and_chest_obtain_share_exhausted_pool_fallback(monkeypatch):

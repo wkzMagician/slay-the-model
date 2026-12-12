@@ -35,6 +35,9 @@ class PerfectedStrike(Card):
         strike_count = sum(1 for card in deck if "Strike" in card.__class__.__name__)
         strike_count += sum(1 for card in draw_pile if "Strike" in card.__class__.__name__)
         strike_count += sum(1 for card in discard_pile if "Strike" in card.__class__.__name__)
+        # The current card is in limbo when its hit is computed.
+        if self in game_state.player.card_manager.get_pile("limbo"):
+            strike_count += 1
 
         additional_damage = strike_count * self.get_magic_value("strike_damage")
 

@@ -263,7 +263,9 @@ def test_existing_event_combat_gold_producers(event_name, idol, ectoplasm, monke
         game_state.action_queue.clear()
         menu.options[0].actions[0].execute()
     fight = next(action for action in game_state.action_queue.queue if isinstance(action, StartFightAction))
-    rewards = [action for action in cast(StartFightAction, fight).victory_actions if isinstance(action, AddGoldAction)]
+    start_fight = cast(StartFightAction, fight)
+    actions = start_fight.victory_rewards if event_name == 'dead_adventurer' else start_fight.victory_actions
+    rewards = [action for action in actions or [] if isinstance(action, AddGoldAction)]
     bases = {'dead_adventurer': [33, 30], 'mysterious_sphere': [50], 'the_colosseum': [100], 'mind_bloom': [25]}[event_name]
     expected = [base + (int(base * .25 + .5) if idol else 0) for base in bases]
     assert [action.amount for action in rewards] == expected

@@ -195,7 +195,7 @@ def test_dark_shackles_returns_strength_at_end_of_turn():
     assert enemy.get_power("Strength Up").amount == 9
 
 
-def test_secret_technique_requires_skill_in_draw_pile():
+def test_secret_technique_can_play_with_no_skill_in_draw_pile():
     helper = create_test_helper()
     player = helper.create_player(energy=3)
     helper.start_combat([helper.create_enemy(Cultist, hp=30)])
@@ -205,14 +205,14 @@ def test_secret_technique_requires_skill_in_draw_pile():
     card = SecretTechnique()
 
     can_play, _ = card.can_play()
-    assert can_play is False
+    assert can_play is True
 
     player.card_manager.add_to_pile(Defend(), "draw_pile", PilePosType.TOP)
     can_play, _ = card.can_play()
     assert can_play is True
 
 
-def test_secret_weapon_requires_attack_in_draw_pile():
+def test_secret_weapon_can_play_with_no_attack_in_draw_pile():
     helper = create_test_helper()
     player = helper.create_player(energy=3)
     helper.start_combat([helper.create_enemy(Cultist, hp=30)])
@@ -221,7 +221,7 @@ def test_secret_weapon_requires_attack_in_draw_pile():
     card = SecretWeapon()
 
     can_play, _ = card.can_play()
-    assert can_play is False
+    assert can_play is True
 
     player.card_manager.add_to_pile(Strike(), "draw_pile", PilePosType.TOP)
     can_play, _ = card.can_play()

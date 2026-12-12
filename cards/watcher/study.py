@@ -11,9 +11,9 @@ class Study(Card):
     card_type = CardType.POWER
     target_type = TargetType.SELF
     rarity = RarityType.UNCOMMON
-    base_cost = 1
-    base_magic = {"amount": 2}
-    upgrade_magic = {"amount": 3}
+    base_cost = 2
+    upgrade_cost = 1
+    base_magic = {"amount": 1}
     text_name = "Study"
     text_description = "At the end of your turn, shuffle {magic.amount} Insight into your draw pile."
 

@@ -17,23 +17,16 @@ class BrutalityPower(Power):
 
     name = "Brutality"
     description = "At start of your turn, lose 1 HP and draw 1 card."
-    stack_type = StackType.PRESENCE
+    stack_type = StackType.INTENSITY
     is_buff = True
 
-    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
-        """
-        Args:
-            amount: Not used
-            duration: 0 for permanent
-        """
+    def __init__(self, amount: int = 1, duration: int = -1, owner=None):
         super().__init__(amount=amount, duration=duration, owner=owner)
 
     def on_turn_start_post_draw(self):
-        """Lose 1 HP and draw 1 card after the normal turn draw."""
-        add_actions(
-        [
-            LoseHPAction(amount=1),
-            DrawCardsAction(count=1),
-        ]
-        )
-        return
+        """Draw the extra cards before paying the combined HP loss."""
+        if self.owner is not None and self.amount > 0:
+            add_actions([
+                DrawCardsAction(count=self.amount),
+                LoseHPAction(amount=self.amount, target=self.owner, source=self.owner),
+            ])

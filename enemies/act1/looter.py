@@ -1,6 +1,5 @@
 from engine.random_streams import StreamRandom, get_rng
 # -*- coding: utf-8 -*-
-from engine.runtime_api import add_action, add_actions
 """Looter - Common enemy in Act 1 and Act 2.
 
 Steals gold when attacking and tries to escape after a few turns.
@@ -21,7 +20,6 @@ from utils.types import EnemyType
 
 if TYPE_CHECKING:
     from enemies.intention import Intention
-    from actions.base import Action
 
 
 @register("enemy")
@@ -134,17 +132,3 @@ class Looter(Enemy):
         
         # Execute the intention
         super().execute_intention()
-    
-    def on_death(self) -> None:
-        """Called when Looter dies - return stolen gold."""
-        actions = []
-        
-        # Return stolen gold via Thievery power
-        thievery = self.get_power("ThieveryPower")
-        if thievery and hasattr(thievery, 'on_remove'):
-            thievery.on_remove()
-        
-        from engine.game_state import game_state
-        
-        add_actions(actions)
-        

@@ -256,15 +256,16 @@ def test_skull_lethal_payment_stops_before_reward_or_next_menu(player, monkeypat
     assert game_state.pending_input_request is None and game_state.action_queue.is_empty()
 
 
-def test_skull_auto_selection_uses_paid_exit_and_terminates(player, monkeypatch):
+def test_skull_auto_selection_can_use_multiple_rewards_before_paid_exit(player, monkeypatch):
     game_state.config.auto_select = True
-    monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [1])
+    choices = iter([1, 1, 3])
+    monkeypatch.setattr(game_state, '_resolve_debug_selection', lambda request: [next(choices)])
     event = KnowingSkull()
     initial_gold = player.gold
     event.trigger()
     assert game_state.drive_actions() is None
-    assert player.hp == 88 and player.gold == initial_gold + 90
-    assert event.gold_cost == 7 and event.event_ended
+    assert player.hp == 81 and player.gold == initial_gold + 180
+    assert event.gold_cost == 8 and event.event_ended
     assert game_state.action_queue.is_empty()
 
 

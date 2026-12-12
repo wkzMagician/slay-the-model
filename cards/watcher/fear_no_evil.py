@@ -20,6 +20,6 @@ class FearNoEvil(Card):
     def on_play(self, targets: List = []):
         target = targets[0] if targets else None
         super().on_play(targets)
-        if target is not None and getattr(target, "current_intention", None) is not None:
-            if "attack" in getattr(target.current_intention, "name", "").lower():
-                add_action(ChangeStanceAction(StatusType.CALM))
+        intention = getattr(target, "current_intention", None)
+        if intention is not None and intention.is_attack:
+            add_action(ChangeStanceAction(StatusType.CALM))

@@ -56,6 +56,7 @@ class Card(Localizable):
     base_draw = 0
     base_energy_gain = 0
     base_attack_times = 1
+    attack_at_zero_damage = False
     base_magic = None
     
     base_exhaust = False
@@ -80,6 +81,7 @@ class Card(Localizable):
     # * card behavior
     upgradeable = True
     upgrade_limit = 1
+    shuffle_back_into_draw_pile = False
     
     # * whether the card can be removed from deck
     removable = True
@@ -161,9 +163,20 @@ class Card(Localizable):
     @property
     def cost(self) -> int:
         """获取消耗能量"""
+        if self._cost == COST_UNPLAYABLE:
+            return COST_UNPLAYABLE
+        game_state = get_game_state()
+        player = game_state.player
+        combat = game_state.current_combat
+        if player is not None and combat is not None and not combat.combat_ended and player.powers:
+            if self.card_type == CardType.ATTACK:
+                swivel = player.get_power("Swivel")
+                if swivel is not None and swivel.amount > 0:
+                    return 0
+            if self.card_type == CardType.SKILL and self._cost >= 0 and player.has_power("Corruption"):
+                return 0
         if self._cost == COST_X:
-            from engine.game_state import game_state
-            return game_state.player.energy
+            return player.energy if player is not None else 0
         if self.cost_until_played is not None:
             return self.cost_until_played
         if self.cost_until_end_of_turn is not None:
@@ -435,7 +448,7 @@ class Card(Localizable):
                 actions.append(GainBlockAction(block=lambda: block_value, target=source))
             
             # 伤害
-            if self.damage > 0:
+            if self.damage > 0 or self.attack_at_zero_damage:
                 hits = max(1, resolve_card_value(self, 'attack_times'))
                 if self.target_type == TargetType.ENEMY_RANDOM and source is not None:
                     from actions.combat_cards import RandomCardAttackAction
@@ -461,7 +474,7 @@ class Card(Localizable):
                 actions.append(HealAction(amount=heal_value))
             elif self.heal < 0:
                 hp_loss = abs(resolve_card_value(self, 'heal'))
-                actions.append(LoseHPAction(amount=hp_loss))
+                actions.append(LoseHPAction(amount=hp_loss, target=source, source=source, card=self))
             
             # 抽牌
             if self.draw > 0:
@@ -639,6 +652,7 @@ class Card(Localizable):
 
         # Apply upgrade effects
         self.apply_upgrade()
+        self.target_type = self._resolve_target()
         
         # Check if there's an upgraded combat description
         if self.has_local("upgrade_combat_description"):

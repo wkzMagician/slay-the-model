@@ -1,4 +1,5 @@
 """Shop room orchestration."""
+from engine.card_pools import purgeable_deck_cards
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 from engine.runtime_events import emit_text
 from rooms.base import Room
@@ -114,4 +115,5 @@ class ShopRoom(Room):
             has_the_courier=_has_relic("TheCourier", game_state),
             room=self,
             removal_quote=self.actual_card_removal_price,
+            has_removal_targets=player is not None and bool(purgeable_deck_cards(player, exclude_bottled=True)),
         )

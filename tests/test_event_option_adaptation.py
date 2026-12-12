@@ -10,7 +10,7 @@ import pytest
 
 from actions.combat import HealAction, LoseHPAction
 from actions.display import InputRequestAction, build_selected_options, show_selected_options
-from actions.reward import AddGoldAction, AddRandomPotionAction, LoseGoldAction
+from actions.reward import AddGoldAction, LoseGoldAction, OfferRandomPotionRewardsAction
 from cards.ironclad.strike import Strike
 from engine.game_state import game_state
 from events.base_event import Event
@@ -53,6 +53,7 @@ def menu_for(event: Event) -> InputRequestAction:
 def test_cleric_preserves_indices_locks_cost_boundaries_and_heals(player, ascension, cost, gold):
     game_state.ascension = ascension
     player.gold = gold
+    player.deck.append(Strike())
     options = menu_for(TheClericEvent()).options
     assert len(options) == 3
     assert [o.enabled for o in options] == [gold >= 35, gold >= cost, True]
@@ -116,7 +117,8 @@ def test_woman_in_blue_always_offers_three_purchases_and_correct_leave_damage(pl
     assert all(o.enabled for o in options)
     for option, count, cost in zip(options[:3], (1, 2, 3), (20, 30, 40)):
         assert str(cost) in resolve_text(option.detail)
-        assert sum(isinstance(a, AddRandomPotionAction) for a in option.actions) == count
+        reward = option.actions[1]
+        assert isinstance(reward, OfferRandomPotionRewardsAction) and reward.count == count
         assert isinstance(option.actions[0], LoseGoldAction)
         assert option.actions[0].amount == cost
     loss_actions = [a for a in options[3].actions if isinstance(a, LoseHPAction)]
@@ -232,17 +234,19 @@ def test_nloth_caches_both_options_from_construction(player, monkeypatch):
 
 
 @pytest.mark.parametrize('language', ['en', 'zh'])
-def test_nloth_resolves_relic_name_and_trade_effect(player, language):
+@pytest.mark.parametrize('owned', [False, True])
+def test_nloth_resolves_relic_name_and_trade_effect(player, language, owned):
     from relics.global_relics.event import GoldenIdol, NlothGift
     set_language(language)
-    player.relics = [GoldenIdol(), NlothGift()]
+    player.relics = [GoldenIdol(), NlothGift() if owned else Anchor()]
     options = menu_for(Nloth()).options
     for option in options[:2]:
         assert isinstance(option.name, LocalStr)
         assert option.name.kwargs['relic'].resolve() in resolve_text(option.name)
         assert 'events.' not in resolve_text(option.detail)
         assert '{' not in resolve_text(option.detail)
-        assert ('恩洛斯的礼物' if language == 'zh' else "N'loth's Gift") in resolve_text(option.detail)
+        reward = Circlet() if owned else NlothGift()
+        assert resolve_text(reward.local("name")) in resolve_text(option.detail)
 
 
 @pytest.mark.parametrize('language', ['en', 'zh'])

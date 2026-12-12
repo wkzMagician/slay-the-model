@@ -26,7 +26,7 @@ from cards.silent.skewer import Skewer
 from cards.watcher.ragnarok import Ragnarok
 from enemies.act1.cultist import Cultist
 from enemies.act3.awakened_one import AwakenedOne
-from engine.messages import DamageDealtMessage
+from engine.messages import DamageDealtMessage, DirectHpLossMessage
 from orbs.lightning import LightningOrb
 from powers.definitions.buffer import BufferPower
 from powers.definitions.beat_of_death import BeatOfDeathPower
@@ -365,8 +365,6 @@ def test_random_card_notifies_every_enemy_card_listener_once(
 
     assert len(choices) == card.attack_times
     if power_class is SlowPower:
-        # The pre-existing Slow trigger-order discrepancy is outside scope;
-        # this asserts notification counts, not damage-equivalence timing.
         assert [power.amount for power in powers] == [1, 1]
     elif power_class is TimeWarpPower:
         assert [power.counter for power in powers] == [1, 1]
@@ -378,8 +376,6 @@ def test_random_card_notifies_every_enemy_card_listener_once(
         assert [message.amount for message in reactions] == [2, 2]
         assert player.hp == 96
     else:
-        reactions = [message for message in messages
-                     if isinstance(message, DamageDealtMessage)
-                     and message.damage_type == DamageType.MAGICAL]
+        reactions = [message for message in messages if isinstance(message, DirectHpLossMessage)]
         assert [message.target for message in reactions] == enemies
         assert [message.amount for message in reactions] == [2, 2]

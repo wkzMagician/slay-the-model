@@ -7,8 +7,9 @@ from utils.registry import register
 from utils.types import CardType, PilePosType, RarityType
 from utils.random import get_card_reward_options
 from engine.random_streams import get_rng
-from engine.card_generation import fixed_choices, foreign_choices, library_choices, neow_choices
+from engine.card_generation import fixed_choice_ids, fixed_choices, foreign_choices, library_choices, neow_choices
 from engine.card_rewards import card_reward_count
+from engine.card_pools import purgeable_deck_cards
 if TYPE_CHECKING:
     from cards.base import Card
 
@@ -31,20 +32,31 @@ class ChooseRemoveCardAction(Action):
     def __init__(self, pile: str = 'hand', amount: int = 1,
                  exclude_card_types: Optional[List] = None,
                  exclude_rarities: Optional[List] = None,
-                 exclude_bottled: bool = False):
+                 exclude_bottled: bool = False, *,
+                 purgeable_only: bool = False, auto_select_all: bool = False,
+                 on_confirm: Action | None = None, on_cancel: Action | None = None):
         self.pile = pile
         self.amount = amount
         self.exclude_card_types = exclude_card_types
         self.exclude_rarities = exclude_rarities
         self.exclude_bottled = exclude_bottled
+        self.purgeable_only = purgeable_only
+        self.auto_select_all = auto_select_all
+        self.on_confirm = on_confirm
+        self.on_cancel = on_cancel
         
     def execute(self) -> None:
         from engine.game_state import game_state
-        card_manager = game_state.player.card_manager
+        player = game_state.player
+        if player is None:
+            return
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(self.pile)
+        if self.pile == "deck" and getattr(self, "purgeable_only", False):
+            cards_in_pile = purgeable_deck_cards(player, exclude_bottled=self.exclude_bottled)
+        else:
+            cards_in_pile = player.card_manager.get_pile(self.pile)
 
         for card in cards_in_pile:
             # Filter by card type
@@ -66,7 +78,10 @@ class ChooseRemoveCardAction(Action):
                     ]
                 )
             )
-        if not options:
+        if getattr(self, "auto_select_all", False) and len(options) <= self.amount:
+            add_actions([action for option in options for action in option.actions], to_front=True)
+            return
+        if not _finish_card_choice_options(options, self):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_remove"),
@@ -75,6 +90,22 @@ class ChooseRemoveCardAction(Action):
             must_select = True
         )
         add_action(select_action, to_front=True)
+
+
+def _finish_card_choice_options(options: list[Option], choice: Action) -> bool:
+    """Attach the room continuation to each outcome of an optional card picker."""
+    cancel = getattr(choice, "on_cancel", None)
+    if not options:
+        if cancel is not None:
+            add_action(cancel, to_front=True)
+        return False
+    confirm = getattr(choice, "on_confirm", None)
+    if confirm is not None:
+        for option in options:
+            option.actions.append(confirm)
+    if cancel is not None:
+        options.append(Option(LocalStr("ui.cancel"), [cancel], commands=["cancel", "back"]))
+    return True
 
 @register("action")         
 class ChooseTransformCardAction(Action):
@@ -87,9 +118,12 @@ class ChooseTransformCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, pile: str = 'hand', amount: int = 1):
+    def __init__(self, pile: str = 'hand', amount: int = 1, *,
+                 purgeable_only: bool = False, exclude_bottled: bool = False):
         self.pile = pile
         self.amount = amount
+        self.purgeable_only = purgeable_only
+        self.exclude_bottled = exclude_bottled
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -103,7 +137,12 @@ class ChooseTransformCardAction(Action):
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(pile)
+        if pile == "deck" and getattr(self, "purgeable_only", False):
+            cards_in_pile = purgeable_deck_cards(
+                game_state.player, exclude_bottled=getattr(self, "exclude_bottled", False)
+            )
+        else:
+            cards_in_pile = card_manager.get_pile(pile)
 
         for card in cards_in_pile:
             option = card.info() # card.display_name
@@ -115,7 +154,7 @@ class ChooseTransformCardAction(Action):
                     ]
                 )
             )
-        if not options:
+        if not options or (getattr(self, "purgeable_only", False) and len(options) < amount):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_transform"),
@@ -137,10 +176,14 @@ class ChooseUpgradeCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, pile: str = 'hand', amount: int = 1, exclude_cards: Optional[List['Card']] = None):
+    def __init__(self, pile: str = 'hand', amount: int = 1,
+                 exclude_cards: Optional[List['Card']] = None, *,
+                 on_confirm: Action | None = None, on_cancel: Action | None = None):
         self.pile = pile
         self.amount = amount
         self.exclude_cards = exclude_cards or []
+        self.on_confirm = on_confirm
+        self.on_cancel = on_cancel
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -202,13 +245,13 @@ class ChooseUpgradeCardAction(Action):
                     ]
                 )
             )
-        if not options:
-            return
         if amount == -1:
             add_actions(
                 [action for option in options for action in option.actions],
                 to_front=True
             )
+            return
+        if not _finish_card_choice_options(options, self):
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_upgrade"),
@@ -220,18 +263,12 @@ class ChooseUpgradeCardAction(Action):
 
 @register("action")     
 class ChooseExhaustCardAction(Action):
-    """Choose a card to upgrade
-    
-    Required:
-        pile (str): Card location ('deck' or 'hand')
-        amount (int): Amount of cards to upgrade (-1 to upgrade all)
-        
-    Optional:
-        None
-    """
-    def __init__(self, pile: str = 'hand', amount: int = 1):
+    """Choose exactly or up to the given number of cards to exhaust."""
+
+    def __init__(self, pile: str = 'hand', amount: int = 1, *, must_select: bool = True):
         self.pile = pile
         self.amount = amount
+        self.must_select = must_select
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -262,11 +299,47 @@ class ChooseExhaustCardAction(Action):
             title = LocalStr("ui.choose_cards_to_exhaust"),
             options = options,
             max_select = amount,
-            must_select = True
+            must_select = self.must_select
         )
         add_action(select_action, to_front=True)
 
-@register("action")      
+class _FinishDiscoveryAction(Action):
+    # Original DiscoveryAction takes 16 updates at a fixed 1/60 s step.
+    # The first opens the menu, leaving 15 independent groups of three.
+    HIDDEN_GROUPS = 15
+
+    def __init__(self, namespace: str | None, card_type: CardType | None):
+        self.namespace = namespace
+        self.card_type = card_type
+        self.remaining = self.HIDDEN_GROUPS
+
+    def _sample_group(self) -> None:
+        fixed_choice_ids(
+            3, [self.namespace] if self.namespace else None, None,
+            [self.card_type] if self.card_type else None, "combat", get_rng("card_random"),
+        )
+        self.remaining -= 1
+
+    def before_adding_cards(self) -> None:
+        if self.remaining == self.HIDDEN_GROUPS:
+            self._sample_group()
+
+    def execute(self) -> None:
+        while self.remaining:
+            self._sample_group()
+
+
+class _AddDiscoveredCardAction(AddCardAction):
+    def __init__(self, card: "Card", finish: _FinishDiscoveryAction):
+        super().__init__(card, dest_pile="hand")
+        self.finish = finish
+
+    def execute(self):
+        self.finish.before_adding_cards()
+        super().execute()
+
+
+@register("action")
 class ChooseAddRandomCardAction(Action):
     """Choose once from random candidates and add independent copies to a pile.
     
@@ -312,7 +385,7 @@ class ChooseAddRandomCardAction(Action):
             candidates = foreign_choices(self.total)
         elif self.selection_kind == "neow":
             candidates = neow_choices(self.total, self.namespace, self.rarity == RarityType.RARE)
-        elif self.selection_kind == "fixed":
+        elif self.selection_kind in ("fixed", "discovery"):
             candidates = fixed_choices(
                 self.total, [self.namespace] if self.namespace else None,
                 [self.rarity] if self.rarity else None,
@@ -322,16 +395,18 @@ class ChooseAddRandomCardAction(Action):
             )
         else:
             raise ValueError(f"Unknown card choice protocol: {self.selection_kind}")
+        finish = _FinishDiscoveryAction(self.namespace, self.card_type) if self.selection_kind == "discovery" else None
         for random_card in candidates:
             # Apply a temporary cost override to the generated card.
-            if self.cost_until_end_of_turn is not None:
+            if self.cost_until_end_of_turn is not None and random_card.cost >= 0:
                 random_card.cost_until_end_of_turn = self.cost_until_end_of_turn
             option = random_card.info() # random_card.display_name
             options.append(
                 Option(
                     name = option,
                     actions = [
-                        AddCardAction(card=random_card.copy(), dest_pile=self.pile)
+                        _AddDiscoveredCardAction(random_card.copy(), finish) if finish is not None
+                        else AddCardAction(card=random_card.copy(), dest_pile=self.pile)
                         for _ in range(self.copies)
                     ]
                 )
@@ -344,7 +419,10 @@ class ChooseAddRandomCardAction(Action):
             max_select = 1,
             must_select = self.must_select,
         )
-        add_action(select_action, to_front=True)
+        if finish is not None:
+            add_actions([select_action, finish], to_front=True)
+        else:
+            add_action(select_action, to_front=True)
 
 @register("action")
 class ChooseReplaceCardAction(Action):
@@ -544,15 +622,17 @@ class ChooseCopyCardAction(Action):
 
     Required:
         pile (str): Source pile name ('hand' or 'deck')
-        copies (int): Number of copies to make
+        copies (int): Number of copies of the chosen card to make
 
     Optional:
         card_types (List[CardType]): List of allowed card types. If None, all types are allowed.
     """
-    def __init__(self, pile: str = 'hand', copies: int = 1, card_types: Optional[List['CardType']] = None):
+    def __init__(self, pile: str = 'hand', copies: int = 1,
+                 card_types: Optional[List['CardType']] = None, *, dest_pile: str = "hand"):
         self.pile = pile
         self.copies = copies
         self.card_types = card_types
+        self.dest_pile = dest_pile
 
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -580,7 +660,8 @@ class ChooseCopyCardAction(Action):
                 Option(
                     name = option,
                     actions = [
-                        CopyCardAction(card=card),
+                        CopyCardAction(card=card, dest_pile=getattr(self, "dest_pile", "hand"))
+                        for _ in range(copies)
                     ]
                 )
             )
@@ -590,7 +671,7 @@ class ChooseCopyCardAction(Action):
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_copy"),
             options = options,
-            max_select = copies,
+            max_select = 1,
             must_select = True
         )
         add_action(select_action, to_front=True)
@@ -607,18 +688,24 @@ class MoveCardAction(Action):
     Optional:
         position (PilePosType): Position in destination pile (TOP or BOTTOM), default TOP
     """
-    def __init__(self, card, src_pile: str, dst_pile: str, position: PilePosType = PilePosType.TOP):
+    def __init__(self, card, src_pile: str, dst_pile: str, position: PilePosType = PilePosType.TOP,
+                 *, cost_for_turn: int | None = None):
         self.card = card
         self.src_pile = src_pile
         self.dst_pile = dst_pile
         self.position = position
+        self.cost_for_turn = cost_for_turn
 
     def execute(self) -> None:
         from engine.game_state import game_state
-        if self.card and game_state.player:
-            if hasattr(game_state.player, "card_manager"):
-                game_state.player.card_manager.remove_from_pile(self.card, self.src_pile)
-                game_state.player.card_manager.add_to_pile(self.card, self.dst_pile, pos=self.position)
+        if self.card is None or game_state.player is None:
+            return
+        moved = game_state.player.card_manager.move_to(
+            self.card, self.dst_pile, src=self.src_pile, pos=self.position,
+        )
+        cost = getattr(self, "cost_for_turn", None)
+        if moved and cost is not None and self.card._cost >= 0:
+            self.card.cost_until_end_of_turn = cost
 
 @register("action")
 class CopyCardAction(Action):
@@ -630,15 +717,21 @@ class CopyCardAction(Action):
     Optional:
         None
     """
-    def __init__(self, card):
+    def __init__(self, card, *, dest_pile: str = "hand"):
         self.card = card
+        self.dest_pile = dest_pile
 
     def execute(self) -> None:
         from engine.game_state import game_state
         if self.card and game_state.player:
-            if hasattr(game_state.player, "card_manager"):
-                from utils.types import PilePosType
-                game_state.player.card_manager.add_to_pile(self.card, "hand", pos=PilePosType.TOP)
+            copy = self.card.copy()
+            copy.bottled = False
+            if hasattr(copy, "origin_card"):
+                delattr(copy, "origin_card")
+            if getattr(self, "dest_pile", "hand") == "deck":
+                AddCardAction(copy, dest_pile="deck").execute()
+            elif hasattr(game_state.player, "card_manager"):
+                game_state.player.card_manager.add_to_pile(copy, "hand", pos=PilePosType.TOP)
 
 @register("action")
 class SetCostUntilEndOfTurnAction(Action):
@@ -700,10 +793,11 @@ class MoveAndSetCostAction(Action):
         from engine.game_state import game_state
         if self.card and game_state.player:
             if hasattr(game_state.player, "card_manager"):
-                # Move the card
-                game_state.player.card_manager.remove_from_pile(self.card, self.src_pile)
-                game_state.player.card_manager.add_to_pile(self.card, self.dst_pile, pos=self.position)
-                self.card.cost_until_played = self.cost_until_played
+                moved = game_state.player.card_manager.move_to(
+                    self.card, self.dst_pile, src=self.src_pile, pos=self.position,
+                )
+                if moved and self.card._cost >= 0:
+                    self.card.cost_until_played = self.cost_until_played
 
 @register("action")
 class ChooseMoveAndSetCostAction(Action):
@@ -803,7 +897,9 @@ class ChooseTransformAndUpgradeAction(Action):
         from actions.display import InputRequestAction
 
         options = []
-        cards_in_pile = card_manager.get_pile(pile)
+        cards_in_pile = (
+            purgeable_deck_cards(game_state.player) if pile == "deck" else card_manager.get_pile(pile)
+        )
 
         for card in cards_in_pile:
             option = card.info() # card.display_name
@@ -816,6 +912,9 @@ class ChooseTransformAndUpgradeAction(Action):
                 )
             )
         if not options:
+            return
+        if pile == "deck" and len(options) <= amount:
+            add_actions([action for option in options for action in option.actions], to_front=True)
             return
         select_action = InputRequestAction(
             title = LocalStr("ui.choose_cards_to_transform_and_upgrade"),
@@ -881,17 +980,14 @@ class ChooseObtainCardAction(Action):
         if not game_state.player:
             return []
 
-        reward_namespace = self.namespace
-        has_prismatic_shard = any(
-            getattr(relic, "idstr", None) == "PrismaticShard"
-            for relic in game_state.player.relics
-        )
-        if has_prismatic_shard:
-            reward_namespace = None
-
         if self.selection_kind == "library":
             candidates = library_choices(self.total)
         elif self.selection_kind == "combat":
+            has_prismatic_shard = any(
+                getattr(relic, "idstr", None) == "PrismaticShard"
+                for relic in game_state.player.relics
+            )
+            reward_namespace = None if has_prismatic_shard else self.namespace
             candidates = get_card_reward_options(
                 total=self.total,
                 namespaces=[reward_namespace] if reward_namespace else None,
@@ -940,19 +1036,27 @@ class ShowCardRewardAction(Action):
 class EventCombatCardRewardAction(Action):
     """Offer the standard card reward for a victory inside an event room."""
 
-    def execute(self) -> None:
+    def prepare(self) -> ShowCardRewardAction | None:
         from engine.game_state import game_state
 
         player = game_state.player
         if player is None:
-            return
+            return None
         # Event rooms use ordinary rarity and get one reward regardless of elite triggers.
-        ChooseObtainCardAction(
+        candidates = ChooseObtainCardAction(
             total=card_reward_count(),
             namespace=player.namespace,
             use_rolling_offset=True,
             allow_upgraded=True,
-        ).execute()
+        ).generate_candidates()
+        if candidates:
+            return ShowCardRewardAction(candidates, "deck", can_skip=True, allow_singing_bowl=True)
+        return None
+
+    def execute(self) -> None:
+        reward = self.prepare()
+        if reward is not None:
+            reward.execute()
 
 
 @register("action")

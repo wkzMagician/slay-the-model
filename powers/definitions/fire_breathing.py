@@ -1,6 +1,6 @@
 """
 Fire Breathing power for Ironclad.
-Whenever you draw a status card, deal damage to ALL enemies.
+Whenever you draw a status or curse card, deal damage to ALL enemies.
 """
 from engine.runtime_api import add_action, add_actions
 from typing import List, Any
@@ -13,10 +13,10 @@ from utils.types import CardType, DamageType
 
 @register("power")
 class FireBreathing(Power):
-    """Whenever you draw a status card, deal damage to all enemies."""
+    """Damage all enemies upon drawing a status or curse card."""
 
     name = "Fire Breathing"
-    description = "Whenever you draw a status card, deal damage to ALL enemies."
+    description = "Whenever you draw a status or curse card, deal damage to ALL enemies."
     stack_type = StackType.INTENSITY
     is_buff = True
 
@@ -29,12 +29,11 @@ class FireBreathing(Power):
         super().__init__(amount=amount, duration=-1, owner=owner)
 
     def on_card_draw(self, card: Any):
-        """Deal damage to all enemies when a status card is drawn."""
+        """Deal damage to all enemies when a status or curse card is drawn."""
         from engine.game_state import game_state
         actions = []
 
-        # Check if drawn card is a status card (non-character card)
-        if hasattr(card, 'card_type') and card.card_type == CardType.STATUS:
+        if getattr(card, "card_type", None) in (CardType.STATUS, CardType.CURSE):
             if game_state.current_combat:
                 enemies = game_state.current_combat.enemies
                 for enemy in enemies:

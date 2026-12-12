@@ -5,6 +5,7 @@ from typing import List
 from actions.combat import GainBlockAction
 from cards.base import Card
 from entities.creature import Creature
+from utils.dynamic_values import resolve_card_block
 from utils.registry import register
 from utils.types import CardType, RarityType
 
@@ -31,4 +32,4 @@ class Stack(Card):
         from engine.game_state import game_state
         from engine.runtime_api import add_action
 
-        add_action(GainBlockAction(block=self.block, target=game_state.player))
+        add_action(GainBlockAction(block=resolve_card_block(self), target=game_state.player, card=self))

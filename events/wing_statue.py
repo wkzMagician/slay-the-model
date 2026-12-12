@@ -11,11 +11,11 @@ from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import ChooseRemoveCardAction
 from actions.reward import AddGoldAction
-from actions.combat import LoseHPAction
+from actions.combat import DealDamageAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
-from utils.types import CardType
+from utils.types import CardType, DamageType
 
 
 @register_event(category='event', event_id='wing_statue', acts=[1], weight=100)
@@ -41,8 +41,11 @@ class WingStatue(Event):
                 name=LocalStr('events.wing_statue.pray'),
                 detail=LocalStr('events.wing_statue.pray_detail', hp=7),
                 actions=[
-                    LoseHPAction(amount=7),
-                    ChooseRemoveCardAction()
+                    DealDamageAction(
+                        7, target=game_state.player, source=game_state.player,
+                        damage_type=DamageType.PHYSICAL, damage_is_calculated=True,
+                    ),
+                    ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)
                 ]
             )
         ]

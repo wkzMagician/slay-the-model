@@ -13,6 +13,7 @@ class MasterReality(Card):
     target_type = TargetType.SELF
     rarity = RarityType.RARE
     base_cost = 1
+    upgrade_cost = 0
     text_name = "Master Reality"
     text_description = "Whenever a card is created during combat, upgrade it."
 

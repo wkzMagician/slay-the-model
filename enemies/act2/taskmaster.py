@@ -1,8 +1,6 @@
 """Taskmaster - Act 2 Elite enemy."""
 from engine.random_streams import get_rng
 
-from typing import List
-
 from enemies.act2.taskmaster_intentions import ScouringWhip
 from enemies.base import Enemy
 from utils.types import EnemyType
@@ -20,7 +18,9 @@ class Taskmaster(Enemy):
     select_intention_after_enemy_turn = True
     
     def __init__(self):
-        super().__init__(hp_range=(48, 54))
+        from engine.game_state import game_state
+
+        super().__init__(hp_range=(57, 64) if game_state.ascension >= 8 else (54, 60))
         
         # Register intentions
         self.add_intention(ScouringWhip(self))

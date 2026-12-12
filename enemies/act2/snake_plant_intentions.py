@@ -62,13 +62,13 @@ class EnfeeblingSporesIntention(Intention):
                 power="frail",
                 target=game_state.player,
                 amount=self.frail_stacks,
-                duration=1
+                source=self.enemy,
             ),
             ApplyPowerAction(
                 power="weak",
                 target=game_state.player,
                 amount=self.weak_stacks,
-                duration=1
+                source=self.enemy,
             )
         ]
         )

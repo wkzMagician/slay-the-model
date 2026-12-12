@@ -11,7 +11,6 @@ HP values based on Slay the Spire Ascension 0:
 - Gremlin Wizard: 9-12 HP
 """
 from engine.random_streams import get_rng
-from engine.runtime_api import add_action
 
 import random
 from typing import Optional
@@ -57,7 +56,7 @@ class SneakyGremlin(Enemy):
     """Sneaky Gremlin - deals medium damage.
     
     Behavior: Always uses Stab (9 damage).
-    HP: 9-12
+    HP: 20-24 (21-25 on A7+)
     """
     
     enemy_type = EnemyType.NORMAL
@@ -79,15 +78,17 @@ class SneakyGremlin(Enemy):
 class MadGremlin(Enemy):
     """Mad Gremlin - deals small damage, gains Strength when hit.
     
-    Behavior: Always uses Scratch (5 damage). Gains 1 Strength when
-    taking damage from an attack (enraged behavior).
-    HP: 9-12
+    Always uses Scratch (4 damage, 5 at A2+) and gains Strength when hit.
     """
     
     enemy_type = EnemyType.NORMAL
     roll_fixed_opening_intention = True
     
-    def __init__(self, hp_range: tuple[int, int] = (8, 15)):
+    def __init__(self, hp_range: tuple[int, int] | None = None):
+        from engine.game_state import game_state
+
+        if hp_range is None:
+            hp_range = (21, 25) if game_state.ascension >= 7 else (20, 24)
         super().__init__(hp_range)
         self.add_intention(MadGremlinScratchIntention(self))
     
@@ -95,26 +96,20 @@ class MadGremlin(Enemy):
         """Mad Gremlin always scratches."""
         self.current_intention = self.intentions["mad_gremlin_scratch"]
     
-    def on_take_damage(self, damage: int, source=None):
-        """Gain 1 Strength when taking damage from attacks."""
+    def on_combat_start(self, floor: int = 1) -> None:
+        super().on_combat_start(floor)
+        self._gain_angry()
+
+    def initialize_spawn_intention(self, floor: int) -> None:
+        super().initialize_spawn_intention(floor)
+        self._gain_angry()
+
+    def _gain_angry(self) -> None:
         from engine.game_state import game_state
-        from actions.combat import ApplyPowerAction
-        
-        # Call parent to actually take damage
-        result = super().on_take_damage(damage, source)
-        
-        # Gain Strength when damaged by player attacks
-        if damage > 0 and source == game_state.player:
-            add_action(
-                ApplyPowerAction(
-                    power="strength",
-                    target=self,
-                    amount=1,
-                    duration=-1,
-                )
-            )
-        
-        return result
+        from powers.definitions.angry import AngryPower
+
+        if not self.has_power("Angry"):
+            self.add_power(AngryPower(amount=2 if game_state.ascension >= 17 else 1, owner=self))
 
 
 class ShieldGremlin(Enemy):

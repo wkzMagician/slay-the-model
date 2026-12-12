@@ -20,8 +20,10 @@ class TorchHead(Enemy):
         from engine.game_state import game_state
 
         ascension = getattr(game_state, "ascension", 0)
+        # The constructor rolls base HP before setHp takes the final draw.
+        get_rng("monster_hp").randint(38, 40)
         super().__init__(
-            hp_range=(40, 45) if ascension >= 7 else (38, 40),
+            hp_range=(40, 45) if ascension >= 9 else (38, 40),
             is_minion=True,
         )
         

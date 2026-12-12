@@ -3,6 +3,7 @@ from cards.base import Card
 import engine.game_state as game_state_module
 from engine.runtime_api import add_action
 from typing import List
+from utils.dynamic_values import resolve_block_gained, resolve_card_block
 from utils.registry import register
 from utils.types import CardType, RarityType, StatusType, TargetType
 
@@ -20,6 +21,8 @@ class Halt(Card):
     text_description = "Gain {block} Block. If you are in Wrath, gain {magic.wrath_block} more."
 
     def on_play(self, targets: List = []):
-        super().on_play(targets)
-        if game_state_module.game_state.player.status_manager.status == StatusType.WRATH:
-            add_action(GainBlockAction(self.get_magic_value("wrath_block"), target=game_state_module.game_state.player))
+        player = game_state_module.game_state.player
+        block = resolve_card_block(self)
+        if player.status_manager.status == StatusType.WRATH:
+            block += resolve_block_gained(self.get_magic_value("wrath_block"), player)
+        add_action(GainBlockAction(block=block, target=player, card=self))

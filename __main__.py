@@ -14,6 +14,7 @@ import os
 
 import argparse
 from engine.game_flow import GameFlow
+from engine.run_checkpoint import CheckpointError
 from engine.game_state import game_state
 from engine.runtime_context import configure_noninteractive_cli_mode, is_stdin_interactive
 
@@ -38,7 +39,7 @@ def _is_interactive_stdin():
     return is_stdin_interactive()
 
 
-def run_cli_mode():
+def run_cli_mode(load_id=None):
     """Run game in traditional CLI mode (no TUI)."""
     try:
         if not _is_interactive_stdin():
@@ -47,7 +48,10 @@ def run_cli_mode():
         _import_powers()
         _import_relics()
         game = GameFlow()
-        game.start_game(game_state)
+        game.launch(game_state, load_id)
+    except CheckpointError as error:
+        from localization import t
+        raise SystemExit(t("ui.load_failed", error=error)) from error
     except KeyboardInterrupt:
         from localization import t
         print(f"\n{t('ui.game_interrupted', default='Game interrupted by user.')}")
@@ -58,7 +62,7 @@ def run_cli_mode():
         traceback.print_exc()
 
 
-def run_tui_mode():
+def run_tui_mode(load_id=None):
     """Run game in TUI mode with three-panel layout."""
     try:
         # Import all game components first
@@ -70,7 +74,7 @@ def run_tui_mode():
         from tui.app import SlayTheModelApp
         
         # Create and run TUI app
-        app = SlayTheModelApp()
+        app = SlayTheModelApp(load_id=load_id)
         
         # Set AI mode based on config (mode is 'ai' or 'debug' for non-human modes)
         mode = game_state.config.mode
@@ -83,7 +87,7 @@ def run_tui_mode():
         print(f"TUI not available: {e}")
         print("Falling back to CLI mode...")
         print("Try installing textual: pip install textual")
-        run_cli_mode()
+        run_cli_mode(load_id)
     except KeyboardInterrupt:
         from localization import t
         print(f"\n{t('ui.game_interrupted', default='Game interrupted by user.')}")
@@ -109,13 +113,15 @@ def main():
         action="store_true",
         help="Force TUI mode (default)"
     )
+    parser.add_argument("--load", nargs="?", const="latest", metavar="RUN_ID",
+                        help="Continue the latest local checkpoint, or the specified run ID")
     
     args = parser.parse_args()
     
     if args.no_tui:
-        run_cli_mode()
+        run_cli_mode(args.load)
     else:
-        run_tui_mode()
+        run_tui_mode(args.load)
 
 
 if __name__ == "__main__":

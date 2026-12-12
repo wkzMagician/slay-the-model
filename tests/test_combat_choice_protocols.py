@@ -10,6 +10,7 @@ from cards.base import Card
 from cards.colorless.discovery import Discovery
 from cards.colorless.enlightenment import Enlightenment
 from cards.colorless.madness import Madness
+from cards.colorless.purify import Purify
 from cards.ironclad.defend import Defend
 from cards.ironclad.entrench import Entrench
 from cards.silent.bullet_time import BulletTime
@@ -46,6 +47,33 @@ def play(card):
 
 def random_state(name):
     return cast(StreamRandom, get_rng(name)).export_state()
+
+
+@pytest.mark.parametrize("upgraded,hand_size,selected", [
+    (False, 0, []), (False, 1, []), (False, 2, [1]), (False, 4, [0, 1, 3]),
+    (True, 2, []), (True, 6, [0, 1, 2, 4, 5]),
+])
+def test_purity_exhausts_only_selected_cards(upgraded, hand_size, selected, monkeypatch):
+    player, _ = prepare()
+    purity = Purify()
+    if upgraded:
+        purity.upgrade()
+    hand = [Defend() for _ in range(hand_size)]
+    player.card_manager.piles["hand"] = [purity, *hand]
+    requests = []
+
+    def choose(request):
+        requests.append(request)
+        assert not request.must_select
+        assert request.max_select == (5 if upgraded else 3)
+        assert len(request.options) == hand_size
+        return selected
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", choose)
+    play(purity)
+    assert len(requests) == int(hand_size > 0)
+    assert player.card_manager.get_pile("hand") == [c for i, c in enumerate(hand) if i not in selected]
+    assert set(player.card_manager.get_pile("exhaust_pile")) == {purity, *(hand[i] for i in selected)}
 
 
 @pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])
@@ -132,12 +160,17 @@ def test_discovery_retries_same_candidates_and_pays_once(role, ascension, upgrad
     assert attempts[0] == attempts[1] == attempts[2]
     assert player.energy == energy - 1
     assert combat.combat_state.turn_cards_played == 1
-    assert player.card_manager.get_card_location(discovery) == "exhaust_pile"
+    assert player.card_manager.get_card_location(discovery) == ("discard_pile" if upgraded else "exhaust_pile")
     destination = "discard_pile" if hand_count == 10 else "hand"
     assert candidates[0] is candidates[1] is candidates[2]
     assert candidates[0] in player.card_manager.get_pile(destination)
     assert len(player.card_manager.get_pile("hand")) == min(10, hand_count + 1)
-    assert len(player.card_manager.get_pile("discard_pile")) == (1 if hand_count == 10 else 0)
+    assert len(player.card_manager.get_pile("discard_pile")) == int(hand_count == 10) + int(upgraded)
+    chosen = candidates[0]
+    if chosen._cost >= 0:
+        assert chosen.cost == 0 and chosen.cost_until_end_of_turn == 0
+    else:
+        assert chosen.cost_until_end_of_turn is None
 
 
 def test_discovery_human_rejects_empty_zero_and_cancel(monkeypatch):

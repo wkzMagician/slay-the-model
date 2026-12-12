@@ -10,7 +10,8 @@ Sacrifice a card to the spirits for rewards based on card rarity.
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
 from localization import t
-from events.base_event import Event
+from engine.card_pools import purgeable_deck_cards
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import RemoveCardAction
@@ -39,54 +40,51 @@ class BonfireSpirits(Event):
         player = game_state.player
         
         if player and player.card_manager:
-            deck = player.card_manager.get_pile('deck')
-            for i, card in enumerate(deck):
+            for card in purgeable_deck_cards(player, exclude_bottled=True):
                 # Determine reward based on card rarity
                 reward_actions = [RemoveCardAction(card=card, src_pile='deck')]
+                relic_reward = None
                 
                 if card.rarity == RarityType.STARTER:
                     # Basic: Nothing happens
                     pass
-                elif card.rarity == RarityType.COMMON:
+                elif card.rarity in (RarityType.COMMON, RarityType.SPECIAL):
                     # Common: Heal 5 HP
                     reward_actions.append(HealAction(amount=5))
                 elif card.rarity == RarityType.UNCOMMON:
                     # Uncommon: Full heal
                     max_hp = player.max_hp
                     reward_actions.append(HealAction(amount=max_hp))
-                elif card.rarity in (RarityType.RARE, RarityType.SPECIAL):
-                    # Rare/Legendary: +10 Max HP + Full heal
+                elif card.rarity == RarityType.RARE:
+                    # Rare: +10 Max HP + Full heal
                     reward_actions.append(ModifyMaxHpAction(amount=10))
                     # Full heal after max HP increase
                     reward_actions.append(HealAction(amount=player.max_hp + 10))
                 elif card.rarity == RarityType.CURSE:
                     # Curse: Spirit Poop relic
                     from relics.global_relics.event import SpiritPoop
-                    reward_actions.append(AddRelicAction(relic=SpiritPoop()))
+                    relic_reward = relic_or_circlet(SpiritPoop())
+                    reward_actions.append(AddRelicAction(relic=relic_reward))
                 
                 reward_key = {
                     RarityType.COMMON: 'common', RarityType.UNCOMMON: 'uncommon',
-                    RarityType.RARE: 'rare', RarityType.SPECIAL: 'rare', RarityType.CURSE: 'curse',
+                    RarityType.RARE: 'rare', RarityType.SPECIAL: 'common', RarityType.CURSE: 'curse',
                 }.get(card.rarity, 'basic')
+                detail_key = 'events.bonfire_spirits.' + reward_key + '_detail'
+                detail = (LocalStr(detail_key, relic=relic_reward.local("name"))
+                          if relic_reward is not None else LocalStr(detail_key))
                 card_options.append(Option(
                     name=LocalStr(f'{card.display_name} ({t("ui.rarity." + card.rarity.name.lower(), default=card.rarity.name)})'),
-                    detail=LocalStr('events.bonfire_spirits.' + reward_key + '_detail'),
+                    detail=detail,
                     actions=reward_actions
                 ))
         
-        # Add leave option
-        options = card_options + [
-            Option(
-                name=LocalStr('events.bonfire_spirits.leave'),
-                detail=LocalStr('events.no_effect'),
-                actions=[]
-            )
-        ]
-        
-        actions.append(InputRequestAction(
-            title=LocalStr('events.bonfire_spirits.offer'),
-            options=options
-        ))
+        if card_options:
+            actions.append(InputRequestAction(
+                title=LocalStr('events.bonfire_spirits.offer'),
+                options=card_options,
+                must_select=True,
+            ))
         
         self.end_event()
         add_actions(actions)

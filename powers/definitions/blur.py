@@ -13,3 +13,7 @@ class BlurPower(Power):
 
     def __init__(self, amount: int = 0, duration: int = 1, owner=None):
         super().__init__(amount=amount, duration=duration, owner=owner)
+
+    def on_turn_end(self):
+        # Consume the stack after it protects Block at the next turn transition.
+        return

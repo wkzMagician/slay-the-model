@@ -232,7 +232,7 @@ class MapManager:
                              if node.position not in current.connections_up and self._can_move_to(node))
         return available
     
-    def move_to_node(self, floor: int, position: int):
+    def move_to_node(self, floor: int, position: int, *, via_portal: bool = False):
         """
         Move to a specific node and create the corresponding Room instance.
         
@@ -246,17 +246,23 @@ class MapManager:
         act_start_floor = self._get_act_start_floor(self.act_id)
         floor_in_act = floor - act_start_floor
         node = self.map_data.get_node(floor_in_act, position)
-        if node is None or not self._can_move_to(node):
+        if node is None:
+            raise ValueError("Destination does not exist")
+        if via_portal:
+            if node.room_type != RoomType.BOSS or floor_in_act <= self.map_data.current_floor:
+                raise ValueError("Portal destination must be a future boss node")
+        elif not self._can_move_to(node):
             raise ValueError("Destination must be an available node on the next floor")
         current = self.map_data.get_current_node()
-        boots = self._wing_boots() if current is not None and position not in current.connections_up else None
+        boots = (self._wing_boots()
+                 if not via_portal and current is not None and position not in current.connections_up else None)
 
         # Validate first, then establish this room's streams before constructing
         # enemies, random variants, or question-room contents.
         self.random_streams.enter_room(floor)
         from engine.game_state import game_state
         if getattr(game_state, "map_manager", None) is self:
-            game_state.current_floor = floor
+            game_state.set_floor_from_map_row(self.act_id, floor_in_act)
         
         # Create room instance based on room type
         with using_streams(self.random_streams):

@@ -13,7 +13,6 @@ class Omega(Card):
     target_type = TargetType.SELF
     rarity = RarityType.SPECIAL
     base_cost = 3
-    base_exhaust = True
     base_magic = {"damage": 50}
     upgrade_magic = {"damage": 60}
     text_name = "Omega"

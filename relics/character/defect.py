@@ -14,8 +14,11 @@ from utils.types import RarityType
 
 
 def _trigger_all_orb_passives(player) -> None:
-    for orb in list(player.orb_manager.orbs):
+    orbs = list(player.orb_manager.orbs)
+    for orb in orbs:
         orb.on_passive()
+    if orbs and any(isinstance(relic, GoldPlatedCables) for relic in player.relics):
+        orbs[0].on_passive()
 
 
 def _trigger_leftmost_orb_passive(player, timing: str) -> None:
@@ -150,7 +153,7 @@ class Inserter(Relic):
         self.rarity = RarityType.BOSS
         self.counter = 0
 
-    def on_combat_start(self, floor: int):
+    def on_obtain(self):
         self.counter = 0
 
     def on_player_turn_start(self):

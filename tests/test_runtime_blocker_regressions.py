@@ -10,13 +10,16 @@ import pytest
 from actions.card import AddCardAction
 from actions.combat import EndTurnAction, ModifyMaxHpAction, PlayCardAction, UsePotionAction
 from actions.display import InputRequestAction, MenuAction
-from actions.reward import AddPotionAction
+from actions.card_choice import ShowCardRewardAction
+from actions.reward import AddGoldAction, AddPotionAction, AddRelicAction
+from actions.room_rewards import ClaimRoomRewardAction
 from engine.card_pools import current_pools, definitions, original_id
 from engine.combat import Combat
 from engine.game_flow import GameFlow
 from engine.input_protocol import InputRequest
 from engine.game_state import game_state as state
 from engine.random_streams import ROOM_DOMAINS, StreamRandom
+from entities.collection import Collection
 from events.dead_adventurer import DeadAdventurer
 from events.hypnotizing_mushrooms import HypnotizingColoredMushrooms
 from events.mind_bloom import MindBloom
@@ -29,7 +32,8 @@ from relics.base import Relic
 from relics.global_relics.boss import BustedCrown
 from relics.global_relics.event import OddMushroom
 from relics.global_relics.rare import PrayerWheel
-from relics.global_relics.special import BlueKey, RedKey, GreenKey
+from relics.global_relics.shop import SlingOfCourage
+from relics.global_relics.special import BlueKey, RedKey, GreenKey, Circlet
 from relics.global_relics.uncommon import MoltenEgg, QuestionCard, SingingBowl, WhiteBeastStatue
 from rooms.combat import CombatRoom
 from rooms.event import EventRoom
@@ -75,7 +79,8 @@ def test_empty_boss_is_rejected_before_combat_can_award_victory():
 @pytest.mark.parametrize('ascension', [0, 5, 19, 20])
 def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
     state.ascension = ascension
-    state.current_act = 4  # MoveToMapNodeAction already identifies destination act.
+    state.current_act = 3
+    state.floor_in_act = 18 if ascension >= 20 else 17
     state.player.max_hp = 80
     state.player.hp = 40
     state.player.relics.extend([RedKey(), GreenKey(), BlueKey()])
@@ -129,11 +134,11 @@ def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
         assert (node.floor, node.room_type) == (door_floor + offset, kind)
         destination = manager.move_to_node(node.floor, node.position)
         assert destination.room_type == kind and state.current_floor == node.floor
-        assert state.current_act == (4 if offset < 5 else 5)
+        assert (state.current_act, state.floor_in_act) == (4, offset)
     assert destination.enter() == GameTerminalState.GAME_WIN
 
 
-@pytest.mark.parametrize('act', [4, 5])
+@pytest.mark.parametrize('act', [3, 4])
 def test_victory_without_keys_or_after_heart_remains_terminal(act):
     state.current_act = act
     state.player.relics.clear()
@@ -158,10 +163,11 @@ def test_real_exhausted_event_pool_advances_to_room_selection():
 
 
 @pytest.mark.parametrize('ascension', [0, 15])
-@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
+@pytest.mark.parametrize('mode', ['mushroom_win', 'mushroom_statue_win', 'mushroom_duplicate_win',
+                                  'mushroom_duplicate_decline_win', 'mushroom_escape', 'mushroom_death', 'dead_escape',
                                   'colosseum_first_escape', 'colosseum_first_death', 'colosseum_second_escape',
                                   'colosseum_second_win', 'colosseum_second_death', 'colosseum_cowardice',
-                                  'sphere_win', 'sphere_escape', 'mind_win', 'mind_escape',
+                                  'sphere_win', 'sphere_escape', 'mind_win', 'mind_smoke_blocked',
                                   'mind_death', 'dead_win', 'dead_lagavulin_win', 'dead_sentries_win',
                                   'dead_death', 'dead_no_relic_escape'])
 def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, mode):
@@ -170,13 +176,18 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     state.config.debug['select_type'] = 'first'
     random.seed(42)
     state.player.potions.clear()
-    wins = mode.endswith('_win') or mode == 'colosseum_cowardice'
+    smoke_blocked = mode == 'mind_smoke_blocked'
+    wins = mode.endswith('_win') or mode == 'colosseum_cowardice' or smoke_blocked
     dies = mode.endswith('_death')
     event_card_reward = mode.startswith(('mushroom', 'dead', 'colosseum'))
     if event_card_reward:
         state.player.relics.append(PrayerWheel())
+    mushroom_duplicate = mode.startswith('mushroom_duplicate')
+    circlet = Circlet()
+    if mushroom_duplicate:
+        state.player.relics.extend([OddMushroom(), circlet])
     if mode.startswith('colosseum'):
-        state.player.relics.append(WhiteBeastStatue())
+        state.player.relics.extend([WhiteBeastStatue(), SlingOfCourage()])
     size = 3
     if mode == 'mushroom_statue_win':
         state.player.relics.extend([WhiteBeastStatue(), QuestionCard(), MoltenEgg()])
@@ -212,7 +223,7 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         state.current_act = 2
         state.current_floor = 28
         event = TheColosseum()
-    if not wins and not dies:
+    if smoke_blocked or not (wins or dies):
         state.player.potions.append(SmokeBomb())
     room = EventRoom()
     state.current_room = room
@@ -249,6 +260,8 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     potion_rng = streams["potion"]
     potion_counter_before = potion_rng.counter
     claim = mode not in ('mushroom_statue_win', 'dead_sentries_win')
+    claim_relic = mode not in ('mushroom_statue_win', 'dead_sentries_win', 'mushroom_duplicate_decline_win')
+    gold_claims = []
     added_reward = []
 
     def observe_result(combat):
@@ -268,9 +281,15 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
         assert len(requests) < 90
         combat = state.current_combat
         if combat is not None and not combat.combat_ended:
+            if smoke_blocked:
+                assert not any(isinstance(action, UsePotionAction)
+                               for option in req.options for action in option.actions)
             if combat not in combats:
                 combats.append(combat)
                 initial_enemies.append([type(e).__name__ for e in combat.enemies])
+                if isinstance(event, TheColosseum):
+                    assert combat.elite_trigger is (len(combats) == 2)
+                    assert getattr(state.player.get_power("Strength"), "amount", 0) == (2 if len(combats) == 2 else 0)
                 if isinstance(event, HypnotizingColoredMushrooms):
                     assert hp_rng.counter == initial_hp_counter + 3
                     assert [enemy.formation_position for enemy in combat.enemies] == [-450, -145, 180]
@@ -305,6 +324,28 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
             if index is None:
                 index = next(i for i, o in enumerate(req.options) if o.enabled)
         else:
+            if getattr(req.title, 'key', None) == 'ui.room_rewards_title':
+                assert outcomes[-1] == GameTerminalState.COMBAT_WIN
+                offered = {
+                    i: action.claim for i, option in enumerate(req.options)
+                    for action in option.actions if isinstance(action, ClaimRoomRewardAction)
+                }
+                if mushroom_duplicate:
+                    relic_rewards = [receipt.relic for receipt in offered.values() if isinstance(receipt, AddRelicAction)]
+                    if relic_rewards:
+                        assert len(relic_rewards) == 1 and isinstance(relic_rewards[0], Circlet)
+                for reward_type in (ShowCardRewardAction, AddPotionAction, AddGoldAction, AddRelicAction):
+                    for i, receipt in offered.items():
+                        if not isinstance(receipt, reward_type):
+                            continue
+                        if isinstance(receipt, AddRelicAction) and not claim_relic:
+                            continue
+                        if isinstance(receipt, AddPotionAction):
+                            potion_rewards.append(receipt.potion)
+                        if isinstance(receipt, AddGoldAction):
+                            gold_claims.append(receipt.amount)
+                        return state._build_submission(req.options, [i])
+                return state._build_submission(req.options, [len(req.options) - 1])
             if getattr(req.title, 'key', None) == 'ui.potion_rewards_title':
                 assert outcomes[-1] == GameTerminalState.COMBAT_WIN
                 if isinstance(event, TheColosseum):
@@ -408,19 +449,27 @@ def test_native_event_fight_and_smoke_bomb_finish_room(monkeypatch, ascension, m
     if mode.startswith('sphere'):
         assert initial_enemies[0] == ['OrbWalker'] * 2
     if mode.startswith('mushroom') and wins:
-        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == 1
+        assert sum(isinstance(r, OddMushroom) for r in state.player.relics) == int(mushroom_duplicate or claim_relic)
+        if mushroom_duplicate:
+            assert sum(isinstance(r, Circlet) for r in state.player.relics) == 1
+            assert circlet.counter == 1 + int(claim_relic)
+        assert len(gold_claims) == 1 and 20 <= gold_claims[0] <= 30
+        assert state.player.gold == before[0] + gold_claims[0]
     elif mode == 'sphere_win':
         assert 45 <= state.player.gold - before[0] <= 55
         assert len(state.player.deck) == before[1] + 1
         assert len(state.player.relics) == before[2] + 1
         relic = state.player.relics[-1]
         assert isinstance(relic, Relic) and relic.rarity == RarityType.RARE
-    elif mode == 'mind_win' or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
+    elif mode in ('mind_win', 'mind_smoke_blocked') or mode.startswith(('dead', 'colosseum')) and mode.endswith('_win'):
         acquired = state.player.relics[before[2]:]
         ids = [relic.idstr for relic in acquired if isinstance(relic, Relic)]
-        assert ids == (["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1])
+        expected_ids = ["BirdFacedUrn", initial_pools["UNCOMMON"][0]] if second_fight else reserved[-1]
+        assert ids == (expected_ids if claim_relic else [])
         if second_fight:
             assert state.player.gold == before[0] + 100
+        if smoke_blocked:
+            assert len(state.player.potions) == 1 and isinstance(state.player.potions[0], SmokeBomb)
     elif mode == 'colosseum_cowardice':
         assert before == (state.player.gold, len(state.player.deck), len(state.player.relics))
     else:
@@ -469,11 +518,10 @@ def test_encounter_pool_roundtrip_preserves_rng_and_factory_tables(act):
 
 
 def save_fixture_path(monkeypatch, tmp_path):
-    import actions.display as display
-    actions_dir = tmp_path / 'actions'
-    actions_dir.mkdir()
-    monkeypatch.setattr(display, '__file__', str(actions_dir / 'display.py'))
-    return tmp_path / 'savegame.pkl'
+    import engine.run_checkpoint as checkpoints
+
+    monkeypatch.setattr(checkpoints, "CHECKPOINT_DIR", tmp_path)
+    return checkpoints.checkpoint_path(state)
 
 
 @pytest.mark.parametrize('act', [1, 2, 3, 4])
@@ -488,8 +536,12 @@ def test_native_save_writes_complete_snapshot_without_changing_rng(monkeypatch, 
     assert target.stat().st_size > 100
     assert list(pickletools.genops(target.read_bytes()))[-1][0].name == 'STOP'
     assert before == (random.getstate(), state.map_manager.encounter_pool.rng.getstate())
-    assert not list(tmp_path.glob('.savegame-*.tmp'))
-    # Full GameState deserialization is separately tracked as RUN-042.
+    assert not list(tmp_path.glob('.*.tmp'))
+    with target.open('rb') as stream:
+        restored = pickle.load(stream)
+    assert restored.current_act == act
+    assert len(restored.player.relics) == len(state.player.relics)
+    assert restored.player.relics.limit == cast(Collection, state.player.relics).limit
 
 
 @pytest.mark.parametrize('failure', ['dump', 'replace'])
@@ -506,6 +558,6 @@ def test_failed_save_preserves_old_snapshot_and_cleans_temporary_file(monkeypatc
     else:
         monkeypatch.setattr(os, 'replace', fail_replace)
     with pytest.raises((pickle.PicklingError, OSError), match='controlled'):
-        MenuAction(InputRequest(options=[]))._save_game({'local': 'fixture'})
+        MenuAction(InputRequest(options=[]))._save_game(state)
     assert target.read_bytes() == b'previous snapshot'
-    assert not list(tmp_path.glob('.savegame-*.tmp'))
+    assert not list(tmp_path.glob('.*.tmp'))

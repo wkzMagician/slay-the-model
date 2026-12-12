@@ -44,7 +44,10 @@ class TreasureRoom(Room):
         if self.chest_type is None:
             self._determine_chest_type()
         # Prepared rooms and older room states can have a size without a reward.
-        if self.chest_type == "boss" or getattr(self, "chest_reward", None) is not None:
+        if self.chest_type == "boss":
+            self.boss_relic_choices()
+            return
+        if getattr(self, "chest_reward", None) is not None:
             return
         if self.chest_type not in CHEST_REWARD_THRESHOLDS:
             raise ValueError(f"Invalid chest type: {self.chest_type}")
@@ -134,6 +137,13 @@ class TreasureRoom(Room):
             DisplayTextAction(text_key="rooms.TreasureRoom.enter"),
             self._build_treasure_menu(),
         ])
+
+    def leave(self):
+        super().leave()
+        if (self.is_boss and game_state.current_room is self and game_state.floor_in_act == 17
+                and game_state.current_act in (1, 2)):
+            game_state.current_act += 1
+            game_state.floor_in_act = 0
 
     def _build_treasure_menu(self):
         """Build treasure room menu and return InputRequestAction"""

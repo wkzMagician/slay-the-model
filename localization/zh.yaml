@@ -1,4 +1,18 @@
 ui:
+  choose_run: 开始或继续对局
+  new_run: 开始新对局
+  continue_run: "继续对局 {run_id}"
+  abandon_run: 放弃对局
+  abandon_saved_run: "放弃对局 {run_id}"
+  confirm_abandon_run: "确认放弃对局 {run_id}？确认后将删除本局存档。"
+  run_abandoned: 已放弃对局。
+  abandon_failed: "无法删除本局存档：{error}"
+  menu_title: 游戏菜单
+  menu_exit: 退出并保留存档
+  loaded_run: "已读取种子 {seed} 的对局，当前第 {floor} 层。"
+  load_failed: "无法继续此对局：{error}"
+  saved_checkpoint: "已保存房间入口或地图检查点至 {path}。"
+  cancel: 取消
   gambling_chip_choose: 选择任意数量的手牌弃掉并补抽，也可以不换牌。
   selection_locked: "已锁定：{name}"
   selection_disabled: "此选项已锁定，请选择可用选项。"
@@ -91,6 +105,7 @@ ui:
   potion_rewards_title: 药水奖励
   room_rewards_title: 房间奖励
   room_reward_gold: "{amount} 金币"
+  room_reward_stolen_gold: "找回的 {amount} 金币"
   room_reward_card: 选择一张卡牌
   leave_room_rewards: 放弃剩余奖励并离开
   leave_potion_rewards: 放弃剩余药水并离开
@@ -194,6 +209,7 @@ blessing:
   transform_card_option: 转化牌组中的一张卡牌
   replace_starter_relic_option: 失去你的初始遗物。获得一个随机 Boss 遗物
 events:
+  obtain_relic: "获得{relic}。"
   lose_hp: "失去 {hp} 点生命。"
   gain_gold: "获得 {gold} 金币。"
   no_effect: "无事发生。"
@@ -211,7 +227,8 @@ events:
 
       突然之间，文字的意义变得清晰了……'
   augmenter:
-    mutagens_detail: "获得突变之力。"
+    not_enough_cards: "牌组中符合条件的牌不足两张。"
+    mutagens_detail: "获得{relic}。"
     transform_detail: "变化牌组中的 2 张牌。"
     test_jax_detail: "获得 J.A.X.。"
     title: 增益研究者
@@ -224,8 +241,8 @@ events:
 
       你说怎么样？ 想不想试一下？”'
   a_note_for_yourself:
-    choose_detail: "交出牌组中的一张非诅咒牌，获得 {received}。"
-    exchange_detail: "移除 {given} 并留给未来的一局。获得 {received}。"
+    choose_detail: "获得 {received}，然后从牌组中留下一张可移除且未瓶装的牌。"
+    leave_detail: "移除 {given} 并留给未来的一局。"
     title: 留给自己的讯息
     take_and_give: 取之与之
     ignore: 无视
@@ -245,7 +262,7 @@ events:
 
       你会怎么做？'
   bonfire_spirits:
-    curse_detail: "移除此牌。获得精灵便便。"
+    curse_detail: "移除此牌。获得{relic}。"
     rare_detail: "移除此牌。增加 10 点最大生命并回复全部生命。"
     uncommon_detail: "移除此牌。回复全部生命。"
     common_detail: "移除此牌。回复 5 点生命。"
@@ -426,16 +443,12 @@ events:
 
       “如果你想要从我这里通过，你就必须有所成长。”'
   masked_bandits:
-    fight_detail: "与强盗战斗。胜利后获得红面具。"
+    fight_detail: "与强盗战斗，胜利后可领取金币和{relic}。"
     pay_detail: "失去全部 {gold} 金币。"
     title: 蒙面强盗
     pay: 付钱
     fight: 战斗
-    description: '嘿嘿嘿……谢谢你的 金币 啦！
-
-      哎呀，我最喜欢 金币 了，那是多好的东西啊。
-
-      闪闪亮的 小可爱们！'
+    description: 三名蒙面强盗拦住去路，要你交出所有金币。
   match_and_keep:
     flip_detail: "翻开此牌。配对成功后获得该牌。"
     face_up_detail: "已经翻开，请选择另一张牌。"
@@ -564,6 +577,7 @@ events:
 
       光柱上有着 温暖而闪烁的美丽花纹 仿佛在邀请你进入。'
   the_cleric:
+    no_removal_targets: "牌组中没有可以移除的牌。"
     purify_detail: "支付 {cost} 金币。从牌组中移除一张牌。"
     heal_detail: "支付 {cost} 金币。回复 {heal} 点生命。"
     title: 牧师
@@ -776,7 +790,7 @@ events:
     hide_detail: "失去 {hp} 点最大生命。"
     smash_detail: "失去 {hp} 点生命。"
     outrun_detail: "被诅咒：受伤。"
-    take_detail: "获得黄金神像，然后选择如何逃离陷阱。"
+    take_detail: "获得{relic}，然后选择如何逃离陷阱。"
     title: 金神像
     description: 在一个不引人注意的小高台上，你发现了一个闪闪发光的金神像安然放置在上面，看起来非常值钱。周围看起来完全没有什么陷阱的样子。
     take: 拿走
@@ -1013,8 +1027,8 @@ cards:
       description: 造成 {damage} 点伤害。如果敌人有易伤，获得 1 点能量并抽 1 张牌。
     DualWield:
       name: 双持
-      description: 选择手牌中的一张牌。向手牌添加一张它的复制。
-      upgrade_description: 选择手牌中的一张牌。向手牌添加两张它的复制。
+      description: 选择手牌中的一张攻击牌或能力牌。将它的一张复制加入手牌。
+      upgrade_description: 选择手牌中的一张攻击牌或能力牌。将它的两张复制加入手牌。
     Entrench:
       name: 巩固
       description: 将当前格挡翻倍。
@@ -1075,7 +1089,7 @@ cards:
       description: 造成 {damage} 点伤害。牌组中每张含“打击”的牌额外造成 {magic.strike_damage} 点伤害。
     PowerThrough:
       name: 硬撑
-      description: 获得 {block} 点格挡。向手牌添加 2 张伤口。
+      description: 向手牌添加 2 张伤口。获得 {block} 点格挡。
     Rage:
       name: 狂怒
       description: 本回合每当打出攻击牌时，获得 {block} 点格挡。
@@ -1847,7 +1861,7 @@ cards:
       description: 保留。进入愤怒。消耗。
     CrushJoints:
       name: 粉碎关节
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是技能牌，给予{magic.vuln}层易伤。
+      description: 造成{damage}点伤害。如果打出的上一张牌是技能牌，给予{magic.vuln}层易伤。
     CutThroughFate:
       name: 斩破命运
       description: 造成{damage}点伤害。预见{magic.scry}。抽{draw}张牌。
@@ -1859,7 +1873,7 @@ cards:
       description: 获得{block}点格挡。
     DeusExMachina:
       name: 机械降神
-      description: 不能被打出。当你抽到这张牌时，将{magic.count}张奇迹加入你的手牌。消耗。
+      description: 不能被打出。当你抽到这张牌时，先消耗它，再将{magic.count}张奇迹加入你的手牌。
     DevaForm:
       name: 天人形态
       description: 虚无。在你的回合开始时获得能量，并提高此效果。
@@ -1874,7 +1888,7 @@ cards:
       description: 造成{damage}点伤害。退出当前姿态。
     EmptyMind:
       name: 化智为空
-      description: 退出当前姿态。抽{draw}张牌。
+      description: 抽{draw}张牌。退出当前姿态。
     Eruption:
       name: 暴怒
       description: 造成{damage}点伤害。进入愤怒。
@@ -1901,7 +1915,7 @@ cards:
       description: 保留。造成{damage}点伤害{attack_times}次。
     FollowUp:
       name: 追击
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是攻击牌，获得1点能量。
+      description: 造成{damage}点伤害。如果打出的上一张牌是攻击牌，获得1点能量。
     ForeignInfluence:
       name: 他山之石
       description: 从任意颜色的 3 张攻击牌中选择 1 张加入手牌。消耗。
@@ -1926,7 +1940,7 @@ cards:
       description: 如果敌人的生命值小于等于{magic.threshold}点，则将其消灭。
     JustLucky:
       name: 幸运一击
-      description: 造成{damage}点伤害。预见1。获得{block}点格挡。
+      description: 造成{damage}点伤害。预见{magic.scry}。获得{block}点格挡。
     LessonLearned:
       name: 勤学精进
       description: "造成 {damage} 点伤害。斩杀时，升级你牌组中的一张随机牌。消耗。"
@@ -1953,13 +1967,13 @@ cards:
       description: 在你的回合结束时，对所有敌人造成50点伤害。
     Omniscience:
       name: 通晓万物
-      description: 选择你手牌中的一张牌。将其打出两次。消耗。
+      description: 选择抽牌堆中的一张牌。将其打出两次，然后消耗它。消耗。
     Perseverance:
       name: 坚韧
       description: 保留。获得{block}点格挡。每当这张牌被保留时，其格挡增加{magic.retain_gain}点。
     Pray:
       name: 祈祷
-      description: 获得{block}点格挡。获得3层真言。
+      description: 获得 {magic.mantra} 层真言。将一张洞见洗入抽牌堆。
     PressurePoints:
       name: 点穴
       description: 给予{magic.mark}层印记。所有敌人失去等同于其印记层数的生命。
@@ -1989,7 +2003,7 @@ cards:
       description: 保留。造成{damage}点伤害。每当这张牌被保留时，其耗能减少1。
     SashWhip:
       name: 腰带抽打
-      description: 造成{damage}点伤害。如果本回合打出的上一张牌是攻击牌，给予{magic.weak}层虚弱。
+      description: 造成{damage}点伤害。如果打出的上一张牌是攻击牌，给予{magic.weak}层虚弱。
     Scrawl:
       name: 潦草急就
       description: 抽牌直到你的手牌已满。消耗。
@@ -2013,13 +2027,13 @@ cards:
       description: 在你的回合结束时，在你的抽牌堆中加入{magic.amount}张洞见。
     Swivel:
       name: 旋身
-      description: 获得{block}点格挡。你本回合打出的下一张攻击牌耗能变为0。
+      description: 获得{block}点格挡。你打出的下一张攻击牌耗能变为0。
     TalkToTheHand:
       name: 以手拒之
       description: "造成 {damage} 点伤害。每当你攻击该敌人时，获得 {magic.block} 点格挡。消耗。"
     Tantrum:
       name: 发泄
-      description: 造成{damage}点伤害{attack_times}次。进入愤怒。
+      description: 造成{damage}点伤害{attack_times}次。进入愤怒。将这张牌洗入抽牌堆。
     ThirdEye:
       name: 天眼
       description: 获得{block}点格挡。预见{magic.scry}。
@@ -2060,6 +2074,12 @@ cards:
       name: 火焰纹
       description: 你的下一张攻击牌额外造成{magic.bonus}点伤害。
 powers:
+  Angry:
+    name: "愤怒"
+    description: "每当受到攻击伤害时，获得 {amount} 点力量。"
+  SharpHide:
+    name: "尖刺外皮"
+    description: "每当你打出一张攻击牌，受到 {amount} 点伤害。"
   GenericStrengthUpPower:
     name: 强化
     description: "每轮结束时获得 {amount} 点力量。"
@@ -2084,7 +2104,7 @@ powers:
     description: 攻击伤害减少 25%。
   Constricted:
     name: 缠绕
-    description: 在你的回合结束时，失去等同于缠绕层数的生命。
+    description: 在你的回合结束时，受到等同于缠绕层数的伤害。
   ConfusedPower:
     name: 混乱
     description: 你抽到的每一张牌，耗能都会随机变化。
@@ -2120,9 +2140,9 @@ powers:
     description: 每回合开始少抽 1 张牌，持续 {amount} 回合。
   TimeWarpPower:
     name: 时间扭曲
-    description: 每打出 12 张牌，结束回合并获得 1 点力量。
+    description: 每打出 12 张牌，结束你的回合，所有敌人获得 2 点力量。
     counter: '时间扭曲: {counter}/{threshold}'
-    trigger: 时间扭曲触发！回合结束，时间吞噬者获得力量！
+    trigger: 时间扭曲触发！回合结束，所有敌人获得力量！
   FlyingPower:
     name: 飞行
     description: 受到的伤害减少 {amount} 点。被攻击时失去 1 层。
@@ -2294,7 +2314,7 @@ potions:
     description: 从 3 张随机无色牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
   DexterityPotion:
     name: 敏捷药水
-    description: 获得 {magic_number} 点敏捷。
+    description: 获得 {amount} 点敏捷。
   EnergyPotion:
     name: 能量药水
     description: 获得 {energy_gain} 点能量。
@@ -2303,13 +2323,13 @@ potions:
     description: 对所有敌人造成 {damage} 点伤害。
   FearPotion:
     name: 恐惧药水
-    description: 对所有敌人施加 {magic_number} 层易伤。
+    description: 对一名敌人施加 {amount} 层易伤。
   FirePotion:
     name: 火焰药水
     description: 造成 {damage} 点伤害。
   FlexPotion:
     name: 类固醇药水
-    description: 本回合获得 {strength} 点力量。
+    description: 本回合获得 {amount} 点力量。
   PowerPotion:
     name: 能力药水
     description: 从 3 张随机能力牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
@@ -2318,10 +2338,10 @@ potions:
     description: 从 3 张随机技能牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
   SpeedPotion:
     name: 速度药水
-    description: 本回合获得 {dexterity} 点敏捷。
+    description: 本回合获得 {amount} 点敏捷。
   StrengthPotion:
     name: 力量药水
-    description: 获得 {magic_number} 点力量。
+    description: 获得 {amount} 点力量。
   SwiftPotion:
     name: 迅捷药水
     description: 抽 {amount} 张牌。
@@ -2354,16 +2374,16 @@ potions:
     description: 从你的弃牌堆返回一张卡牌到手牌。
   RegenPotion:
     name: 再生药水
-    description: 获得 {regeneration} 层再生。
+    description: 获得 {amount} 层再生。
   SmokeBomb:
     name: 烟雾弹
     description: 从非 Boss 战斗中逃脱。
   FairyInABottle:
     name: 瓶中精灵
-    description: 当你濒死时，恢复到 {heal}% 生命值。
+    description: 当你濒死时，恢复到 {amount}% 生命值。
   FruitJuice:
     name: 果汁
-    description: 最大生命值增加 {max_hp} 点。
+    description: 最大生命值增加 {amount} 点。
   SneckoOil:
     name: 异蛇之油
     description: "抽 {amount} 张牌。随机化你手牌的耗能。"
@@ -2564,7 +2584,7 @@ relics:
     description: 虚弱敌人造成 50% 伤害，而不是 25%。
   PaperPhrog:
     name: 纸蛙
-    description: 易伤敌人受到 75% 伤害，而不是 50%。
+    description: 易伤敌人受到的额外伤害从 50% 提高到 75%。
   Pear:
     name: 梨子
     description: 最大生命值增加 10 点。
@@ -2666,7 +2686,7 @@ relics:
     description: 每回合弃一张牌时，获得 3 点格挡。
   TungstenRod:
     name: 钨合金棍
-    description: 每当你要失去生命值时，失去 1 点。
+    description: 每当你要失去生命值时，少失去 1 点。
   Turnip:
     name: 萝卜
     description: 你不会被脆弱。
@@ -2840,10 +2860,10 @@ relics:
     effect: "涅奥的悲恸已触发，剩余 {remaining} 场战斗。"
   NlothHungryFace:
     name: 恩洛斯的饥饿的脸
-    description: 下一个非 Boss 宝箱是空的。
+    description: 下次打开非首领宝箱时，移除其中一件遗物。
   OddMushroom:
     name: 奇怪蘑菇
-    description: 易伤时受到 50% 更多伤害，而不是 75%。
+    description: 你处于易伤时，受到的额外伤害从 50% 降到 25%。
   SsserpentHead:
     name: 蛇的头
     description: 每当你进入事件房间时，获得 50 金币。
@@ -2923,6 +2943,36 @@ relics:
     name: 共生病毒
     description: 每场战斗开始时，生成 1 个黑暗球。
 enemies:
+  Pointy:
+    name: 尖尖
+    intentions:
+      double_stab:
+        name: 双刺
+        description: 造成 {damage} 点伤害，共 {hits} 次。
+  Romeo:
+    name: 罗密欧
+    intentions:
+      mock:
+        name: 嘲弄
+        description: 嘲弄你。
+      agonizing_slash:
+        name: 痛苦斩击
+        description: 造成 {damage} 点伤害，施加 {amount} 层虚弱。
+      cross_slash:
+        name: 十字斩
+        description: 造成 {damage} 点伤害。
+  Bear:
+    name: 熊
+    intentions:
+      bear_hug:
+        name: 熊抱
+        description: 使你失去 {amount} 点敏捷。
+      lunge:
+        name: 突击
+        description: 造成 {damage} 点伤害，获得 {block} 点格挡。
+      maul:
+        name: 重击
+        description: 造成 {damage} 点伤害。
   Cultist:
     name: 邪教徒
     intentions:

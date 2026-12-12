@@ -102,6 +102,14 @@ class PlayerTurnEndedMessage(GameMessage):
     owner: "Creature"
     enemies: List["Creature"]
     hand_cards: List["Card"]
+    early_only: bool = False
+
+
+@dataclass(frozen=True)
+class PlayerEndPowersMessage(GameMessage):
+    """Resolve ordinary end-of-turn powers after orbs and queued hand cards."""
+
+    owner: "Creature"
 
 
 @dataclass(frozen=True)
@@ -181,6 +189,7 @@ class PowerAppliedMessage(GameMessage):
     target: "Creature"
     owner: Optional["Creature"] = None
     entities: Optional[List["Creature"]] = None
+    source: Optional["Creature"] = None
 
 
 @dataclass(frozen=True)
@@ -261,6 +270,18 @@ class DamageDealtMessage(GameMessage):
     source: Any = None
     card: Optional["Card"] = None
     damage_type: str = "direct"
+
+
+@dataclass(frozen=True)
+class DamageResolvedMessage(GameMessage):
+    """A resolved hit, including block break and actual HP loss."""
+
+    target: "Creature"
+    source: Any
+    card: Optional["Card"]
+    damage_type: str
+    hp_lost: int
+    block_broken: bool
 
 
 @dataclass(frozen=True)
@@ -359,6 +380,7 @@ EXPLICIT_SUBSCRIPTION_MESSAGE_TYPES = (
     EnemyHpDepletedMessage,
     EnemyDefeatedMessage,
     DamageDealtMessage,
+    DamageResolvedMessage,
     FatalDamageMessage,
     DirectHpLossMessage,
     EliteVictoryMessage,
@@ -369,6 +391,7 @@ EXPLICIT_SUBSCRIPTION_MESSAGE_TYPES = (
     PhysicalAttackDealtMessage,
     PhysicalAttackTakenMessage,
     PlayerTurnPostDrawMessage,
+    PlayerEndPowersMessage,
     PlayerTurnEndedMessage,
     PlayerTurnStartedMessage,
     RoundEndedMessage,

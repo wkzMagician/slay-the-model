@@ -18,13 +18,11 @@ class Omniscience(Card):
     upgrade_cost = 3
     base_exhaust = True
     text_name = "Omniscience"
-    text_description = "Choose a card in your hand. Play it twice. Exhaust."
+    text_description = "Choose a card in your draw pile. Play it twice and Exhaust it. Exhaust."
 
     def on_play(self, targets: List = []):
         options = []
-        for card in list(game_state_module.game_state.player.card_manager.get_pile("hand")):
-            if card is self:
-                continue
+        for card in game_state_module.game_state.player.card_manager.get_pile("draw_pile"):
             options.append(
                 Option(
                     name=card.info(),

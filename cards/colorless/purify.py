@@ -1,10 +1,9 @@
 """
 Colorless Uncommon Skill card - Purify
 """
-from engine.runtime_api import add_action, add_actions
+from engine.runtime_api import add_action
 
 from typing import List
-from actions.base import Action
 from actions.card import ChooseExhaustCardAction
 from cards.base import Card
 from entities.creature import Creature
@@ -26,18 +25,8 @@ class Purify(Card):
     upgrade_magic = {"cards": 5}
 
     def on_play(self, targets: List[Creature] = []):
-        target = targets[0] if targets else None
         super().on_play(targets)
-        actions = []
-        # Exhaust up to N cards
-        exhaust_amount = self.get_magic_value("cards")
-        actions.append(ChooseExhaustCardAction(
-            pile="hand",
-            amount=exhaust_amount
+        add_action(ChooseExhaustCardAction(
+            amount=self.get_magic_value("cards"),
+            must_select=False,
         ))
-
-        from engine.game_state import game_state
-
-        add_actions(actions)
-
-        return

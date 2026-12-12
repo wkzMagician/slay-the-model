@@ -4,7 +4,7 @@ from engine.runtime_api import add_action, add_actions, publish_message, request
 from typing import Dict, List, Optional
 
 from actions.base import Action, LambdaAction
-from engine.input_protocol import InputRequest
+from engine.input_protocol import InputRequest, abandon_confirmation
 from engine.runtime_events import emit_lines, emit_text
 from engine.runtime_presenter import flush_runtime_events
 from localization import BaseLocalStr, LocalStr, resolve_text, t
@@ -170,6 +170,11 @@ class MenuAction(Action):
                 actions=[LambdaAction(func=self._exit_game)],
                 commands=["exit", "quit"],
             ),
+            Option(
+                name=LocalStr("ui.abandon_run"),
+                actions=[LambdaAction(self._confirm_abandon)],
+                commands=["abandon"],
+            ),
         ]
         request_input(
             InputRequest(
@@ -181,6 +186,23 @@ class MenuAction(Action):
                 allow_menu=False,
             )
         )
+
+    def _confirm_abandon(self):
+        from engine.game_state import game_state
+        request_input(abandon_confirmation(
+            game_state.checkpoint_id.hex,
+            cancel_actions=[MenuAction(self.parent_request)],
+            confirm_actions=[LambdaAction(self._abandon_run)],
+        ))
+
+    def _abandon_run(self):
+        from engine.game_state import game_state
+        from engine.run_checkpoint import abandon_checkpoint
+
+        if abandon_checkpoint(game_state.checkpoint_id):
+            set_terminal_state(GameTerminalState.GAME_ABANDONED)
+        else:
+            self.execute()
 
     def _show_player_info(self, gs):
         player = gs.player
@@ -201,26 +223,10 @@ class MenuAction(Action):
         self._emit_lines(lines)
 
     def _save_game(self, gs):
-        import os
-        import pickle
-        import tempfile
+        from engine.run_checkpoint import save_checkpoint
 
-        save_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "savegame.pkl"))
-        temporary_path = None
-        try:
-            with tempfile.NamedTemporaryFile(
-                mode="wb", dir=os.path.dirname(save_path),
-                prefix=".savegame-", suffix=".tmp", delete=False,
-            ) as f:
-                temporary_path = f.name
-                pickle.dump(gs, f)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(temporary_path, save_path)
-        finally:
-            if temporary_path is not None and os.path.exists(temporary_path):
-                os.unlink(temporary_path)
-        self._emit_lines(["Game saved."])
+        saved = save_checkpoint(gs)
+        self._emit_lines([t("ui.saved_checkpoint", path=saved)])
 
     def _exit_game(self):
         from engine.game_state import game_state

@@ -149,9 +149,12 @@ def _apply_taken_phase(damage, target, attacker, phase: DamagePhase, damage_type
         for power in _modifiers_in_phase(target.powers, phase):
             if for_card_snapshot and getattr(power, "damage_is_runtime", False):
                 continue
-            if hasattr(power, "modify_damage_taken"):
+            contextual_modifier = getattr(power, "modify_attack_damage_taken", None)
+            if contextual_modifier is not None and _is_physical_attack(damage_type):
+                damage = contextual_modifier(damage, attacker, target)
+            elif hasattr(power, "modify_damage_taken"):
                 damage = cast(Any, power).modify_damage_taken(damage)
-    # Capping relics (Torii) run when damage is received, not on the card.
+    # Runtime capping relics do not change the card snapshot.
     if for_card_snapshot and phase == DamagePhase.CAPPING:
         return damage
     if isinstance(target, Player) and hasattr(target, "relics"):
@@ -248,6 +251,43 @@ def resolve_calculated_damage(damage: int, attacker, target, damage_type) -> int
     return max(0, math.floor(damage))
 
 
+def resolve_unblocked_damage(damage: int, attacker, target, damage_type) -> int:
+    """Apply attacks' post-block hooks without changing their displayed value."""
+    from player.player import Player
+
+    if damage <= 0 or not _is_physical_attack(damage_type):
+        return damage
+    if isinstance(attacker, Player) and attacker is not target:
+        original_damage = damage
+        for relic in attacker.relics:
+            modify = getattr(relic, "modify_unblocked_damage_dealt", None)
+            if modify is not None:
+                damage = modify(damage, target)
+        if damage > original_damage:
+            # The attack minimum cannot exceed a live HP-loss budget.
+            for power in _modifiers_in_phase(target.powers, DamagePhase.CAPPING):
+                if getattr(power, "damage_is_runtime", False):
+                    damage = power.modify_damage_taken(damage)
+    if isinstance(target, Player):
+        for relic in target.relics:
+            modify = getattr(relic, "modify_unblocked_damage_taken", None)
+            if modify is not None:
+                damage = modify(damage, attacker)
+    return max(0, int(damage))
+
+
+def resolve_final_hp_loss(damage: int, target) -> int:
+    """Apply final loss reductions after damage prevention."""
+    from player.player import Player
+
+    if damage > 0 and isinstance(target, Player):
+        for relic in target.relics:
+            modify = getattr(relic, "modify_final_hp_loss", None)
+            if modify is not None:
+                damage = modify(damage)
+    return max(0, int(damage))
+
+
 def _apply_block_phase(block, owner, phase: DamagePhase):
     from player.player import Player
 
@@ -273,6 +313,7 @@ def resolve_block_gained(base_block, owner=None) -> int:
     if owner is not None:
         block = _apply_block_phase(block, owner, DamagePhase.ADDITIVE)
         block = _apply_block_phase(block, owner, DamagePhase.MULTIPLICATIVE)
+        block = _apply_block_phase(block, owner, DamagePhase.CAPPING)
     return max(0, math.floor(block))
 
 

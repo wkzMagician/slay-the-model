@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, TYPE_CHECKING
 
 from utils.option import Option
+from localization import LocalStr
 
 if TYPE_CHECKING:
     from actions.base import Action
@@ -25,3 +26,15 @@ class InputSubmission:
     """Concrete action payload produced after resolving an InputRequest."""
 
     actions: List["Action"] = field(default_factory=list)
+
+
+def abandon_confirmation(run_id: str, *, cancel_actions: List["Action"], confirm_actions: List["Action"]) -> InputRequest:
+    return InputRequest(
+        title=LocalStr("ui.confirm_abandon_run", run_id=run_id),
+        options=[
+            Option(LocalStr("ui.cancel"), cancel_actions, commands=["cancel", "back"]),
+            Option(LocalStr("ui.abandon_run"), confirm_actions, commands=["abandon"]),
+        ],
+        request_type="confirmation",
+        allow_menu=False,
+    )

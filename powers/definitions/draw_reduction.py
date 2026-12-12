@@ -17,18 +17,17 @@ class DrawReductionPower(Power):
 
     name = "Draw Reduction"
     description = "Draw 1 less card at the start of each turn."
-    stack_type = StackType.INTENSITY
+    stack_type = StackType.DURATION
+    amount_equals_duration = True
+    decays_at_round_end = True
     is_buff = False  # This is a debuff
 
-    def __init__(self, amount: int = 1, duration: int = 1, owner=None):
-        """
-        Args:
-            amount: Turns of draw reduction (default 1)
-            duration: Duration in turns (default 1)
-        """
-        super().__init__(amount=amount, duration=duration, owner=owner)
+    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
+        turns = amount if amount > 0 else (duration if duration >= 0 else 1)
+        super().__init__(amount=turns, duration=turns, owner=owner)
+        self.just_applied = True
     
     def get_draw_reduction(self) -> int:
         """Return the number of cards to reduce from draw count.
         """
-        return self.amount
+        return int(self.duration > 0)

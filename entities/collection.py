@@ -11,12 +11,18 @@ class Collection(list):
         super().__init__(*args)
         self._limit = limit
 
+    def __reduce_ex__(self, protocol):
+        # Construct with the capacity before restoring list entries.
+        return type(self), (self._limit, list(self)), vars(self)
+
     @property
     def limit(self) -> int:
         return self._limit
 
     def _within_limit(self) -> bool:
-        return len(self) < self._limit
+        # Older checkpoints restore the list before restoring its attributes.
+        limit = getattr(self, "_limit", None)
+        return limit is None or len(self) < limit
 
     def append(self, potion) -> bool:  # type: ignore[override]
         if not self._within_limit():

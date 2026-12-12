@@ -15,7 +15,7 @@ class EmptyMind(Card):
     base_draw = 2
     upgrade_draw = 3
     text_name = "Empty Mind"
-    text_description = "Exit your stance. Draw {draw} cards."
+    text_description = "Draw {draw} cards. Exit your stance."
 
     def on_play(self, targets: List = []):
-        add_actions([ChangeStanceAction(StatusType.NEUTRAL), DrawCardsAction(self.draw)])
+        add_actions([DrawCardsAction(self.draw), ChangeStanceAction(StatusType.NEUTRAL)])

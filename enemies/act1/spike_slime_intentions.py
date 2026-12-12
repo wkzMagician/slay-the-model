@@ -35,7 +35,7 @@ class LickIntention(Intention):
                 power="Frail",
                 target=game_state.player,
                 amount=self._frail_amount,
-                duration=self._frail_amount
+                source=self.enemy,
             )
         ]
         )

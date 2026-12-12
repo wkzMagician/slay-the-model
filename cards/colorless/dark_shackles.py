@@ -35,7 +35,7 @@ class DarkShackles(Card):
             strength_loss = self.get_magic_value("strength_loss")
             assert target is not None
             actions = [ApplyPowerAction(
-                StrengthPower(amount=-strength_loss, duration=1, owner=target),
+                StrengthPower(amount=-strength_loss, owner=target),
                 target
             )]
             artifact = target.get_power("Artifact")

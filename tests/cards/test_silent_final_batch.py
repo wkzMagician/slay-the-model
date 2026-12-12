@@ -110,7 +110,7 @@ class TestSilentFinalBatch:
         combat._end_player_phase()
         combat._start_player_turn()
         self.helper.game_state.drive_actions()
-        assert self.player.energy == 10
+        assert self.player.energy == self.player.max_energy + 3
         assert len(self.player.card_manager.get_pile('hand')) >= 3
 
     def test_doppelganger_counts_chemical_x_bonus(self):

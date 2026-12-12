@@ -18,7 +18,7 @@ class InfiniteBlades(Card):
     rarity = RarityType.UNCOMMON
 
     base_cost = 1
-    upgrade_cost = 0
+    upgrade_innate = True
 
     def on_play(self, targets: List[Creature] = []):
         super().on_play(targets)

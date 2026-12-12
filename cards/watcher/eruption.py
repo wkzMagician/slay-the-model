@@ -13,7 +13,6 @@ class Eruption(Card):
     base_cost = 2
     upgrade_cost = 1
     base_damage = 9
-    upgrade_damage = 12
     text_name = "Eruption"
     text_description = "Deal {damage} damage. Enter Wrath."
 

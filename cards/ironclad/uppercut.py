@@ -33,8 +33,8 @@ class Uppercut(Card):
             vulnerable_amount = self.get_magic_value("vulnerable")
             weak_amount = self.get_magic_value("weak")
 
-            actions.append(ApplyPowerAction(target=target, power="vulnerable", amount=vulnerable_amount))
             actions.append(ApplyPowerAction(target=target, power="weak", amount=weak_amount))
+            actions.append(ApplyPowerAction(target=target, power="vulnerable", amount=vulnerable_amount))
 
         from engine.game_state import game_state
 

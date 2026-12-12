@@ -19,7 +19,7 @@ class TestFlameBarrier(unittest.TestCase):
         card = FlameBarrier()
         self.assertEqual(card.cost, 2)
         self.assertEqual(card.block, 12)
-        self.assertEqual(card.card_type, CardType.POWER)
+        self.assertEqual(card.card_type, CardType.SKILL)
         self.assertEqual(card.rarity, RarityType.UNCOMMON)
         self.assertIn("counter_attack", card._magic)
         self.assertEqual(card._magic["counter_attack"], 4)

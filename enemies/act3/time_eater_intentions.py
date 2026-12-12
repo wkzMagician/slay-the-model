@@ -65,7 +65,7 @@ class HeadSlam(Intention):
                 power="DrawReductionPower",
                 target=game_state.player,
                 amount=self.base_draw_reduction,
-                duration=self.base_draw_reduction
+                source=self.enemy,
             )
         ]
         if getattr(game_state, "ascension", 0) >= 19:
@@ -97,13 +97,13 @@ class Ripple(Intention):
                 power="vulnerable",
                 target=game_state.player,
                 amount=self.base_amount,
-                duration=1
+                source=self.enemy,
             ),
             ApplyPowerAction(
                 power="weak",
                 target=game_state.player,
                 amount=self.base_amount,
-                duration=1
+                source=self.enemy,
             )
         ]
         if getattr(game_state, "ascension", 0) >= 19:
@@ -112,7 +112,7 @@ class Ripple(Intention):
                     power="frail",
                     target=game_state.player,
                     amount=self.base_amount,
-                    duration=1,
+                    source=self.enemy,
                 )
             )
         add_actions(actions)

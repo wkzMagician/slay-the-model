@@ -17,6 +17,7 @@ class MetallicizePower(Power):
     name = "Metallicize"
     description = "Gain 3/4 block at end of your turn."
     stack_type = StackType.INTENSITY
+    end_turn_before_cards = True
     is_buff = True
 
     def __init__(self, amount: int = 3, duration: int = -1, owner=None):

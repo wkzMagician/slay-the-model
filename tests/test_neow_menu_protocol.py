@@ -52,7 +52,7 @@ KEYS = {
 
 
 def open_menu(monkeypatch, *, advanced=True):
-    game_state.run_history["reached_exordium_boss"] = advanced
+    game_state.config.neow_four_choices = advanced
     room = NeoRewardRoom()
     # Pause the debug input driver at the room's menu for inspection.
     with monkeypatch.context() as patch:
@@ -154,7 +154,7 @@ def assert_hp_option(name, action, amount):
 def test_basic_menu_uses_no_advanced_draws(monkeypatch, index):
     player = game_state.player = create_player("silent")
     before = current_streams().neow_rng.export_state()
-    game_state.run_history["reached_exordium_boss"] = False
+    game_state.config.neow_four_choices = False
 
     def select(request):
         assert [cast(LocalStr, option.name).key for option in request.options] == [
@@ -184,7 +184,7 @@ def test_neow_potion_reward_items_are_drawn_before_claims(role, ascension, polic
     player = game_state.player = create_player(role, ascension=ascension)
     streams = current_streams()
     monkeypatch.setattr(streams, "seed", 0)  # Its advanced menu offers THREE_SMALL_POTIONS.
-    game_state.run_history["reached_exordium_boss"] = True
+    game_state.config.neow_four_choices = True
     before = streams["potion"].export_state()
     reference = StreamRandom(0)
     reference.restore_state(before)
@@ -247,7 +247,7 @@ def test_neow_single_rare_uses_one_current_pool_draw_after_menu(role, row, monke
     original_deck = list(player.deck)
     streams = current_streams()
     monkeypatch.setattr(streams, "seed", int(row["seed"]))
-    game_state.run_history["reached_exordium_boss"] = True
+    game_state.config.neow_four_choices = True
     card_before = streams["card"].export_state()
     reference = StreamRandom(int(row["seed"]))
     reference.restore_state(row["state"])
@@ -288,7 +288,7 @@ def test_neow_curse_uses_ordered_pool_after_benefit_is_prepared(role, warded, se
     streams = current_streams()
     monkeypatch.setattr(streams, "seed", seed)
     streams["card"].seed(seed)
-    game_state.run_history["reached_exordium_boss"] = True
+    game_state.config.neow_four_choices = True
     row = next(row for row in REFERENCE["seeded"] if int(row["seed"]) == seed)
     benefit = row["types"][2]
     assert row["drawback"] == "CURSE"

@@ -82,12 +82,10 @@ class GremlinVisage(Relic):
 
     def on_combat_start(self, floor: int):
         """Apply 1 Weak at start of combat"""
-        actions = []
-        for enemy in self.combat_enemies():
-            actions.append(ApplyPowerAction(power="Weak", target=enemy, amount=1, duration=2))
         from engine.game_state import game_state
-        add_actions(actions)
-        return
+
+        if game_state.player is not None:
+            add_action(ApplyPowerAction(power="Weak", target=game_state.player, amount=1))
 @register("relic")
 class MarkOfBloom(Relic):
     """You can no longer heal."""
@@ -137,6 +135,12 @@ class Necronomicon(Relic):
         super().__init__()
         self.rarity = RarityType.EVENT
         self.double_attack_played = False
+
+    def on_obtain(self) -> None:
+        from actions.card import AddCardAction
+        from cards.colorless.necronomicurse import Necronomicurse
+
+        add_actions([AddCardAction(Necronomicurse(), dest_pile="deck")], to_front=True)
 
     def on_player_turn_start(self):
         """The first costly attack of each turn can be replayed."""
@@ -214,18 +218,15 @@ class Enchiridion(Relic):
 
 @register("relic")
 class NlothHungryFace(Relic):
-    """The next non-boss chest you open is empty."""
+    """Remove one relic from the next non-boss chest."""
     
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.EVENT
         self.chest_consumed = False
 
-    def should_empty_chest(self, chest_type: str | None = None) -> bool:
-        """The next non-boss chest opened by player is empty."""
+    def should_remove_chest_relic(self) -> bool:
         if self.chest_consumed:
-            return False
-        if chest_type == "boss":
             return False
         self.chest_consumed = True
         return True
@@ -237,21 +238,7 @@ class OddMushroom(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.EVENT
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str = "direct") -> int:
-        """Reduce Vulnerable damage from 50% to 25%."""
-        from engine.game_state import game_state
 
-        player = getattr(game_state, "player", None)
-        if not player:
-            return base_damage
-
-        for power in getattr(player, "powers", []):
-            if getattr(power, "name", "") == "Vulnerable":
-                # Vulnerable multiplier has already been applied (x1.5).
-                # Convert to x1.25 by multiplying by 5/6.
-                return int(base_damage * 5 / 6)
-        return base_damage
 
 @register("relic")
 class SsserpentHead(Relic):

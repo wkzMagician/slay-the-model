@@ -32,11 +32,11 @@ class VictoryRoom(Room):
     def enter(self):
         from engine.game_state import game_state
 
-        if game_state.current_act == 5: # ? not 4. Because: ...
+        if game_state.current_act == 4:
             self._handle_act4_victory()
             return GameTerminalState.GAME_WIN
 
-        if game_state.current_act == 4:
+        if game_state.current_act == 3:
             if game_state.has_all_keys:
                 self._handle_act4_transition()
                 self.should_leave = True
@@ -46,6 +46,14 @@ class VictoryRoom(Room):
                 return GameTerminalState.GAME_WIN
 
         return None
+
+    def leave(self):
+        from engine.game_state import game_state
+
+        super().leave()
+        if game_state.current_room is self and game_state.current_act == 3 and game_state.has_all_keys:
+            game_state.current_act = 4
+            game_state.floor_in_act = 0
 
     def _handle_act3_victory(self):
         from engine.game_state import game_state

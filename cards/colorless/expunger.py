@@ -14,11 +14,12 @@ class Expunger(Card):
     rarity = RarityType.SPECIAL
     base_cost = 1
     base_damage = 9
+    upgrade_damage = 15
     text_name = "Expunger"
     text_description = "Deal {damage} damage X times."
 
     def __init__(self, hits: int = 1, **kwargs):
-        self.hits = max(1, hits)
+        self.hits = max(0, hits)
         super().__init__(**kwargs)
 
     def get_combat_description(self, target=None):

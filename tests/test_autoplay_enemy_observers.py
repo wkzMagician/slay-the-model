@@ -12,7 +12,7 @@ from actions.combat_status import UsePotionAction
 from cards.ironclad.defend import Defend
 from cards.ironclad.strike import Strike
 from enemies.act1.cultist import Cultist
-from engine.messages import CardPlayedMessage, DamageDealtMessage
+from engine.messages import CardPlayedMessage, DamageDealtMessage, DirectHpLossMessage
 from potions.global_potions import DistilledChaos
 from powers.definitions.beat_of_death import BeatOfDeathPower
 from powers.definitions.choke import ChokePower
@@ -119,7 +119,7 @@ def test_targeted_and_untargeted_enemies_each_observe_attack_once(power_type, mo
         if isinstance(power, ChokePower):
             # Keep the delivery assertion separate from the Strike's damage.
             hits = [message for message in messages
-                    if isinstance(message, DamageDealtMessage)
+                    if isinstance(message, DirectHpLossMessage)
                     and message.target is enemy and message.amount == 1]
             assert len(hits) == 1
         else:

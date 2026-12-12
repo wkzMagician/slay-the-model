@@ -242,6 +242,7 @@ class DisplayHandler:
             self._display_rest_room(room, gs)
         elif room_type == "ShopRoom":
             self._display_shop_room(room, gs)
+            self.update_player_info(gs)
         elif room_type == "TreasureRoom":
             self._display_treasure_room(room, gs)
         elif room_type == "EventRoom":
@@ -267,7 +268,7 @@ class DisplayHandler:
         lines.append(t("rooms.shop.gold", default=f"Your Gold: {gs.player.gold}"))
         lines.append("")
 
-        ascension = getattr(gs, "ascension_level", 0)
+        ascension = gs.ascension
 
         cards = []
         relics = []
@@ -320,13 +321,9 @@ class DisplayHandler:
             lines.append("")
 
         if not room.card_removal_used:
-            from rooms.shop import _has_relic
-
-            price = room.card_removal_price
-            if _has_relic("SmilingMask", gs):
-                price = 50
-            elif _has_relic("MembershipCard", gs):
-                price = int(price * 0.5)
+            if room.actual_card_removal_price is None:
+                room.update_removal_price()
+            price = room.actual_card_removal_price
             can_afford = gs.player.gold >= price
             lines.append("[bold yellow]Card Removal:[/bold yellow]")
             if can_afford:

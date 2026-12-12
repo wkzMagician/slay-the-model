@@ -187,6 +187,7 @@ def test_shop_room_enter_emits_runtime_event_instead_of_display_action(monkeypat
         def __init__(self):
             self.relics = []
             self.gold = 99
+            self.deck = []
 
     original_player = game_state.player
     original_publish_message = game_state.publish_message

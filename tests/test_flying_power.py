@@ -29,9 +29,11 @@ def test_flying_zero_stacks_grounds_and_forces_stunned():
     byrd.current_intention = byrd.intentions["peck"]
 
     power = FlyingPower(amount=1, owner=byrd)
+    byrd.add_power(power)
     power.on_physical_attack_taken(4)
 
     assert power.amount == 0
+    assert not byrd.has_power("Flying")
     assert byrd._is_flying is False
     assert byrd.current_intention.name == "stunned"
     assert byrd._grounded_pattern_index == 1

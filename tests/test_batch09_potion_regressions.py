@@ -10,7 +10,6 @@ from actions.watcher import ChangeStanceAction
 from cards.ironclad.strike import Strike
 from enemies.act1.slime_boss import SlimeBoss
 from enemies.act1.cultist import Cultist
-from engine.messages import PlayerTurnEndedMessage
 from potions.global_potions import (
     BlessingOfTheForge,
     DuplicationPotion,
@@ -105,17 +104,16 @@ def test_fire_potion_respects_intangible_on_target():
 def test_duplication_potion_expires_at_end_of_round_without_card_play():
     helper = create_test_helper()
     player = helper.create_player()
-    helper.start_combat([helper.create_enemy(Cultist, hp=30)])
+    combat = helper.start_combat([helper.create_enemy(Cultist, hp=30)])
     potion = DuplicationPotion()
 
     UsePotionBHAction(potion=potion, targets=[player]).execute()
     helper.game_state.drive_actions()
     assert player.get_power("Duplication") is not None
 
-    helper.game_state.publish_message(
-        PlayerTurnEndedMessage(owner=player, enemies=[], hand_cards=[]),
-    )
-    helper.game_state.drive_actions()
+    assert combat._end_player_phase() is None
+    assert player.has_power("Duplication")
+    assert combat.execute_enemy_phase() is None
 
     assert player.get_power("Duplication") is None
 
@@ -183,7 +181,7 @@ def test_sacred_bark_liquid_memories_allows_selecting_two_cards():
     player.relics.append(SacredBark())
     strike_a = Strike()
     strike_b = Strike()
-    player.card_manager.piles["discard_pile"] = [strike_a, strike_b]
+    player.card_manager.piles["discard_pile"] = [strike_a, strike_b, Strike()]
     potion = LiquidMemories()
 
     potion.on_use([player])

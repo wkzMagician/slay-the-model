@@ -110,6 +110,9 @@ def finalize_card_play(request: CardPlayRequest, *, trigger_effects: bool = True
                 # start exhaust-triggered effects after the result is decided.
                 cm.exhaust(card, src=None)
             return
+    if card.shuffle_back_into_draw_pile and not request.cancelled:
+        cm.move_to(card, "draw_pile", src="limbo", pos=PilePosType.RANDOM)
+        return
     DiscardCardAction(card=card, trigger_effects=False).execute()
 
 

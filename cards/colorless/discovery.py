@@ -19,13 +19,15 @@ class Discovery(Card):
 
     base_cost = 1
     base_exhaust = True
+    upgrade_exhaust = False
 
     def on_play(self, targets: List[Creature] = []):
         super().on_play(targets)
         add_actions([
             ChooseAddRandomCardAction(
+                selection_kind="discovery",
                 total=3,
                 must_select=True,
-                cost_until_end_of_turn=0 if self.upgrade_level > 0 else None,
+                cost_until_end_of_turn=0,
             )
         ])

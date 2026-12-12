@@ -12,7 +12,7 @@ from utils.types import CardType, RarityType, TargetType
 @register("card")
 class Unload(Card):
     card_type = CardType.ATTACK
-    rarity = RarityType.UNCOMMON
+    rarity = RarityType.RARE
     target_type = TargetType.ENEMY_SELECT
 
     base_cost = 1

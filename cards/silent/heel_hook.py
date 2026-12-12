@@ -15,7 +15,7 @@ class HeelHook(Card):
     """Deal damage. If target is Weak, gain energy and draw a card."""
 
     card_type = CardType.ATTACK
-    rarity = RarityType.COMMON
+    rarity = RarityType.UNCOMMON
 
     base_cost = 1
     base_damage = 5

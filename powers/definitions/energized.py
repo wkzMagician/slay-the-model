@@ -18,6 +18,10 @@ class EnergizedPower(Power):
     def __init__(self, amount: int = 1, duration: int = 1, owner=None):
         super().__init__(amount=amount, duration=duration, owner=owner)
 
+    def on_turn_end(self):
+        # Only the next energy recharge consumes this power.
+        return
+
     def on_turn_start(self):
         owner = self.owner
         if owner is None:

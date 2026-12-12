@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from relics.base import Relic
 
 
-def _handle_obtained_relic(relic: "Relic"):
+def _handle_obtained_relic(relic: "Relic", *, replacing: "Relic | None" = None):
     from engine.game_state import game_state
     from engine.messages import RelicObtainedMessage
 
@@ -24,6 +24,8 @@ def _handle_obtained_relic(relic: "Relic"):
         return
 
     player = game_state.player
+    if relic.idstr == "PotionBelt" and any(getattr(item, "idstr", None) == "PotionBelt" for item in player.relics):
+        return
     if relic.idstr == "Circlet":
         from relics.global_relics.special import Circlet
         existing = next((item for item in player.relics if getattr(item, "idstr", None) == "Circlet"), None)
@@ -31,7 +33,14 @@ def _handle_obtained_relic(relic: "Relic"):
             cast(Circlet, existing).counter += 1
             return
     replacement = relic.replaces_relic
-    if replacement is not None:
+    if replacing is not None:
+        if replacing not in player.relics:
+            return
+        index = player.relics.index(replacing)
+        replacing.on_lose()
+        player.relics[index] = relic
+        game_state.obtained_relics.add(replacing.idstr)
+    elif replacement is not None:
         index = next((i for i, old in enumerate(player.relics) if getattr(old, "idstr", None) == replacement), None)
         if index is None:
             return
@@ -53,8 +62,9 @@ class AddRelicAction(Action):
     Required:
         relic (Relic): Relic instance to add
     """
-    def __init__(self, relic: "Relic"):
+    def __init__(self, relic: "Relic", *, replacing: "Relic | None" = None):
         self.relic = relic
+        self.replacing = replacing
     
     def execute(self) -> None:
         """Execute: add relic to player"""
@@ -64,7 +74,7 @@ class AddRelicAction(Action):
         if isinstance(self.relic, (RedKey, BlueKey, GreenKey)) and game_state.has_key(type(self.relic)):
             return
         if self.relic and game_state.player:
-            _handle_obtained_relic(self.relic)
+            _handle_obtained_relic(self.relic, replacing=getattr(self, "replacing", None))
             
 @register("action")
 class AddRelicByNameAction(Action):
@@ -80,7 +90,8 @@ class AddRelicByNameAction(Action):
         """Execute: lookup relic by name and add to player"""
         from engine.game_state import game_state
         if self.relic_id and game_state.player:
-            relic = get_registered_instance("relic", self.relic_id)
+            key = "PotionBelt" if self.relic_id == "PotionBeltShop" else self.relic_id
+            relic = get_registered_instance("relic", key)
             if relic:
                 _handle_obtained_relic(relic)
 @register("action")
@@ -380,14 +391,17 @@ def roll_combat_potion_reward(reward_count: int) -> "Potion | None":
 class OfferRandomPotionRewardsAction(Action):
     """Draw all potion rewards before asking the player to claim any."""
 
-    def __init__(self, count: int):
+    def __init__(self, count: int, *, character: str | None = None):
         self.count = count
+        self.character = character
 
     def execute(self) -> None:
         rng = get_rng("potion")
+        character = getattr(self, "character", None)
+        characters = [character] if character is not None else None
         rewards = []
         for _ in range(self.count):
-            potion = get_random_potion(uniform=True, rng=rng)
+            potion = get_random_potion(characters=characters, uniform=True, rng=rng)
             if potion is not None:
                 rewards.append(potion)
         if rewards:
@@ -444,9 +458,10 @@ class AddPotionAction(Action):
     Optional:
         None
     """
-    def __init__(self, potion, *, allow_replace: bool = True):
+    def __init__(self, potion, *, allow_replace: bool = True, on_obtain: Action | None = None):
         self.potion = potion
         self.allow_replace = allow_replace
+        self.on_obtain = on_obtain
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -460,6 +475,7 @@ class AddPotionAction(Action):
         if any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics):
             return
 
+        on_obtain = getattr(self, "on_obtain", None)
         if len(player.potions) >= player.potion_limit:
             if not self.allow_replace:
                 return
@@ -477,6 +493,7 @@ class AddPotionAction(Action):
                             ReplacePotionAction(
                                 index=index,
                                 new_potion=self.potion,
+                                on_obtain=on_obtain,
                             )
                         ],
                     )
@@ -493,6 +510,8 @@ class AddPotionAction(Action):
         added = player.potions.append(self.potion)
         if added:
             tui_print(t("ui.received_potion", default=f"Received potion: {self.potion.idstr}!", name=self.potion.local("name")))
+            if on_obtain is not None:
+                on_obtain.execute()
 
 @register("action")
 class ReplacePotionAction(Action):
@@ -505,9 +524,10 @@ class ReplacePotionAction(Action):
     Optional:
         None
     """
-    def __init__(self, index: int, new_potion):
+    def __init__(self, index: int, new_potion, *, on_obtain: Action | None = None):
         self.index = index
         self.new_potion = new_potion
+        self.on_obtain = on_obtain
 
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -519,7 +539,9 @@ class ReplacePotionAction(Action):
         if 0 <= self.index < len(potions):
             potions[self.index] = self.new_potion
             tui_print(t("ui.received_potion", default=f"Received potion: {self.new_potion.idstr}!", name=self.new_potion.local("name")))
-            return
+            on_obtain = getattr(self, "on_obtain", None)
+            if on_obtain is not None:
+                on_obtain.execute()
 
 
 @register("action")

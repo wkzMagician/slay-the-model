@@ -2,8 +2,8 @@
 SlowPower - Giant Head enemy ability.
 Whenever you play a card, this enemy receives 10% more damage from Attacks.
 """
-from typing import List
-from actions.base import Action
+from actions.base import LambdaAction
+from engine.runtime_api import add_action
 from powers.base import Power, StackType
 from utils.registry import register
 
@@ -37,9 +37,11 @@ class SlowPower(Power):
         self.amount = 0
         return
     def on_card_play(self, card, targets):
-        """Increment damage multiplier when player plays a card."""
+        """Queue the increment after the current card's attacks."""
+        add_action(LambdaAction(self._increment))
+
+    def _increment(self):
         self.amount += 1
-        return
     def get_damage_taken_multiplier(self) -> float:
         """Return damage multiplier. Each card played adds 10% more damage."""
         return 1.0 + (self.amount * 0.1)

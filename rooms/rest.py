@@ -1,24 +1,31 @@
 """
 Rest room implementation.
 """
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from typing import cast
+
+from engine.runtime_api import add_action, add_actions
+from actions.base import Action, LambdaAction
+from engine.card_pools import purgeable_deck_cards
+from engine.card_rewards import card_reward_count
 from actions.card import (
     ChooseObtainCardAction,
     ChooseRemoveCardAction,
     ChooseUpgradeCardAction,
 )
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.reward import AddRelicAction, AddRandomRelicAction
+from actions.reward import AddRelicAction
+from actions.room_rewards import ChooseRoomRewardsAction
 from actions.misc import LeaveRoomAction, _has_relic
 from engine.game_state import game_state
-from localization import LocalStr
+from relics.global_relics.rare import Girya
 from relics.global_relics.special import RedKey
 from rooms.base import Room
 from utils.compatible_random import float32
 from utils.option import Option
 from utils.registry import register
-from utils.types import RarityType, RoomType
-from actions.combat import HealAction, TriggerRelicAction
+from utils.random import get_random_relic
+from utils.types import RoomType
+from actions.combat import HealAction
 
 @register("room")
 class RestRoom(Room):
@@ -53,7 +60,7 @@ class RestRoom(Room):
                 actions.append(HealAction(amount=heal_amount))
 
         actions.append(DisplayTextAction(text_key="rooms.RestRoom.enter"))
-        actions.append(self._build_rest_menu())
+        actions.append(LambdaAction(self._return_to_campfire))
         add_actions(actions)
     
     def leave(self):
@@ -76,144 +83,57 @@ class RestRoom(Room):
                 heal_amount = modify_rest_heal(heal_amount)
         return heal_amount
 
-    def _build_rest_menu(self):
-        """Build the rest site menu options"""
+    def _build_rest_menu(self) -> InputRequestAction:
+        return InputRequestAction(title=self.local("title"), options=self._create_options())
+
+    def _return_to_campfire(self) -> None:
+        menu = self._build_rest_menu()
+        add_action(menu if menu.options else LeaveRoomAction(room=self), to_front=True)
+
+    def _dig(self) -> None:
+        relic = get_random_relic()
+        rewards = [AddRelicAction(relic)] if relic is not None else []
+        add_action(ChooseRoomRewardsAction(self, rewards), to_front=True)
+
+    def _create_options(self) -> list[Option]:
+        player = game_state.player
         options = []
+        leave = LeaveRoomAction(room=self)
+        return_to_menu = LambdaAction(self._return_to_campfire)
 
-        rest_actions = [HealAction(amount=self._rest_heal_amount())]
-        if _has_relic("DreamCatcher", game_state):
-            rest_actions.append(
-                ChooseObtainCardAction(
-                    total=3,
-                    namespace=game_state.player.namespace,
-                    encounter_type="normal",
+        if not self._check_relic("CoffeeDripper"):
+            rest_actions: list[Action] = [HealAction(amount=self._rest_heal_amount())]
+            if self._check_relic("DreamCatcher"):
+                rest_actions.append(ChooseObtainCardAction(
+                    total=card_reward_count(),
+                    namespace=player.namespace,
                     use_rolling_offset=True,
-                )
-            )
-        rest_actions.append(LeaveRoomAction(room=self))
-        options.append(Option(
-            name=self.local("rest"),
-            actions=rest_actions
-        ))
+                    allow_upgraded=True,
+                ))
+            options.append(Option(self.local("rest"), [*rest_actions, leave]))
 
+        deck = player.card_manager.get_pile("deck")
+        if not self._check_relic("FusionHammer") and any(card.can_upgrade() for card in deck):
+            options.append(Option(self.local("smith"), [ChooseUpgradeCardAction(
+                pile="deck", on_confirm=leave, on_cancel=return_to_menu,
+            )]))
 
-        can_smith = not _has_relic("FusionHammer", game_state)
-        if can_smith:
-            can_smith = False
-            deck = game_state.player.card_manager.get_pile('deck')
-            for card in deck:
-                if card.can_upgrade():
-                    can_smith = True
-                    break
-        if can_smith:
-            options.append(Option(
-                name=self.local("smith"),
-                actions=[ChooseUpgradeCardAction(pile="deck"), LeaveRoomAction(room=self)]
-            ))
-        
         if not game_state.has_key(RedKey):
-            options.append(Option(
-                name=self.local("recall"),
-                actions=[AddRelicAction(RedKey()), LeaveRoomAction(room=self)],
-            ))
-        
-        # Special relic options (Girya, Peace Pipe, Shovel)
-        if _has_relic("Girya", game_state):
-            # Check if Girya can still be used
-            for relic in game_state.player.relics:
-                if getattr(relic, "idstr", None) == "Girya":
-                    can_use_at_rest = getattr(relic, "can_use_at_rest", None)
-                    if can_use_at_rest is not None and can_use_at_rest():
-                        options.append(Option(
-                            name=self.local("lift"),
-                            actions=[TriggerRelicAction(relic_name="Lift"), LeaveRoomAction(room=self)],
-                        ))
-                    break
-        
-        if _has_relic("PeacePipe", game_state):
-            options.append(Option(
-                name=self.local("toke"),
-                actions=[ChooseRemoveCardAction(pile="deck"), LeaveRoomAction(room=self)]
-            ))
-        
-        if _has_relic("Shovel", game_state):
-            options.append(Option(
-                name=self.local("dig"),
-                actions=[AddRandomRelicAction(rarities=[RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]), LeaveRoomAction(room=self)]
-            ))
-        
-        # Skip option
-        options.append(Option(
-            name=self.local("skip"),
-            actions=[LeaveRoomAction(room=self)]
-        ))
-        
-        return InputRequestAction(
-            title=self.local("title"),
-            options=options
-        )
+            options.append(Option(self.local("recall"), [AddRelicAction(RedKey()), leave]))
 
-    def _create_options(self):
-        """Create and return rest options (for testing)."""
-        options = []
+        girya = next((cast(Girya, relic) for relic in player.relics if isinstance(relic, Girya)), None)
+        if girya is not None and girya.can_use_at_rest():
+            options.append(Option(self.local("lift"), [LambdaAction(girya.on_trigger), leave]))
 
-        rest_actions = [HealAction(amount=self._rest_heal_amount())]
-        if self._check_relic("DreamCatcher"):
-            rest_actions.append(
-                ChooseObtainCardAction(
-                    total=3,
-                    namespace=game_state.player.namespace,
-                    encounter_type="normal",
-                    use_rolling_offset=True,
-                )
-            )
-        rest_actions.append(LeaveRoomAction(room=self))
-        options.append(Option(
-            name=self.local("rest"),
-            actions=rest_actions
-        ))
-
-        can_smith = not self._check_relic("FusionHammer")
-        if can_smith:
-            can_smith = False
-            deck = game_state.player.card_manager.get_pile('deck')
-            for card in deck:
-                if card.can_upgrade():
-                    can_smith = True
-                    break
-        if can_smith:
-            options.append(Option(
-                name=self.local("smith"),
-                actions=[ChooseUpgradeCardAction(pile="deck"), LeaveRoomAction(room=self)]
-            ))
-
-        # Special relic options (Girya, Peace Pipe, Shovel)
-        if self._check_relic("Girya"):
-            options.append(Option(
-                name=self.local("lift"),
-                actions=[TriggerRelicAction(relic_name="Lift"), LeaveRoomAction(room=self)],
-            ))
-
-        if self._check_relic("PeacePipe"):
-            options.append(Option(
-                name=self.local("toke"),
-                actions=[ChooseRemoveCardAction(pile="deck"), LeaveRoomAction(room=self)]
-            ))
+        if self._check_relic("PeacePipe") and purgeable_deck_cards(player, exclude_bottled=True):
+            options.append(Option(self.local("toke"), [ChooseRemoveCardAction(
+                pile="deck", purgeable_only=True, exclude_bottled=True,
+                on_confirm=leave, on_cancel=return_to_menu,
+            )]))
 
         if self._check_relic("Shovel"):
-            options.append(Option(
-                name=self.local("dig"),
-                actions=[AddRandomRelicAction(rarities=[RarityType.COMMON, RarityType.UNCOMMON, RarityType.RARE]), LeaveRoomAction(room=self)]
-            ))
-
-        # Skip option
-        options.append(Option(
-            name=self.local("skip"),
-            actions=[LeaveRoomAction(room=self)]
-        ))
-
+            options.append(Option(self.local("dig"), [LambdaAction(self._dig)]))
         return options
 
     def _check_relic(self, relic_name: str) -> bool:
-        """Check if player has a specific relic."""
         return _has_relic(relic_name, game_state)

@@ -1,7 +1,6 @@
 # Defect Potions - Character-specific potions for Defect
-from actions.base import LambdaAction
 from actions.combat import ApplyPowerAction
-from actions.orb import AddOrbAction
+from actions.orb import AddOrbAction, IncreaseOrbSlotsAction
 from powers.definitions.focus import FocusPower
 from orbs.dark import DarkOrb
 from player.player import Player
@@ -38,33 +37,26 @@ class EssenceOfDarkness(Potion):
 
     def on_use(self, targets) -> None:
         from engine.game_state import game_state
+        slots = game_state.player.orb_manager.max_orb_slots
         self.queue_actions([
             AddOrbAction(DarkOrb())
-            for _ in range(game_state.player.orb_manager.max_orb_slots)
+            for _ in range(slots * self.amount)
         ])
 
 # Uncommon Potions
 @register("potion")
 class PotionOfCapacity(Potion):
-    """Gain 3 Orb slots (6 with Sacred Bark) - Defect only"""
+    """Gain 2 Orb slots (4 with Sacred Bark) - Defect only."""
     rarity = RarityType.UNCOMMON
     category = "Defect"
     name = "Potion of Capacity"
 
     def __init__(self):
         super().__init__()
-        self._amount = 3  # Sacred Bark doubles to 6
+        self._amount = 2
 
     def on_use(self, targets) -> None:
         # Gain orb slots
         player = targets[0]
         assert isinstance(player, Player), "Potion of Capacity can only be used by the player"
-        self.queue_actions([
-            LambdaAction(
-                func=lambda: setattr(
-                    player.orb_manager,
-                    "max_orb_slots",
-                    player.orb_manager.max_orb_slots + self.amount,
-                )
-            )
-        ])
+        self.queue_actions([IncreaseOrbSlotsAction(amount=self.amount)])

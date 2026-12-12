@@ -16,12 +16,13 @@ from engine.input_protocol import InputRequest, InputSubmission
 from engine.message_bus import MessageBus
 from engine.runtime_context import RuntimeContext
 from engine.event_pool_state import EventPoolState
-from engine.run_clock import RunClock
 from engine.random_streams import RandomStreams, using_streams
 from utils.result_types import GameTerminalState
 from config.game_config import GameConfig
 import os
 import time
+from copy import copy
+from uuid import uuid4
 
 from rooms.base import Room
 from .combat_state import CombatState
@@ -57,9 +58,6 @@ class GameState:
         # Ascension from config
         self.ascension = self.config.ascension
 
-        # Run history for Neo blessings
-        self.run_history = {"reached_exordium_boss": False}
-
         # Track obtained relics (global, even if removed later)
         self.obtained_relics: set = set()
         
@@ -73,7 +71,6 @@ class GameState:
         # Key tracking for treasure events
         self.sapphire_key_picked = False
         self.skip_to_boss = False
-        self.run_clock = RunClock()
 
         # Tiny Chest relic tracking
         self.event_room_counter = 0
@@ -103,6 +100,10 @@ class GameState:
 
         # Current room tracking
         self.current_room: Optional[Room] = None
+        self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
+        self._checkpoint_bytes: bytes | None = None
+        self.checkpoint_phase: str | None = None
         
         # Global action queue - shared across all rooms and events
         from actions.base import ActionQueue
@@ -141,6 +142,43 @@ class GameState:
         self.pending_input_request = None
         self.terminal_state = None
 
+    def __getstate__(self) -> dict:
+        """Capture gameplay state without live input, callbacks or an API client."""
+        transient = {
+            "action_queue", "active_card_plays", "pending_card_plays", "pending_turn_end_cards",
+            "pending_turn_start_actions", "pending_input_request", "terminal_state", "event_stack",
+            "decision_engine", "message_bus", "runtime_context", "room_checkpoint_pending", "_checkpoint_bytes",
+        }
+        snapshot = {
+            key: value for key, value in vars(self).items()
+            if key not in transient and not callable(value)
+        }
+        config = copy(self.config)
+        config.ai = {**config.ai, "api_key": ""}
+        snapshot["config"] = config
+        return snapshot
+
+    def __setstate__(self, snapshot: dict) -> None:
+        from actions.base import ActionQueue
+
+        vars(self).update(snapshot)
+        vars(self).pop("run_history", None)
+        if "checkpoint_id" not in snapshot:
+            self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
+        self._checkpoint_bytes = None
+        self.action_queue = ActionQueue()
+        self.active_card_plays = []
+        self.pending_card_plays = []
+        self.pending_turn_end_cards = []
+        self.pending_turn_start_actions = []
+        self.pending_input_request = None
+        self.terminal_state = None
+        self.event_stack = []
+        self.decision_engine = None
+        self.message_bus = MessageBus()
+        self.runtime_context = RuntimeContext(game_state=self)
+
     @property
     def card_chance_common_counter(self) -> int:
         return 5 - self.card_rarity_offset
@@ -149,24 +187,12 @@ class GameState:
     def card_chance_common_counter(self, value: int) -> None:
         self.card_rarity_offset = max(-40, min(5, 5 - int(value)))
 
-    @property
-    def elapsed_time(self) -> float:
-        return self.run_clock.elapsed
-
-    @elapsed_time.setter
-    def elapsed_time(self, seconds: float) -> None:
-        self.run_clock.elapsed = seconds
-
-    @property
-    def highest_unlocked_ascension(self) -> int:
-        values = self.config.highest_unlocked_ascension
-        character = self.player.namespace.lower()
-        return int(values.get(character, 0))
-
     def begin_run(self) -> None:
         self.event_pool_state.reset(self.config.seed)
-        self.run_clock.reset()
-        self.run_clock.start()
+        self.checkpoint_id = uuid4()
+        self.room_checkpoint_pending = False
+        self._checkpoint_bytes = None
+        self.checkpoint_phase = None
 
     def publish_message(self, message, *, followups: list["Action"] | None = None) -> None:
         """Publish a runtime message and append its actions to the chosen queue."""
@@ -264,6 +290,12 @@ class GameState:
         
         # Remaining floors is floor_in_act
         self.floor_in_act = total
+
+    def set_floor_from_map_row(self, act: int, row: int) -> None:
+        """Keep the room in its own chapter at a shared absolute floor."""
+        self.current_act = act
+        # Act 4 starts before its first map row, the campfire.
+        self.floor_in_act = row + (1 if act == 4 else 0)
     
     def has_key(self, key_type: type) -> bool:
         return self.player is not None and any(isinstance(relic, key_type) for relic in self.player.relics)
@@ -290,7 +322,7 @@ class GameState:
         current_act already identifies the destination act at this point.
         """
         # Check if can enter act 4
-        if self.current_act == 4: # this means act3 finish
+        if self.current_act == 4:
             if not self.has_all_keys:
                 # No keys - game complete after act 3
                 return True
@@ -306,9 +338,6 @@ class GameState:
         amount = (missing_hp * 3 + 2) // 4 if self.ascension >= 5 else self.player.max_hp
         self.action_queue.add_action(HealAction(amount=amount, target=self.player))
         self.drive_actions()
-        
-        # self.current_act += 1
-        # self.floor_in_act = 0
         
         # Reset act-specific counters
         self.normal_encounters_fought = 0
@@ -328,7 +357,6 @@ class GameState:
         
         self.event_pool_state.enter_act(self.current_act)
         self.random_streams.enter_act(self.current_act)
-        self.run_clock.start()
         self.map_manager = MapManager(self.random_streams.map_seed(self.current_act),
                                       act_id=self.current_act, random_streams=self.random_streams)
         self.map_manager.encounter_pool.prepare_chapter(
@@ -344,6 +372,7 @@ class GameState:
         """Run actions until queue drains or the game reaches a terminal state."""
         while True:
             if self.terminal_state is not None:
+                self.room_checkpoint_pending = False
                 result = self.terminal_state
                 self.terminal_state = None
                 self.pending_turn_start_actions = []
@@ -404,6 +433,19 @@ class GameState:
                         if any(card is request.card for card in hand):
                             request.effect.execute()
                     continue
+                if self.current_combat is not None and self.player is not None:
+                    hooks = (getattr(relic, "on_card_queue_idle", None) for relic in self.player.relics)
+                    if any(hook() for hook in hooks if callable(hook)):
+                        continue
+                if self.room_checkpoint_pending:
+                    from engine.run_checkpoint import save_boundary
+
+                    self.room_checkpoint_pending = False
+                    room = self.current_room
+                    if room is not None and getattr(room, "is_boss", False):
+                        # Floor-climb effects finish before the chest reserves its rewards.
+                        room.init()
+                    save_boundary(self, "enter_room")
                 return None
 
             self.action_queue.execute_next()

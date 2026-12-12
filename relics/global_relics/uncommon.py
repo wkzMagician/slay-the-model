@@ -15,7 +15,6 @@ from actions.misc import BottledCardInputRequestAction
 from relics.base import Relic
 from utils.types import RarityType, CardType, PilePosType
 from utils.registry import register
-from utils.damage_phase import DamagePhase
 
 if TYPE_CHECKING:
     from cards.base import Card
@@ -49,7 +48,7 @@ class HornCleat(Relic):
         """At the start of your 2nd turn, gain 14 Block."""
         from engine.game_state import game_state
         if game_state.current_combat is not None:
-            if game_state.current_combat.combat_state.combat_turn == 2:
+            if game_state.current_combat.combat_state.combat_turn == 1:
                 player = game_state.player
                 if player is None:
                     return
@@ -312,14 +311,14 @@ class MeatOnBone(Relic):
         super().__init__()
         self.rarity = RarityType.UNCOMMON
     
-    def on_combat_end(self):
-        """Heal if HP at or below 50% at combat end"""
+    def on_before_victory(self) -> None:
+        """Heal at half health before the ordinary victory callbacks."""
         from engine.game_state import game_state
+
         player = game_state.player
-        if player and player.hp <= (player.max_hp / 2):
-            add_actions([HealAction(amount=12)])
-            return
-        return
+        if 0 < player.hp * 2 <= player.max_hp:
+            HealAction(target=player, amount=12).execute()
+
 @register("relic")
 class MercuryHourglass(Relic):
     """At the start of your turn, deal 3 damage to ALL enemies."""
@@ -426,17 +425,6 @@ class PaperPhrog(Relic):
         super().__init__()
         self.namespace = "ironclad"
         self.rarity = RarityType.UNCOMMON
-        self.damage_phase = DamagePhase.MULTIPLICATIVE  # Vulnerable multiplier adjustment
-
-    def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Vulnerable increases damage by 75% instead of 50%."""
-        if target and hasattr(target, "powers"):
-            for power in target.powers:
-                if getattr(power, "name", "") == "Vulnerable":
-                    # Vulnerable multiplier (x1.5) is applied later in pipeline.
-                    # Pre-scale by 7/6 so total becomes x1.75.
-                    return int(base_damage * 7 / 6)
-        return base_damage
 
 
 @register("relic")
@@ -477,8 +465,12 @@ class SelfFormingClay(Relic):
     def on_any_hp_lost(self, amount, source=None, card=None):
         """Track HP loss to gain Block next turn"""
         if amount > 0:
-            self.block_gain_next_turn = 3
+            self.block_gain_next_turn += 3
         return
+
+    def on_combat_start(self, floor: int):
+        self.block_gain_next_turn = 0
+
     def on_player_turn_start(self):
         """Gain Block if HP was lost last turn"""
         if self.block_gain_next_turn > 0:
@@ -535,20 +527,24 @@ class SingingBowl(Relic):
 
 @register("relic")
 class StrikeDummy(Relic):
-    """Cards containing "Strike" deal 3 additional damage."""
-    
-    def __init__(self):
-        super().__init__()
-        self.rarity = RarityType.UNCOMMON
-        self.damage_phase = DamagePhase.ADDITIVE  # +3 damage for Strike cards
+    """Cards with the original STRIKE tag deal three additional damage."""
+
+    rarity = RarityType.UNCOMMON
+    strike_ids = frozenset({
+        "Strike_R", "Strike_G", "Strike_B", "Strike_P",
+        "Pommel Strike", "Twin Strike", "Wild Strike", "Perfected Strike",
+        "Underhanded Strike", "Meteor Strike", "Thunder Strike", "WindmillStrike", "Swift Strike",
+    })
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        self.__dict__.pop("rarity", None)
 
     def modify_damage_dealt(self, base_damage: int, card=None, target=None) -> int:
-        """Add 3 damage to Strike cards."""
-        if card and getattr(card, "card_type", None) == CardType.ATTACK:
-            card_id = getattr(card, "idstr", "").lower()
-            card_name = str(getattr(card, "display_name", "")).lower()
-            if "strike" in card_id or "strike" in card_name:
-                return base_damage + 3
+        from engine.card_pools import original_id
+
+        if card is not None and original_id(card) in self.strike_ids:
+            return base_damage + 3
         return base_damage
 
 

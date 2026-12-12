@@ -37,9 +37,10 @@ def test_shop_sorts_original_id_after_filters(color, rarity, kind):
 def test_original_metadata_keeps_existing_card_definition_separate():
     from engine.card_pools import original_rarity
     card = definitions()['Unload'].make_card()
+    assert card.rarity == R.RARE
+    # A mutable card instance must not change the source-pool metadata.
+    card.rarity = R.UNCOMMON
     assert original_rarity(card) == R.RARE
-    # CARD-064 is an independently recorded definition defect.
-    assert card.rarity == R.UNCOMMON
     assert original_id(card.copy()) == 'Unload'
 
 

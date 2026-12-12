@@ -23,7 +23,7 @@ class TestDualWield(unittest.TestCase):
         self.assertEqual(card.cost, 1)
         self.assertEqual(card.card_type, CardType.SKILL)
         self.assertEqual(card.rarity, RarityType.UNCOMMON)
-        self.assertEqual(card.upgrade_cost, 0)
+        self.assertEqual(card.get_magic_value("copies"), 1)
 
     def test_energy_cost(self):
         player = self.helper.create_player(energy=3)
@@ -37,10 +37,11 @@ class TestDualWield(unittest.TestCase):
         
         self.assertEqual(self.helper.game_state.player.energy, initial_energy - 1)
 
-    def test_upgraded_cost(self):
+    def test_upgraded_cost_and_copies(self):
         card = DualWield()
         card.upgrade()
-        self.assertEqual(card.cost, 0)
+        self.assertEqual(card.cost, 1)
+        self.assertEqual(card.get_magic_value("copies"), 2)
 
     def test_can_only_copy_attack_or_power_cards(self):
         """Test that Dual Wield's ChooseCopyCardAction only includes Attack or Power cards."""

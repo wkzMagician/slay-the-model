@@ -10,8 +10,6 @@ from actions.combat import GainBlockAction, GainEnergyAction, HealAction, DealDa
 from relics.base import Relic
 from utils.types import RarityType, CardType
 from utils.registry import register
-from utils.damage_phase import DamagePhase
-from utils.types import DamageType
 
 # NOTE: AddGoldAction and other reward actions must be imported lazily inside methods
 # to avoid circular import between actions.reward -> relics.base -> relics.global_relics.rare
@@ -225,11 +223,14 @@ class Girya(Relic):
         """Triggered when player chooses Lift option at rest site"""
         if self.uses_remaining > 0:
             self.uses_remaining -= 1
-            from engine.game_state import game_state
-            from engine.game_state import game_state
-            add_actions([ApplyPowerAction(power="Strength", target=game_state.player, amount=1)])
-            return
-        return
+
+    def on_combat_start(self, floor: int) -> None:
+        from engine.game_state import game_state
+
+        strength = 3 - self.uses_remaining
+        if strength > 0:
+            add_actions([ApplyPowerAction(power="Strength", target=game_state.player, amount=strength)])
+
     def can_use_at_rest(self) -> bool:
         """Check if Girya can still be used"""
         return self.uses_remaining > 0
@@ -421,11 +422,10 @@ class Torii(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.modify_phase = DamagePhase.CAPPING  # Caps qualifying attack damage to 1
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str | DamageType = DamageType.MAGICAL) -> int:
+
+    def modify_unblocked_damage_taken(self, base_damage: int, source=None) -> int:
         """Reduce small incoming attack damage to 1."""
-        if source is not None and damage_type in {"attack", DamageType.PHYSICAL} and 1 < base_damage <= 5:
+        if source is not None and 1 < base_damage <= 5:
             return 1
         return base_damage
 
@@ -436,9 +436,8 @@ class TungstenRod(Relic):
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.damage_phase = DamagePhase.ADDITIVE  # -1 to all damage
-    
-    def modify_damage_taken(self, base_damage: int, source=None, damage_type: str = "direct") -> int:
+
+    def modify_final_hp_loss(self, base_damage: int) -> int:
         """Reduce all HP loss by 1."""
         if base_damage > 0:
             return max(0, base_damage - 1)
@@ -472,25 +471,27 @@ class Calipers(Relic):
 
 @register("relic")
 class UnceasingTop(Relic):
-    """Whenever you have no Cards in hand during your turn, draw a Card."""
-    
+    """Draw when the player has no cards after resolving the card queue."""
+
     def __init__(self):
         super().__init__()
         self.rarity = RarityType.RARE
-        self.triggered_this_empty = False
 
-    def on_card_play(self, card, targets):
-        """Check if hand is empty after playing a card"""
+    def on_card_queue_idle(self) -> bool:
         from engine.game_state import game_state
-        if game_state.current_combat is not None:
-            hand = game_state.player.card_manager.get_pile('hand')
-            if len(hand) == 0 and not self.triggered_this_empty:
-                self.triggered_this_empty = True
-                from engine.game_state import game_state
-                add_actions([DrawCardsAction(count=1)])
-                return
-        return
-    def on_player_turn_start(self):
-        """Reset tracker at start of turn"""
-        self.triggered_this_empty = False
-        return
+
+        combat, player = game_state.current_combat, game_state.player
+        if combat is None or combat.combat_ended or combat.player_turn_ended or player.is_dead():
+            return False
+        if not any(not enemy.is_dead() or enemy.half_dead for enemy in combat.enemies):
+            return False
+        if combat.combat_state.current_phase not in ("player_action", "player_start"):
+            return False
+
+        piles = player.card_manager.piles
+        if piles["hand"] or not (piles["draw_pile"] or piles["discard_pile"]):
+            return False
+        if any(getattr(power, "prevents_draw", False) for power in player.powers):
+            return False
+        add_actions([DrawCardsAction(count=1)])
+        return True

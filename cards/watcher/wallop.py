@@ -2,6 +2,8 @@ from actions.combat import GainBlockAction
 from cards.base import Card
 import engine.game_state as game_state_module
 from engine.runtime_api import add_action
+from engine.messages import DamageResolvedMessage
+from engine.subscriptions import MessagePriority, subscribe
 from typing import List
 from utils.registry import register
 from utils.types import CardType, RarityType, TargetType
@@ -19,7 +21,7 @@ class Wallop(Card):
     text_description = "Deal {damage} damage. Gain Block equal to damage dealt."
 
 
-    def on_damage_dealt(self, damage: int, target=None, source=None, card=None, damage_type: str = "direct"):
-        if card is not self or damage <= 0:
-            return
-        add_action(GainBlockAction(damage, target=game_state_module.game_state.player))
+    @subscribe(DamageResolvedMessage, priority=MessagePriority.REACTION)
+    def on_damage_resolved(self, result: DamageResolvedMessage):
+        if result.card is self and result.hp_lost > 0:
+            add_action(GainBlockAction(result.hp_lost, target=game_state_module.game_state.player))

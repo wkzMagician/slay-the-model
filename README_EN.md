@@ -140,7 +140,8 @@ cp config/game_config_template.yaml config/game_config.yaml
 | `mode` | Game mode | `human` / `ai` / `debug` |
 | `language` | Interface language | `zh` (Chinese) / `en` (English) |
 | `seed` | Random seed | Any integer |
-| `character` | Character | `Ironclad` (currently only Ironclad supported) |
+| `character` | Character | `Ironclad` / `Silent` / `Defect` / `Watcher` |
+| `neow_four_choices` | Opening blessings | `true` (four choices, default) / `false` (two basic choices) |
 | `ascension` | Ascension level | `0-20` (0 means no ascension) |
 
 #### AI Mode Configuration
@@ -180,6 +181,16 @@ python __main__.py
 ```bash
 python __main__.py --no-tui
 ```
+
+#### Continue a run
+
+In human mode, startup lets you start a new run or choose a saved run. Use `python __main__.py --load` for the most recently saved run or `python __main__.py --load <RUN_ID>` for a specific run. Both commands accept `--no-tui`. The run ID is the filename under `saves/` without its `.pkl` extension.
+
+The game saves before Neow's choice, before choosing a map path and on room entry. A manual save inside a room resumes at the entrance to that room. Exiting preserves the checkpoint. Victory or death removes that run's checkpoint.
+
+To permanently end a run, select **Abandon run** in the game menu or choose **Abandon run** with its ID at startup. Confirming deletes only that run's checkpoint. Enable `human.show_menu_option` in the configuration to show the in-game menu.
+
+Every character has access to all eligible unlockable cards and relics from the first run. Each run has its own save. The simulator has no player profiles, career statistics or event log.
 
 ---
 

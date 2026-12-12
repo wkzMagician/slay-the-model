@@ -152,6 +152,9 @@ class HoveringKite(Relic):
         add_actions([LambdaAction(func=lambda: setattr(self, "discarded_this_turn", False))])
         return
 
+    def on_player_turn_start(self):
+        self.discarded_this_turn = False
+
     def on_card_discard(self, card):
         if not self.discarded_this_turn:
             self.discarded_this_turn = True

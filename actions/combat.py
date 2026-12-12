@@ -130,6 +130,7 @@ class EndTurnAction(Action):
 
         if game_state.current_combat is None:
             return
+        game_state.current_combat.player_turn_ended = True
         game_state.current_combat.combat_state.current_phase = "player_end"
         from actions.card_play_lifecycle import cancel_pending_card_plays
         cancel_pending_card_plays()
@@ -177,6 +178,9 @@ class StartFightAction(Action):
         *,
         pre_potion_reward_count: int | None = None,
         show_potion_reward: bool = True,
+        elite_trigger: bool = False,
+        victory_rewards: list[Action] | None = None,
+        finish_rewards: Action | None = None,
     ):
         self.enemies = enemies
         self.combat_type = combat_type
@@ -184,27 +188,45 @@ class StartFightAction(Action):
         self.escape_actions = escape_actions or []
         self.pre_potion_reward_count = pre_potion_reward_count
         self.show_potion_reward = show_potion_reward
+        self.elite_trigger = elite_trigger
+        self.victory_rewards = victory_rewards
+        self.finish_rewards = finish_rewards
 
     def execute(self) -> None:
-        from actions.reward import ChoosePotionRewardsAction, roll_combat_potion_reward
+        from actions.reward import AddPotionAction, ChoosePotionRewardsAction, roll_combat_potion_reward
         from engine.combat import Combat
 
         if not self.enemies:
             return
 
         combat = Combat(enemies=self.enemies, combat_type=self.combat_type)
+        combat.event_elite_trigger = getattr(self, "elite_trigger", False)
         result = combat.start()
 
         if result == GameTerminalState.COMBAT_WIN:
             reward_count = getattr(self, "pre_potion_reward_count", None)
-            if reward_count is not None:
-                potion = roll_combat_potion_reward(reward_count)
+            potion = roll_combat_potion_reward(reward_count) if reward_count is not None else None
+            rewards = getattr(self, "victory_rewards", None)
+            if rewards is not None:
+                from actions.card_choice import EventCombatCardRewardAction
+                from actions.room_rewards import ChooseRoomRewardsAction
+                from engine.game_state import game_state
+
+                rewards = list(rewards)
                 if potion is not None and self.show_potion_reward:
-                    add_action(ChoosePotionRewardsAction([potion]))
+                    rewards.append(AddPotionAction(potion, allow_replace=False))
+                card_reward = EventCombatCardRewardAction().prepare()
+                if card_reward is not None:
+                    rewards.append(card_reward)
+                add_action(ChooseRoomRewardsAction(
+                    game_state.current_room, rewards, on_leave=self.finish_rewards,
+                ))
+            elif potion is not None and self.show_potion_reward:
+                add_action(ChoosePotionRewardsAction([potion]))
             add_actions(self.victory_actions)
         elif result == GameTerminalState.COMBAT_ESCAPE:
             add_actions(self.escape_actions)
-        elif result == GameTerminalState.GAME_LOSE:
+        elif result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT, GameTerminalState.GAME_ABANDONED):
             set_terminal_state(result)
 
 

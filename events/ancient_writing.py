@@ -4,6 +4,7 @@ A choice event where you can remove a card or upgrade all Strikes and Defends.
 """
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
+from engine.card_pools import STARTER_DEFEND_IDS, STARTER_STRIKE_IDS, original_id
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
@@ -23,13 +24,10 @@ class AncientWriting(Event):
         def upgrade_all_strikes_and_defends():
             """Upgrade all Strike and Defend cards in the player's deck."""
             player = game_state.player
-            upgraded_count = 0
+            starter_ids = STARTER_STRIKE_IDS | STARTER_DEFEND_IDS
             for card in player.deck:
-                # Check if card is a Strike or Defend (by class name or instance check)
-                if 'Strike' in card.__class__.__name__ or 'Defend' in card.__class__.__name__:
-                    if card.can_upgrade():
-                        card.upgrade()
-                        upgraded_count += 1
+                if original_id(card) in starter_ids and card.can_upgrade():
+                    card.upgrade()
         
         actions = []
         
@@ -43,7 +41,7 @@ class AncientWriting(Event):
             Option(
                 name=LocalStr('events.ancient_writing.elegance'),
                 detail=LocalStr('events.ancient_writing.elegance_detail'),
-                actions=[ChooseRemoveCardAction()]
+                actions=[ChooseRemoveCardAction(pile="deck", purgeable_only=True, exclude_bottled=True)]
             ),
             Option(
                 name=LocalStr('events.ancient_writing.simplicity'),

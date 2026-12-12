@@ -13,8 +13,9 @@ class BattleHymn(Card):
     target_type = TargetType.SELF
     rarity = RarityType.UNCOMMON
     base_cost = 1
+    upgrade_innate = True
     text_name = "Battle Hymn"
     text_description = "At the start of your turn, add a Smite into your hand."
 
     def on_play(self, targets: List = []):
-        add_action(ApplyPowerAction(BattleHymnPower(owner=game_state_module.game_state.player), game_state_module.game_state.player))
+        add_action(ApplyPowerAction(BattleHymnPower(amount=1, owner=game_state_module.game_state.player), game_state_module.game_state.player))

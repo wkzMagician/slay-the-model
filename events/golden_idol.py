@@ -4,7 +4,7 @@ A relic event with trap consequences. Taking the idol triggers a trap.
 """
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
@@ -33,15 +33,16 @@ class GoldenIdolEvent(Event):
         smash_percent = 0.35 if game_state.ascension >= 15 else 0.25
         hide_percent = 0.10 if game_state.ascension >= 15 else 0.08
         # Calculate negative amount for losing MaxHP
-        hide_hp_loss = -int(game_state.player.max_hp * hide_percent)
+        hide_hp_loss = max(1, int(game_state.player.max_hp * hide_percent))
         
+        reward = relic_or_circlet(GoldenIdol())
         # Build options
         options = [
             Option(
                 name=LocalStr('events.golden_idol.take'),
-                detail=LocalStr('events.golden_idol.take_detail'),
+                detail=LocalStr('events.golden_idol.take_detail', relic=reward.local("name")),
                 actions=[
-                    AddRelicAction(relic=GoldenIdol()),
+                    AddRelicAction(relic=reward),
                     # Triggers trap - player must choose:
                     InputRequestAction(
                         title=LocalStr('events.golden_idol.trap'),
@@ -58,8 +59,8 @@ class GoldenIdolEvent(Event):
                             ),
                             Option(
                                 name=LocalStr('events.golden_idol.hide'),
-                                detail=LocalStr('events.golden_idol.hide_detail', hp=-hide_hp_loss),
-                                actions=[ModifyMaxHpAction(amount=hide_hp_loss)]
+                                detail=LocalStr('events.golden_idol.hide_detail', hp=hide_hp_loss),
+                                actions=[ModifyMaxHpAction(amount=-hide_hp_loss)]
                             )
                         ]
                     )

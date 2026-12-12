@@ -8,13 +8,13 @@ seed: 1
 character: Ironclad
 ascension: 0  # 0-20, 0 = no ascension
 daily_run: false
-# Per-character unlock level; missing characters default to 0.
-highest_unlocked_ascension: {}
+secret_portal_enabled: true  # Allow the Secret Portal to appear in Act 3.
+neow_four_choices: true  # Offer four opening choices; false selects the basic two.
 select_overflow: truncate # truncate | reselect
 auto_select: False  # Auto select for all modes (human, ai, debug)
 
 human:
-  show_menu_option: False
+  show_menu_option: True
 
 ai:
   api_key: YOUR_API_KEY

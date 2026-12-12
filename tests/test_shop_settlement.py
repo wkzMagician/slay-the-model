@@ -85,8 +85,9 @@ def test_buy_membership_discounts_existing_quotes_once(ascension,courier):
 @pytest.mark.parametrize('ascension',[0,20])
 @pytest.mark.parametrize('mask',[False,True])
 def test_removal_quote_after_purchase_and_on_next_visit(ascension,mask,monkeypatch):
-    from actions.card import ChooseRemoveCardAction
-    monkeypatch.setattr(ChooseRemoveCardAction,'execute',lambda self:None)
+    selections = iter(([0], [0], [0]))
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda request: next(selections))
+    game_state.player.card_manager.piles["deck"] = [definitions()["Strike_R"].make_card()]
     game_state.ascension=ascension
     game_state.player.relics=held(True,True)+([make_relic('SmilingMask')] if mask else [])
     game_state.player.gold=1000
@@ -95,13 +96,17 @@ def test_removal_quote_after_purchase_and_on_next_visit(ascension,mask,monkeypat
     menu=room._build_shop_menu()
     action=next(action for option in menu.options for action in option.actions if isinstance(action,BuyItemAction) and action.shop_item.item_type=='card_removal')
     assert room.actual_card_removal_price==(50 if mask else 38)
-    action.execute()
+    game_state.add_action(menu)
+    game_state.drive_actions()
     assert game_state.player.gold==1000-(50 if mask else 38)
+    assert not game_state.player.deck
     assert room.card_removal_used
     assert room.actual_card_removal_price==(50 if mask else 40)
     room.leave()
     next_room=ShopRoom()
     next_room.card_removal_price=game_state.card_removal_price
+    if mask:
+        game_state.player.relics = held(True, True)
     next_room.prepare_prices()
     assert next_room.actual_card_removal_price==50
 

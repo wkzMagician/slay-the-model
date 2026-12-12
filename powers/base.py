@@ -21,6 +21,7 @@ from engine.messages import (
     PhysicalAttackDealtMessage,
     PhysicalAttackTakenMessage,
     PlayerTurnPostDrawMessage,
+    PlayerEndPowersMessage,
     PlayerTurnEndedMessage,
     PlayerTurnStartedMessage,
     PowerAppliedMessage,
@@ -54,6 +55,7 @@ class Power(Localizable):
     amount_equals_duration: bool = False  # Should amount be set to duration on apply?
     is_buff: bool = True  # True for beneficial effects, False for harmful effects
     decays_at_round_end: bool = False  # Weak/Vulnerable/Frail/Intangible tick once per round
+    end_turn_before_cards = False
     
     # Opt in to player card-play events even when this owner is not a target.
     observes_all_player_card_plays: bool = False
@@ -158,6 +160,9 @@ class Power(Localizable):
         self._amount = normalized
         if self.amount_equals_duration:
             self._duration = normalized
+
+    def stack_amount(self, amount: int) -> None:
+        self.amount += amount
         
     @property
     def duration(self) -> int:
@@ -202,6 +207,11 @@ class Power(Localizable):
         """Called after the normal start-of-turn draw resolves."""
         return
     
+    @subscribe(PlayerEndPowersMessage, priority=MessagePriority.PLAYER_POWER)
+    def on_late_turn_end(self):
+        if not self.end_turn_before_cards:
+            return self.on_turn_end()
+
     @subscribe(PlayerTurnEndedMessage, priority=MessagePriority.PLAYER_POWER)
     def on_turn_end(self):
         """Called at end of the owner's turn."""

@@ -260,8 +260,8 @@ class PlayCardBHAction(Action):
 
         cost = self.card.cost
         if getattr(self.card, "_cost", None) == COST_X:
-            cost = request.energy_on_use if request.energy_on_use is not None else player.energy
-            setattr(self.card, "_x_cost_energy", cost)
+            energy_on_use = request.energy_on_use if request.energy_on_use is not None else player.energy
+            setattr(self.card, "_x_cost_energy", energy_on_use)
         if cost > 0 and not self.ignore_energy:
             player.gain_energy(-cost)
             current_combat.combat_state.player_energy_spent_this_turn += cost

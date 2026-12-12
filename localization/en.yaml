@@ -1,4 +1,18 @@
 ui:
+  choose_run: Start or continue a run
+  new_run: Start a new run
+  continue_run: "Continue run {run_id}"
+  abandon_run: Abandon run
+  abandon_saved_run: "Abandon run {run_id}"
+  confirm_abandon_run: "Abandon run {run_id}? Confirming will delete its checkpoint."
+  run_abandoned: Run abandoned.
+  abandon_failed: "Could not delete the run checkpoint: {error}"
+  menu_title: Game Menu
+  menu_exit: Exit and keep checkpoint
+  loaded_run: "Resumed seed {seed}, floor {floor}."
+  load_failed: "Could not continue this run: {error}"
+  saved_checkpoint: "Saved the room or map checkpoint to {path}."
+  cancel: Cancel
   gambling_chip_choose: Choose any cards to discard and redraw, or skip.
   selection_locked: "Locked: {name}"
   selection_disabled: "This option is locked. Choose an available option."
@@ -34,6 +48,7 @@ ui:
   potion_rewards_title: Potion rewards
   room_rewards_title: Room rewards
   room_reward_gold: "{amount} gold"
+  room_reward_stolen_gold: "{amount} recovered gold"
   room_reward_card: Choose a card
   leave_room_rewards: Leave remaining rewards
   leave_potion_rewards: Leave remaining potions
@@ -198,6 +213,7 @@ stance:
   wrath: Wrath
   choose_stance: Choose a stance
 events:
+  obtain_relic: "Obtain {relic}."
   lose_hp: "Lose {hp} HP."
   gain_gold: "Gain {gold} Gold."
   no_effect: "Nothing happens."
@@ -215,7 +231,8 @@ events:
 
       Suddenly, the message becomes clear...'
   augmenter:
-    mutagens_detail: "Obtain Mutagenic Strength."
+    not_enough_cards: "Your deck has fewer than two eligible cards."
+    mutagens_detail: "Obtain {relic}."
     transform_detail: "Transform 2 cards in your deck."
     test_jax_detail: "Obtain J.A.X."
     title: Augmenter
@@ -230,8 +247,8 @@ events:
 
       "Whad''ya say?"'
   a_note_for_yourself:
-    choose_detail: "Obtain {received} in exchange for a non-Curse card from your deck."
-    exchange_detail: "Remove {given} and store it for a future run. Obtain {received}."
+    choose_detail: "Obtain {received}, then leave a removable, non-bottled card from your deck."
+    leave_detail: "Remove {given} and leave it for a future run."
     title: A Note For Yourself
     take_and_give: Take and Give
     ignore: Ignore
@@ -252,7 +269,7 @@ events:
 
       What do you do?'
   bonfire_spirits:
-    curse_detail: "Remove this card. Obtain Spirit Poop."
+    curse_detail: "Remove this card. Obtain {relic}."
     rare_detail: "Remove this card. Gain 10 Max HP and heal to full HP."
     uncommon_detail: "Remove this card. Heal to full HP."
     common_detail: "Remove this card. Heal 5 HP."
@@ -439,16 +456,12 @@ events:
 
       "If you want to pass me, then you must grow."'
   masked_bandits:
-    fight_detail: "Fight the bandits. Victory: obtain Red Mask."
+    fight_detail: "Fight the bandits for gold and {relic}."
     pay_detail: "Lose all {gold} Gold."
     title: Masked Bandits
     pay: Pay
     fight: Fight
-    description: 'Hehehe.. Thanks for the gold!
-
-      Oh, I love gold. It''s so nice.
-
-      shiny shiny chits they are!'
+    description: Three masked bandits block the road and demand all your gold.
   match_and_keep:
     flip_detail: "Flip this card. Match a pair to obtain it."
     face_up_detail: "Already face up; select another card."
@@ -581,6 +594,7 @@ events:
 
       Its warm glow and enchanting patterns invite you in.'
   the_cleric:
+    no_removal_targets: "There are no eligible cards to remove."
     purify_detail: "Pay {cost} Gold. Remove a card from your deck."
     heal_detail: "Pay {cost} Gold. Heal {heal} HP."
     title: The Cleric
@@ -807,7 +821,7 @@ events:
     hide_detail: "Lose {hp} Max HP."
     smash_detail: "Lose {hp} HP."
     outrun_detail: "Become Cursed: Injury."
-    take_detail: "Obtain Golden Idol, then choose how to escape the trap."
+    take_detail: "Obtain {relic}, then choose how to escape the trap."
     title: Golden Idol
     description: "You come across an inconspicuous pedestal with a shining gold idol sitting peacefully atop. It looks incredibly valuable. You sure don't see any traps nearby."
     take: Take
@@ -1043,8 +1057,8 @@ cards:
       description: Deal {damage} damage. If the enemy has Vulnerable, gain 1 Energy and draw 1 card.
     DualWield:
       name: Dual Wield
-      description: Choose a card in your hand. Add a copy of it to your hand.
-      upgrade_description: Choose a card in your hand. Add 2 copies of it to your hand.
+      description: Choose an Attack or Power in your hand. Add a copy of it to your hand.
+      upgrade_description: Choose an Attack or Power in your hand. Add 2 copies of it to your hand.
     Entrench:
       name: Entrench
       description: Double your current Block.
@@ -1106,7 +1120,7 @@ cards:
         "Strike".
     PowerThrough:
       name: Power Through
-      description: Gain {block} Block. Add 2 Wounds into your hand.
+      description: Add 2 Wounds into your hand. Gain {block} Block.
     Rage:
       name: Rage
       description: Whenever you play an Attack this turn, gain {block} Block.
@@ -1879,7 +1893,7 @@ cards:
       description: 'Retain. Enter Wrath. Exhaust.'
     CrushJoints:
       name: 'Crush Joints'
-      description: 'Deal {damage} damage. If the previous card played this turn was a Skill, apply {magic.vuln} Vulnerable.'
+      description: 'Deal {damage} damage. If the last card played was a Skill, apply {magic.vuln} Vulnerable.'
     CutThroughFate:
       name: 'Cut Through Fate'
       description: 'Deal {damage} damage. Scry {magic.scry}. Draw {draw} card.'
@@ -1891,7 +1905,7 @@ cards:
       description: 'Gain {block} Block.'
     DeusExMachina:
       name: 'Deus Ex Machina'
-      description: 'Unplayable. When drawn, add {magic.count} Miracles to your hand. Exhaust.'
+      description: 'Unplayable. When drawn, Exhaust this card, then add {magic.count} Miracles to your hand.'
     DevaForm:
       name: 'Deva Form'
       description: "Ethereal. At the start of your turn, gain Energy and increase this gain."
@@ -1906,7 +1920,7 @@ cards:
       description: 'Deal {damage} damage. Exit your stance.'
     EmptyMind:
       name: 'Empty Mind'
-      description: 'Exit your stance. Draw {draw} cards.'
+      description: 'Draw {draw} cards. Exit your stance.'
     Eruption:
       name: 'Eruption'
       description: 'Deal {damage} damage. Enter Wrath.'
@@ -1933,7 +1947,7 @@ cards:
       description: 'Retain. Deal {damage} damage {attack_times} times.'
     FollowUp:
       name: 'Follow-Up'
-      description: 'Deal {damage} damage. If the previous card played this turn was an Attack, gain 1 Energy.'
+      description: 'Deal {damage} damage. If the last card played was an Attack, gain 1 Energy.'
     ForeignInfluence:
       name: 'Foreign Influence'
       description: Choose 1 of 3 attacks from any color to add to your hand. Exhaust.
@@ -1958,7 +1972,7 @@ cards:
       description: 'If the enemy has {magic.threshold} HP or less, it dies.'
     JustLucky:
       name: 'Just Lucky'
-      description: 'Deal {damage} damage. Scry 1. Gain {block} Block.'
+      description: 'Deal {damage} damage. Scry {magic.scry}. Gain {block} Block.'
     LessonLearned:
       name: 'Lesson Learned'
       description: "Deal {damage} damage. If Fatal, Upgrade a random card in your deck. Exhaust."
@@ -1985,13 +1999,13 @@ cards:
       description: 'At the end of your turn, deal 50 damage to ALL enemies.'
     Omniscience:
       name: 'Omniscience'
-      description: 'Choose a card in your hand. Play it twice. Exhaust.'
+      description: 'Choose a card in your draw pile. Play it twice and Exhaust it. Exhaust.'
     Perseverance:
       name: 'Perseverance'
       description: 'Retain. Gain {block} Block. When retained, this gains {magic.retain_gain} Block.'
     Pray:
       name: 'Pray'
-      description: 'Gain {block} Block. Gain 3 Mantra.'
+      description: 'Gain {magic.mantra} Mantra. Shuffle an Insight into your draw pile.'
     PressurePoints:
       name: 'Pressure Points'
       description: 'Apply {magic.mark} Mark. ALL enemies lose HP equal to their Mark.'
@@ -2021,7 +2035,7 @@ cards:
       description: 'Retain. Deal {damage} damage. Retaining this card reduces its cost by 1.'
     SashWhip:
       name: 'Sash Whip'
-      description: 'Deal {damage} damage. If the previous card played this turn was an Attack, apply {magic.weak} Weak.'
+      description: 'Deal {damage} damage. If the last card played was an Attack, apply {magic.weak} Weak.'
     Scrawl:
       name: 'Scrawl'
       description: 'Draw cards until your hand is full. Exhaust.'
@@ -2045,13 +2059,13 @@ cards:
       description: 'At the end of your turn, shuffle {magic.amount} Insight into your draw pile.'
     Swivel:
       name: 'Swivel'
-      description: 'Gain {block} Block. Your next Attack this turn costs 0.'
+      description: 'Gain {block} Block. Your next Attack costs 0.'
     TalkToTheHand:
       name: 'Talk to the Hand'
       description: "Deal {damage} damage. Whenever you attack this enemy, gain {magic.block} Block. Exhaust."
     Tantrum:
       name: 'Tantrum'
-      description: 'Deal {damage} damage {attack_times} times. Enter Wrath.'
+      description: 'Deal {damage} damage {attack_times} times. Enter Wrath. Shuffle this card into your draw pile.'
     ThirdEye:
       name: 'Third Eye'
       description: 'Gain {block} Block. Scry {magic.scry}.'
@@ -2092,6 +2106,12 @@ cards:
       name: 'Wreath of Flame'
       description: 'Your next Attack deals {magic.bonus} additional damage.'
 powers:
+  Angry:
+    name: "Angry"
+    description: "When attacked and dealt damage, gain {amount} Strength."
+  SharpHide:
+    name: "Sharp Hide"
+    description: "Whenever you play an Attack, take {amount} damage."
   GenericStrengthUpPower:
     name: Strength Up
     description: "At the end of each round, gains {amount} Strength."
@@ -2119,7 +2139,7 @@ powers:
     description: "At the end of your turn, lose {amount} Strength."
   Constricted:
     name: Constricted
-    description: At the end of your turn, lose HP equal to Constricted.
+    description: At the end of your turn, take damage equal to Constricted.
   ConfusedPower:
     name: Confusion
     description: Randomize card costs at start of turn.
@@ -2152,9 +2172,9 @@ powers:
     description: Draw 1 less card at the start of each turn for {amount} turn(s).
   TimeWarpPower:
     name: Time Warp
-    description: Whenever you play 12 cards, end your turn and gain 1 Strength.
+    description: Whenever you play 12 cards, end your turn and all enemies gain 2 Strength.
     counter: 'Time Warp: {counter}/{threshold}'
-    trigger: Time Warp triggers! Turn ended and Time Eater gains Strength!
+    trigger: Time Warp triggers! Turn ended and all enemies gain Strength!
   FlyingPower:
     name: Flight
     description: Reduce damage taken by {amount}. Lose 1 stack when attacked.
@@ -2326,7 +2346,7 @@ potions:
     description: Choose 1 of 3 random Colorless cards to add to your hand. It costs 0 this turn.
   DexterityPotion:
     name: Dexterity Potion
-    description: Gain {magic_number} Dexterity.
+    description: Gain {amount} Dexterity.
   EnergyPotion:
     name: Energy Potion
     description: Gain {energy_gain} Energy.
@@ -2335,13 +2355,13 @@ potions:
     description: Deal {damage} damage to all enemies.
   FearPotion:
     name: Fear Potion
-    description: Apply {magic_number} Vulnerable to all enemies.
+    description: Apply {amount} Vulnerable to an enemy.
   FirePotion:
     name: Fire Potion
     description: Deal {damage} damage.
   FlexPotion:
     name: Flex Potion
-    description: Gain {strength} Strength this turn.
+    description: Gain {amount} Strength this turn.
   PowerPotion:
     name: Power Potion
     description: Choose 1 of 3 random Power cards to add to your hand. It costs 0 this turn.
@@ -2350,10 +2370,10 @@ potions:
     description: Choose 1 of 3 random Skill cards to add to your hand. It costs 0 this turn.
   SpeedPotion:
     name: Speed Potion
-    description: Gain {dexterity} Dexterity this turn.
+    description: Gain {amount} Dexterity this turn.
   StrengthPotion:
     name: Strength Potion
-    description: Gain {magic_number} Strength.
+    description: Gain {amount} Strength.
   SwiftPotion:
     name: Swift Potion
     description: Draw {amount} cards.
@@ -2386,16 +2406,16 @@ potions:
     description: Return a card from your discard pile to your hand.
   RegenPotion:
     name: Regen Potion
-    description: Gain {regeneration} Regeneration.
+    description: Gain {amount} Regeneration.
   SmokeBomb:
     name: Smoke Bomb
     description: Escape from a non-boss combat.
   FairyInABottle:
     name: Fairy in a Bottle
-    description: When you would die, heal to {heal}% HP instead.
+    description: When you would die, heal to {amount}% HP instead.
   FruitJuice:
     name: Fruit Juice
-    description: Gain {max_hp} Max HP.
+    description: Gain {amount} Max HP.
   SneckoOil:
     name: Snecko Oil
     description: "Draw {amount} cards. Randomize the cost of cards in your hand."
@@ -2882,7 +2902,7 @@ relics:
     effect: "Neow’s Lament activated. {remaining} combats remaining."
   NlothHungryFace:
     name: N'loth's Hungry Face
-    description: The next non-boss chest you open is empty.
+    description: Removes one relic from the next non-boss chest you open.
   OddMushroom:
     name: Odd Mushroom
     description: When Vulnerable, take 25% more damage rather than 50%.
@@ -2956,6 +2976,36 @@ relics:
     name: Symbiotic Virus
     description: At the start of each combat, channel 1 Dark.
 enemies:
+  Pointy:
+    name: Pointy
+    intentions:
+      double_stab:
+        name: Double Stab
+        description: Deal {damage} damage {hits} times.
+  Romeo:
+    name: Romeo
+    intentions:
+      mock:
+        name: Mock
+        description: Taunts you.
+      agonizing_slash:
+        name: Agonizing Slash
+        description: Deal {damage} damage and apply {amount} Weak.
+      cross_slash:
+        name: Cross Slash
+        description: Deal {damage} damage.
+  Bear:
+    name: Bear
+    intentions:
+      bear_hug:
+        name: Bear Hug
+        description: Reduce your Dexterity by {amount}.
+      lunge:
+        name: Lunge
+        description: Deal {damage} damage and gain {block} Block.
+      maul:
+        name: Maul
+        description: Deal {damage} damage.
   Cultist:
     name: Cultist
     intentions:

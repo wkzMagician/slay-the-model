@@ -72,12 +72,12 @@ class TestLocalizationEffectCards:
         card.upgrade()
         assert card.cost == 1
 
-    def test_discovery_zero_cost_only_when_upgraded_and_still_exhausts(self):
+    def test_discovery_grants_zero_cost_and_upgrade_removes_exhaust(self):
         self.helper.start_combat([])
         base = Discovery()
         base.on_play([])
         base_choice = _last_card_choice(self.helper.game_state.action_queue.queue)
-        assert base_choice.cost_until_end_of_turn is None
+        assert base_choice.cost_until_end_of_turn == 0
         assert base.exhaust is True
 
         self.helper.game_state.action_queue.queue.clear()
@@ -86,7 +86,7 @@ class TestLocalizationEffectCards:
         upgraded.on_play([])
         upgraded_choice = _last_card_choice(self.helper.game_state.action_queue.queue)
         assert upgraded_choice.cost_until_end_of_turn == 0
-        assert upgraded.exhaust is True
+        assert upgraded.exhaust is False
 
     def test_doppelganger_stays_x_cost_and_scales_on_upgrade(self):
         enemy = self.helper.create_enemy(Cultist, hp=40)

@@ -74,15 +74,15 @@ def test_cursed_tome_draws_once_after_payment_and_requests_claim(ascension, owne
     assert rng.export_state() == reference.export_state()
 
 
-@pytest.mark.parametrize("option,damage", [(1, 9), (2, 6)])
-def test_cursed_tome_stop_or_leave_never_rolls(option, damage):
+@pytest.mark.parametrize("read", [False, True])
+def test_cursed_tome_stop_or_initial_leave_never_rolls(read):
     player = game_state.player
     hp = player.hp
     before = game_state.random_streams["misc"].export_state()
-    room = read_to_last_page()
-    choose(option)
+    room = read_to_last_page() if read else open_event(CursedTome())
+    choose(1)
     game_state.drive_actions()
-    assert room.should_leave and player.hp == hp - damage
+    assert room.should_leave and player.hp == hp - (9 if read else 0)
     assert game_state.random_streams["misc"].export_state() == before
 
 

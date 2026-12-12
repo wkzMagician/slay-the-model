@@ -16,6 +16,7 @@ class BodySlam(Card):
 
     base_cost = 1
     base_damage = 0  # Base damage is 0, will be calculated dynamically
+    attack_at_zero_damage = True
 
     upgrade_cost = 0
 

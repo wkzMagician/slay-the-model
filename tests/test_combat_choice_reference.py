@@ -6,7 +6,6 @@ from typing import cast
 
 import pytest
 
-from actions.card_choice import ChooseAddRandomCardAction
 from actions.display import InputRequestAction
 from cards.base import Card
 from cards.colorless.discovery import Discovery
@@ -15,11 +14,13 @@ from engine.card_pools import original_id
 from engine.game_state import game_state
 from engine.random_streams import StreamRandom, get_rng
 from tests.test_special_card_reference import trace_rng
-from utils.types import CardType
+from potions.global_potions import AttackPotion, ColorlessPotion, PowerPotion, SkillPotion
+from relics.global_relics.boss import SacredBark
 
 FIXTURE = Path(__file__).parent / "fixtures/combat_choice_reference.json.gz"
 ROWS = json.loads(gzip.decompress(FIXTURE.read_bytes()))
 COLORS = {"RED": "ironclad", "GREEN": "silent", "BLUE": "defect", "PURPLE": "watcher"}
+POTIONS = {"ATTACK": AttackPotion, "SKILL": SkillPotion, "POWER": PowerPotion, "COLORLESS": ColorlessPotion}
 
 
 @pytest.mark.parametrize("row", ROWS)
@@ -51,20 +52,34 @@ def test_actual_original_combat_choice(row, monkeypatch):
         cast(StreamRandom, get_rng("card")).seed(int(row["seed"]) + 1)
         if row["variant"] == "default":
             Discovery().on_play()
-            producer = next(
-                action for action in game_state.action_queue.queue
-                if isinstance(action, ChooseAddRandomCardAction)
-            )
         else:
-            producer = ChooseAddRandomCardAction(card_type=CardType[row["variant"]])
-        producer.execute()
-        request = cast(InputRequestAction, next(
-            action for action in game_state.action_queue.queue
-            if isinstance(action, InputRequestAction)
-        ))
+            if row["copies"] == 2:
+                game_state.player.relics.append(SacredBark())
+            POTIONS[row["variant"]]().on_use([])
+        game_state.action_queue.execute_next()
+        request = cast(InputRequestAction, game_state.action_queue.peek_next())
         assert request.must_select is not row["skippable"]
         assert request.max_select == 1
         assert [original_id(option.actions[0].card) for option in request.options] == row["cards"]
     assert calls == row["calls"]
     state = rng.export_state()
     assert {key: state[key] for key in row["state"]} == row["state"]
+    if row["kind"] == "discovery":
+        manager = game_state.player.card_manager
+        add_to_pile = manager.add_to_pile
+        receipts = []
+
+        def record_receipt(*args, **kwargs):
+            state = rng.export_state()
+            receipts.append({key: state[key] for key in row["receipt_state"]})
+            return add_to_pile(*args, **kwargs)
+
+        monkeypatch.setattr(manager, "add_to_pile", record_receipt)
+        game_state.config.mode = "debug"
+        monkeypatch.setattr(game_state, "_resolve_debug_selection", lambda _: [] if row["skip"] else [0])
+        game_state.drive_actions()
+        assert receipts == [row["receipt_state"]] * len(row["hand"])
+        assert [original_id(card) for card in game_state.player.card_manager.get_pile("hand")] == row["hand"]
+        state = rng.export_state()
+        assert {key: state[key] for key in row["end_state"]} == row["end_state"]
+        assert rng.random_int(0, 2) == row["next_target"]

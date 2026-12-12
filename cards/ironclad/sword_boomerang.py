@@ -19,5 +19,4 @@ class SwordBoomerang(Card):
     base_damage = 3
     base_attack_times = 3
 
-    upgrade_damage = 4
     upgrade_attack_times = 4

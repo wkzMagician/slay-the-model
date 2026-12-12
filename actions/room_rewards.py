@@ -25,20 +25,23 @@ class ClaimRoomRewardAction(Action):
 
 @register("action")
 class ChooseRoomRewardsAction(Action):
-    def __init__(self, room, rewards: list[Action], *, linked: tuple[Action, Action] | None = None):
+    def __init__(self, room, rewards: list[Action], *, linked: tuple[Action, Action] | None = None,
+                 on_leave: Action | None = None):
         self.room = room
         self.rewards = rewards
         self.linked = linked
+        self.on_leave = on_leave
 
     def execute(self) -> None:
         from actions.misc import LeaveRoomAction
         from engine.game_state import game_state
 
-        player = game_state.player
+        leave = getattr(self, "on_leave", None) or LeaveRoomAction(room=self.room)
         if not self.rewards:
-            add_action(LeaveRoomAction(room=self.room))
+            add_action(leave)
             return
 
+        player = game_state.player
         full = len(player.potions) >= player.potion_limit
         has_sozu = any(getattr(relic, "idstr", None) == "Sozu" for relic in player.relics)
         blocked_potion = False
@@ -47,7 +50,9 @@ class ChooseRoomRewardsAction(Action):
         for index, reward in enumerate(self.rewards):
             enabled = True
             if isinstance(reward, AddGoldAction):
-                name = LocalStr("ui.room_reward_gold", amount=cast(AddGoldAction, reward).amount)
+                gold = cast(AddGoldAction, reward)
+                key = "ui.room_reward_stolen_gold" if getattr(gold, "source", None) == "stolen" else "ui.room_reward_gold"
+                name = LocalStr(key, amount=gold.amount)
             elif isinstance(reward, AddRelicAction):
                 name = cast(AddRelicAction, reward).relic.local("name")
             elif isinstance(reward, AddPotionAction):
@@ -59,17 +64,19 @@ class ChooseRoomRewardsAction(Action):
             else:
                 raise TypeError(f"Unsupported room reward: {type(reward).__name__}")
             if linked is not None and reward in linked:
-                remaining = ChooseRoomRewardsAction(self.room, [item for item in self.rewards if item not in linked])
+                remaining = ChooseRoomRewardsAction(
+                    self.room, [item for item in self.rewards if item not in linked], on_leave=leave,
+                )
             else:
                 remaining = ChooseRoomRewardsAction(
-                    self.room, self.rewards[:index] + self.rewards[index + 1:], linked=linked,
+                    self.room, self.rewards[:index] + self.rewards[index + 1:], linked=linked, on_leave=leave,
                 )
             options.append(Option(
                 name, [ClaimRoomRewardAction(reward, remaining)], enabled=enabled,
                 disabled_reason=LocalStr("ui.potion_reward_no_slot") if not enabled else None,
             ))
 
-        options.append(Option(LocalStr("ui.leave_room_rewards"), [LeaveRoomAction(room=self.room)]))
+        options.append(Option(LocalStr("ui.leave_room_rewards"), [leave]))
         if blocked_potion:
             for index, potion in enumerate(player.potions):
                 options.append(Option(

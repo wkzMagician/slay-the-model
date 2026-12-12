@@ -19,13 +19,9 @@ class PoisonPower(Power):
     amount_equals_duration = True
     is_buff = False  # Debuff - loses HP over time
     
-    def __init__(self, amount: int = 3, duration: int = 3, owner=None):
-        """
-        Args:
-            amount: Poison damage per tick (default 3)
-            duration: Duration in turns (default 3)
-        """
-        super().__init__(amount=amount, duration=duration, owner=owner)
+    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
+        stacks = amount if amount > 0 else (duration if duration >= 0 else 3)
+        super().__init__(amount=stacks, duration=stacks, owner=owner)
         
     def on_turn_start(self):
         if self.owner is None or self.amount <= 0:

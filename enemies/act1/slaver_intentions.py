@@ -68,7 +68,7 @@ class RakeIntention(Intention):
                 power="Weak",
                 target=game_state.player,
                 amount=self.base_amount,
-                duration=self.base_amount
+                source=self.enemy,
             )
         ]
         )
@@ -104,7 +104,7 @@ class ScrapeIntention(Intention):
                 power="Vulnerable",
                 target=game_state.player,
                 amount=self.base_amount,
-                duration=self.base_amount
+                source=self.enemy,
             )
         ]
         )

@@ -140,7 +140,8 @@ cp config/game_config_template.yaml config/game_config.yaml
 | `mode` | 游戏模式 | `human` / `ai` / `debug` |
 | `language` | 界面语言 | `zh` (中文) / `en` (英文) |
 | `seed` | 随机种子 | 任意整数 |
-| `character` | 角色 | `Ironclad` (目前仅支持铁甲战士) |
+| `character` | 角色 | `Ironclad` / `Silent` / `Defect` / `Watcher` |
+| `neow_four_choices` | 涅奥开局祝福 | `true`（默认四选一） / `false`（基础二选一） |
 | `ascension` | 进阶等级 | `0-20` (0表示无进阶) |
 
 #### AI 模式配置
@@ -180,6 +181,16 @@ python __main__.py
 ```bash
 python __main__.py --no-tui
 ```
+
+#### 继续对局
+
+人类模式启动时可以新开一局或选择已有对局。也可用 `python __main__.py --load` 继续最近保存的一局，或用 `python __main__.py --load <RUN_ID>` 指定对局。这两个命令都支持 `--no-tui`。对局 ID 是 `saves/` 中的文件名去掉 `.pkl` 后缀。
+
+游戏在涅奥选择前、地图选路前和进入房间时自动保存。在房间内手动保存后，读档会从该房间入口重新开始。退出保留存档，胜利或死亡会清理该局存档。
+
+要永久结束一局，在游戏菜单中选择“放弃对局”，或在启动菜单中选择带有目标对局 ID 的“放弃对局”。确认后仅删除该局存档。若局内没有“打开菜单”选项，可在配置中启用 `human.show_menu_option`。
+
+所有角色从第一局就可以获得各自规则允许的全部可解锁卡牌和遗物。对局独立保存，无需玩家档案，也不累计战绩或事件日志。
 
 ---
 

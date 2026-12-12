@@ -3,7 +3,6 @@ Ironclad Rare Skill card - Offering
 """
 
 from typing import List
-from actions.base import Action
 from actions.combat import LoseHPAction, GainEnergyAction
 from actions.card import DrawCardsAction
 from cards.base import Card
@@ -26,3 +25,14 @@ class Offering(Card):
     base_exhaust = True
 
     upgrade_draw = 5
+
+    def on_play(self, targets: List[Creature] = []):
+        from engine.game_state import game_state
+        from engine.runtime_api import add_actions
+
+        player = game_state.player
+        add_actions([
+            LoseHPAction(amount=abs(self.heal), source=player, card=self),
+            GainEnergyAction(energy=self.energy_gain),
+            DrawCardsAction(count=self.draw),
+        ])

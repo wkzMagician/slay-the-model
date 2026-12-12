@@ -4,7 +4,8 @@ Exclusive source of J.A.X. card and Mutagenic Strength relic.
 """
 from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
 
-from events.base_event import Event
+from engine.card_pools import purgeable_deck_cards
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction, ChooseTransformCardAction
@@ -20,6 +21,9 @@ class Augmenter(Event):
     """Augmenter - exclusive cards and relic."""
     
     def trigger(self) -> None:
+        from engine.game_state import game_state
+
+        can_transform_two = len(purgeable_deck_cards(game_state.player)) >= 2
         actions = []
         
         # Display event description
@@ -27,6 +31,7 @@ class Augmenter(Event):
             text_key='events.augmenter.description'
         ))
         
+        mutagen_reward = relic_or_circlet(MutagenicStrength())
         # Build options
         options = [
             Option(
@@ -37,15 +42,14 @@ class Augmenter(Event):
             Option(
                 name=LocalStr('events.augmenter.transform'),
                 detail=LocalStr('events.augmenter.transform_detail'),
-                actions=[
-                    ChooseTransformCardAction(),
-                    ChooseTransformCardAction()
-                ]
+                enabled=can_transform_two,
+                disabled_reason=LocalStr("events.augmenter.not_enough_cards"),
+                actions=[ChooseTransformCardAction(pile="deck", amount=2, purgeable_only=True)],
             ),
             Option(
                 name=LocalStr('events.augmenter.mutagens'),
-                detail=LocalStr('events.augmenter.mutagens_detail'),
-                actions=[AddRelicAction(relic=MutagenicStrength())]
+                detail=LocalStr('events.augmenter.mutagens_detail', relic=mutagen_reward.local("name")),
+                actions=[AddRelicAction(relic=mutagen_reward)]
             )
         ]
         
@@ -55,5 +59,4 @@ class Augmenter(Event):
         ))
         
         self.end_event()
-        from engine.game_state import game_state
         add_actions(actions)

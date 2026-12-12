@@ -7,7 +7,10 @@ import pytest
 
 from actions.combat import AttackAction, DealDamageAction
 from cards.ironclad.strike import Strike
+from cards.colorless import Wound
+from enemies.act1.gremlin import MadGremlin
 from enemies.act2.book_of_stabbing import BookOfStabbing
+from enemies.act2.taskmaster import Taskmaster
 from enemies.act3.dagger import Dagger
 from enemies.act3.darkling import Darkling
 from enemies.act3.giant_head import GiantHead
@@ -39,6 +42,38 @@ CASES = [
     (WrithingMass, 'Big Hit', 32, 38, 1), (WrithingMass, 'Block Attack', 15, 16, 1),
     (Nemesis, 'Tri Attack', 6, 7, 3), (Nemesis, 'Scythe', 45, 45, 1),
 ]
+
+
+@pytest.mark.parametrize("ascension", [0, 1, 2, 16, 17, 20])
+@pytest.mark.parametrize("factory,key,low,high", [
+    (MadGremlin, "mad_gremlin_scratch", 4, 5),
+    (Repulsor, "Attack", 11, 13),
+    (Spiker, "Attack", 7, 9),
+])
+def test_normal_enemy_attack_threshold(factory, key, low, high, ascension):
+    player = create_test_helper().create_player(hp=100, max_hp=100)
+    game_state.ascension = ascension
+    intent = factory().intentions[key]
+    expected = high if ascension >= 2 else low
+    assert cast(LocalStr, intent.description).kwargs["damage"] == expected
+    intent.execute()
+    game_state.drive_actions()
+    assert player.hp == 100 - expected
+
+
+@pytest.mark.parametrize("ascension,wounds,gain", [(0, 1, 0), (2, 1, 0), (3, 2, 0),
+                                                 (17, 2, 0), (18, 3, 1), (20, 3, 1)])
+def test_scouring_whip_stacks_wounds_and_strength_after_damage(ascension, wounds, gain):
+    player = create_test_helper().create_player(hp=100, max_hp=100)
+    game_state.ascension = ascension
+    enemy = Taskmaster()
+    for turn in range(4):
+        before = player.hp
+        enemy.intentions["Scouring Whip"].execute()
+        game_state.drive_actions()
+        assert before - player.hp == 7 + turn * gain
+        assert enemy.strength == (turn + 1) * gain
+        assert sum(isinstance(card, Wound) for card in player.card_manager.piles["discard_pile"]) == (turn + 1) * wounds
 
 @pytest.mark.parametrize(("ascension", "amount"), [(0, 3), (1, 3), (2, 4), (16, 4), (17, 7), (20, 7)])
 def test_spiker_retaliates_before_its_first_turn(monkeypatch, ascension, amount):

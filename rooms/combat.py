@@ -106,7 +106,7 @@ class CombatRoom(Room):
             actions.append(LeaveRoomAction(room=self))
         # ESCAPE：没有reward
         
-        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT):
+        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT, GameTerminalState.GAME_ABANDONED):
             return result
         if actions:
             add_actions(actions)
@@ -150,6 +150,8 @@ class CombatRoom(Room):
         assert self.combat is not None
 
         rewards: list[Action] = []
+        if self.combat.stolen_gold > 0:
+            rewards.append(AddGoldAction(amount=self.combat.stolen_gold, source="stolen"))
         gold_amount = self._calculate_gold_reward()
         if gold_amount > 0:
             rewards.append(AddGoldAction(amount=gold_amount, source="combat"))

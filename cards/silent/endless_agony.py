@@ -10,7 +10,7 @@ class EndlessAgony(Card):
     """When drawn, add a copy to your hand. Exhaust."""
 
     card_type = CardType.ATTACK
-    rarity = RarityType.COMMON
+    rarity = RarityType.UNCOMMON
 
     base_cost = 0
     base_damage = 4

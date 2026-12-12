@@ -3,24 +3,24 @@
 Cross-run card storage event that allows receiving a card from previous run
 and storing a card for future runs.
 """
-from engine.runtime_api import add_action, add_actions, publish_message, request_input, set_terminal_state
+from engine.runtime_api import add_actions
 
 import json
 from pathlib import Path
 from typing import Optional
 
+from engine.card_pools import purgeable_deck_cards
 from events.base_event import Event
 from events.event_pool import register_event
 from actions.display import InputRequestAction, DisplayTextAction
-from actions.base import Action
+from actions.base import LambdaAction
 from actions.card import AddCardAction, RemoveCardAction
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
 from cards.base import Card
 from cards.namespaces import namespace_from_module
-from utils.registry import register
-from utils.types import CardType, RarityType
+from utils.atomic_file import atomic_write
 
 # Path for storing cross-run data
 STORAGE_FILE = Path(__file__).parent.parent / "save_data" / "note_storage.json"
@@ -38,14 +38,10 @@ def _load_stored_card() -> Optional[dict]:
     return None
 
 
-def _save_stored_card(card_data: Optional[dict]):
-    """Save card data for future runs."""
-    STORAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with open(STORAGE_FILE, 'w', encoding='utf-8') as f:
-            json.dump({'stored_card': card_data}, f)
-    except IOError:
-        pass
+def _save_stored_card(card_data: Optional[dict]) -> None:
+    """Atomically publish the card left for a future run."""
+    encoded = json.dumps({"stored_card": card_data}).encode("utf-8")
+    atomic_write(STORAGE_FILE, lambda stream: stream.write(encoded))
 
 
 def _card_to_dict(card: Card) -> dict:
@@ -101,82 +97,71 @@ def _received_card() -> Card:
     return IronWave()
 
 
-def _can_leave(card: Card) -> bool:
-    return card.rarity != RarityType.CURSE and card.card_type != CardType.CURSE
-
-
-def _leave_choice(deck_cards: list, received: Card) -> InputRequestAction:
-    options = []
-    for card in deck_cards:
-        if not _can_leave(card):
-            continue
-        options.append(Option(
-            name=str(card.display_name),
-            detail=LocalStr('events.a_note_for_yourself.exchange_detail', given=card.display_name, received=received.display_name),
-            actions=[
-                RemoveCardAction(card=card, src_pile='deck'),
-                StoreCardForFutureAction(card),
-                AddCardAction(card=received, dest_pile='deck'),
-            ],
-        ))
-    return InputRequestAction(
-        title=LocalStr('events.a_note_for_yourself.take_and_give'),
-        options=options,
-    )
-
-
 @register_event(category='special', event_id='a_note_for_yourself', acts='shared', weight=100)
 class ANoteForYourself(Event):
     """A Note For Yourself - cross-run card storage."""
     
+    def __init__(self):
+        super().__init__()
+        self._pending_card: dict | None = None
+
     @classmethod
     def can_appear(cls) -> bool:
-        if game_state.config.daily_run or game_state.ascension >= 15:
-            return False
-        return game_state.ascension == 0 or game_state.ascension < game_state.highest_unlocked_ascension
+        return not game_state.config.daily_run and game_state.ascension < 15
 
     def trigger(self) -> None:
-        actions = []
-        
-        # Display event description
-        actions.append(DisplayTextAction(
-            text_key='events.a_note_for_yourself.description'
-        ))
-        
-        # The note always holds a card. With no save, that card is Iron Wave.
         received = _received_card()
-        deck_cards = list(game_state.player.deck) if game_state.player is not None else []
-        leave_choice = _leave_choice(deck_cards, received)
+        add_actions([
+            DisplayTextAction(text_key="events.a_note_for_yourself.description"),
+            InputRequestAction(title=LocalStr("events.a_note_for_yourself.title"), options=[
+                Option(
+                    name=LocalStr("events.a_note_for_yourself.take_and_give"),
+                    detail=LocalStr("events.a_note_for_yourself.choose_detail", received=received.display_name),
+                    actions=[LambdaAction(self._receive_card, args=(received,))],
+                ),
+                Option(
+                    name=LocalStr("events.a_note_for_yourself.ignore"),
+                    detail=LocalStr("events.no_effect"),
+                    actions=[LambdaAction(self.end_event)],
+                ),
+            ]),
+        ])
 
-        options = []
-        if leave_choice.options:
-            options.append(Option(
-                name=LocalStr('events.a_note_for_yourself.take_and_give'),
-                detail=LocalStr('events.a_note_for_yourself.choose_detail', received=received.display_name),
-                actions=[leave_choice],
-            ))
+    def _receive_card(self, card: Card) -> None:
+        AddCardAction(card, dest_pile="deck").execute()
+        add_actions([LambdaAction(self._choose_card_to_leave)])
 
-        options.append(Option(
-            name=LocalStr('events.a_note_for_yourself.ignore'),
-            detail=LocalStr('events.no_effect'),
-            actions=[]
-        ))
-        
-        actions.append(InputRequestAction(
-            title=LocalStr('events.a_note_for_yourself.title'),
-            options=options
-        ))
-        
+    def _choose_card_to_leave(self) -> None:
+        cards = purgeable_deck_cards(game_state.player, exclude_bottled=True)
+        if not cards:
+            self.end_event()
+            return
+
+        add_actions([InputRequestAction(
+            title=LocalStr("events.a_note_for_yourself.take_and_give"),
+            options=[
+                Option(
+                    name=card.display_name,
+                    detail=LocalStr("events.a_note_for_yourself.leave_detail", given=card.display_name),
+                    actions=[LambdaAction(self._stage_card, args=(card,))],
+                )
+                for card in cards
+            ],
+        )], to_front=True)
+
+    def _stage_card(self, card: Card) -> None:
+        if self.event_ended:
+            return
+        if not any(candidate is card for candidate in purgeable_deck_cards(
+                game_state.player, exclude_bottled=True)):
+            self._choose_card_to_leave()
+            return
+        self._pending_card = _card_to_dict(card)
+        RemoveCardAction(card, src_pile="deck").execute()
         self.end_event()
-        add_actions(actions)
 
-
-@register("action")
-class StoreCardForFutureAction(Action):
-    """Store one chosen card for a future run."""
-
-    def __init__(self, card: Card):
-        self.card = card
-
-    def execute(self) -> None:
-        _save_stored_card(_card_to_dict(self.card))
+    def on_room_leave(self) -> None:
+        pending = getattr(self, "_pending_card", None)
+        if pending is not None:
+            _save_stored_card(pending)
+            self._pending_card = None

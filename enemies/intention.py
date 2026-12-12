@@ -26,7 +26,7 @@ class Intention(ABC, Localizable):
         self.enemy = enemy
         
         # Base values populated by subclasses in __init__.
-        self.base_damage = 0
+        self._attack_damage: Optional[int] = None
         self.base_block = 0
         self.base_strength_gain = 0
         self.base_heal = 0
@@ -99,6 +99,19 @@ class Intention(ABC, Localizable):
     def get_base_damage(self) -> int:
         """Unmodified damage of one hit of the currently selected move."""
         return self.base_damage
+
+    @property
+    def base_damage(self) -> int:
+        return getattr(self, "_attack_damage", self.__dict__.get("base_damage")) or 0
+
+    @base_damage.setter
+    def base_damage(self, damage: int) -> None:
+        self._attack_damage = damage
+
+    @property
+    def is_attack(self) -> bool:
+        """An explicit zero-damage attack and a non-attack intent are distinct."""
+        return getattr(self, "_attack_damage", None) is not None or self.get_base_damage() > 0
 
     @property
     def description(self) -> 'BaseLocalStr':

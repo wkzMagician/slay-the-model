@@ -4,18 +4,18 @@ A mushroom event offering healing with a curse or a fight for a relic.
 """
 from engine.runtime_api import add_action, add_actions
 
-from events.base_event import Event
+from events.base_event import Event, relic_or_circlet
 from events.event_pool import register_event
 from actions.base import LambdaAction
 from actions.display import InputRequestAction, DisplayTextAction
 from actions.card import AddCardAction
-from actions.card_choice import EventCombatCardRewardAction
-from actions.reward import AddRelicAction
+from actions.reward import AddGoldAction, AddRelicAction
 from actions.combat import HealAction, StartFightAction
 from enemies.act1.fungi_beast import FungiBeast
 from localization import LocalStr
 from utils.option import Option
 from engine.game_state import game_state
+from engine.random_streams import get_rng
 from relics.global_relics.event import OddMushroom
 from cards.colorless import Parasite
 
@@ -71,15 +71,17 @@ class HypnotizingColoredMushrooms(Event):
             title=LocalStr("events.hypnotizing_mushrooms.title"),
             options=[Option(
                 name=LocalStr("events.hypnotizing_mushrooms.fight"),
-                actions=[StartFightAction(
-                    enemies=enemies,
-                    pre_potion_reward_count=2,
-                    escape_actions=[LambdaAction(self.end_event)],
-                    victory_actions=[
-                        EventCombatCardRewardAction(),
-                        AddRelicAction(relic=OddMushroom()),
-                        LambdaAction(self.end_event),
-                    ],
-                )],
+                actions=[LambdaAction(self._fight, args=[enemies])],
             )],
+        ), to_front=True)
+
+    def _fight(self, enemies: list) -> None:
+        bounds = (0, 25) if game_state.config.daily_run else (20, 30)
+        gold = AddGoldAction(amount=get_rng("misc").randint(*bounds), source="event_combat")
+        add_action(StartFightAction(
+            enemies=enemies,
+            pre_potion_reward_count=2,
+            escape_actions=[LambdaAction(self.end_event)],
+            victory_rewards=[gold, AddRelicAction(relic=relic_or_circlet(OddMushroom()))],
+            finish_rewards=LambdaAction(self.end_event),
         ), to_front=True)

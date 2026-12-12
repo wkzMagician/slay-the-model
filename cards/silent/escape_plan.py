@@ -3,10 +3,10 @@
 from typing import List
 
 from actions.card import DrawCardsAction
-from actions.combat import ApplyPowerAction
+from actions.combat import GainBlockAction
 from cards.base import Card
 from entities.creature import Creature
-from powers.definitions.escape_plan_check import EscapePlanCheckPower
+from utils.dynamic_values import resolve_block_gained
 from utils.registry import register
 from utils.types import CardType, RarityType
 
@@ -16,7 +16,7 @@ class EscapePlan(Card):
     """Draw 1 card. If it is a Skill, gain Block."""
 
     card_type = CardType.SKILL
-    rarity = RarityType.COMMON
+    rarity = RarityType.UNCOMMON
 
     base_cost = 0
     base_magic = {"block": 3}
@@ -24,11 +24,15 @@ class EscapePlan(Card):
     upgrade_magic = {"block": 5}
 
     def on_play(self, targets: List[Creature] = []):
-        super().on_play(targets)
-        from engine.game_state import game_state
-        from engine.runtime_api import add_actions
+        from engine.runtime_api import add_action
 
-        add_actions([
-            ApplyPowerAction(EscapePlanCheckPower(amount=self.get_magic_value("block"), owner=game_state.player), game_state.player),
-            DrawCardsAction(count=1),
-        ])
+        add_action(DrawCardsAction(count=1, after_draw=self._gain_block_for_skill))
+
+    def _gain_block_for_skill(self, cards: List[Card]) -> None:
+        from engine.game_state import game_state
+        from engine.runtime_api import add_action
+
+        player = game_state.player
+        if cards[0].card_type == CardType.SKILL:
+            block = resolve_block_gained(self.get_magic_value("block"), player)
+            add_action(GainBlockAction(block=block, target=player))

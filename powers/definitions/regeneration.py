@@ -19,17 +19,12 @@ class RegenerationPower(Power):
     amount_equals_duration = True
     is_buff = True  # Beneficial effect - heals over time
     
-    def __init__(self, amount: int = 0, duration: int = 5, owner=None):
-        """
-        Args:
-            amount: HP to heal each turn (default 5)
-            duration: 0 for permanent, positive for temporary turns
-        """
-        super().__init__(amount=duration, duration=duration, owner=owner)
+    def __init__(self, amount: int = 0, duration: int = -1, owner=None):
+        stacks = amount if amount > 0 else (duration if duration >= 0 else 5)
+        super().__init__(amount=stacks, duration=stacks, owner=owner)
         
     def on_turn_end(self):
-        from engine.game_state import game_state
-        add_actions([HealAction(amount=self.amount)])
+        add_action(HealAction(amount=self.amount, target=self.owner))
         super().on_turn_end()
         return
 
