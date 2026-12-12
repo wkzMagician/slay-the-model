@@ -13,6 +13,7 @@ from enemies.act2.gremlin_leader import GremlinLeader
 from enemies.act2.mystic import Mystic
 from enemies.act2.shelled_parasite import ShelledParasite
 from enemies.act2.snake_plant import SnakePlant
+from enemies.act2.taskmaster import Taskmaster
 from enemies.act3.exploder import Exploder
 from enemies.act3.giant_head import GiantHead
 from enemies.act3.repulsor import Repulsor
@@ -39,6 +40,7 @@ CASES = [
     (Spiker, 7, (42, 56), (44, 60)),
     (SpireGrowth, 7, (170, 170), (190, 190)),
     (GremlinLeader, 8, (140, 148), (145, 155)),
+    (Taskmaster, 8, (54, 60), (57, 64)),
     (GiantHead, 8, (500, 500), (520, 520)),
     (BronzeOrb, 9, (52, 58), (54, 60)),
 ]
@@ -77,7 +79,7 @@ def test_sneaky_gremlin_keeps_explicit_health_override():
     assert SneakyGremlin(hp_range=(3, 3)).max_hp == 3
 
 
-@pytest.mark.parametrize("ascension", [6, 7, 20])
+@pytest.mark.parametrize("ascension", [0, 6, 7, 8, 20])
 def test_slavers_use_their_own_health_brackets_at_their_encounter_positions(ascension):
     game_state.ascension = ascension
     rng = game_state.random_streams["monster_hp"]
@@ -85,13 +87,13 @@ def test_slavers_use_their_own_health_brackets_at_their_encounter_positions(asce
     reference = StreamRandom(523)
     bounds = (48, 52) if ascension >= 7 else (46, 50)
     blue_hp = reference.random_int(*bounds)
-    # Taskmaster's separate health interval is tracked by INT-023.
-    reference.random_int(48, 54)
+    taskmaster_hp = reference.random_int(*((57, 64) if ascension >= 8 else (54, 60)))
     red_hp = reference.random_int(*bounds)
 
-    blue, _taskmaster, red = encounter_pool._create_taskmaster()
+    blue, taskmaster, red = encounter_pool._create_taskmaster()
 
     assert isinstance(blue, BlueSlaver) and blue.max_hp == blue_hp
+    assert isinstance(taskmaster, Taskmaster) and taskmaster.max_hp == taskmaster_hp
     assert isinstance(red, RedSlaver) and red.max_hp == red_hp
     assert rng.export_state() == reference.export_state()
 

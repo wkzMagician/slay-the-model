@@ -2305,7 +2305,7 @@ potions:
     description: 从 3 张随机无色牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
   DexterityPotion:
     name: 敏捷药水
-    description: 获得 {magic_number} 点敏捷。
+    description: 获得 {amount} 点敏捷。
   EnergyPotion:
     name: 能量药水
     description: 获得 {energy_gain} 点能量。
@@ -2314,13 +2314,13 @@ potions:
     description: 对所有敌人造成 {damage} 点伤害。
   FearPotion:
     name: 恐惧药水
-    description: 对所有敌人施加 {magic_number} 层易伤。
+    description: 对一名敌人施加 {amount} 层易伤。
   FirePotion:
     name: 火焰药水
     description: 造成 {damage} 点伤害。
   FlexPotion:
     name: 类固醇药水
-    description: 本回合获得 {strength} 点力量。
+    description: 本回合获得 {amount} 点力量。
   PowerPotion:
     name: 能力药水
     description: 从 3 张随机能力牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
@@ -2329,10 +2329,10 @@ potions:
     description: 从 3 张随机技能牌中选择 1 张加入你的手牌。这张牌在本回合耗能变为 0。
   SpeedPotion:
     name: 速度药水
-    description: 本回合获得 {dexterity} 点敏捷。
+    description: 本回合获得 {amount} 点敏捷。
   StrengthPotion:
     name: 力量药水
-    description: 获得 {magic_number} 点力量。
+    description: 获得 {amount} 点力量。
   SwiftPotion:
     name: 迅捷药水
     description: 抽 {amount} 张牌。
@@ -2365,16 +2365,16 @@ potions:
     description: 从你的弃牌堆返回一张卡牌到手牌。
   RegenPotion:
     name: 再生药水
-    description: 获得 {regeneration} 层再生。
+    description: 获得 {amount} 层再生。
   SmokeBomb:
     name: 烟雾弹
     description: 从非 Boss 战斗中逃脱。
   FairyInABottle:
     name: 瓶中精灵
-    description: 当你濒死时，恢复到 {heal}% 生命值。
+    description: 当你濒死时，恢复到 {amount}% 生命值。
   FruitJuice:
     name: 果汁
-    description: 最大生命值增加 {max_hp} 点。
+    description: 最大生命值增加 {amount} 点。
   SneckoOil:
     name: 异蛇之油
     description: "抽 {amount} 张牌。随机化你手牌的耗能。"

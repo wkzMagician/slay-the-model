@@ -13,7 +13,7 @@ class SpikeAttack(Intention):
         super().__init__("Attack", enemy)
         from engine.game_state import game_state
 
-        self.base_damage = 9 if game_state.ascension >= 17 else 7
+        self.base_damage = 9 if game_state.ascension >= 2 else 7
     
     def execute(self) -> None:
         """Execute Attack intention."""

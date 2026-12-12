@@ -1,4 +1,6 @@
 """Native shop menu tests for purchase confirmation and cancellation."""
+from unittest.mock import Mock
+
 import pytest
 
 from actions.misc import BuyItemAction
@@ -26,6 +28,36 @@ def buy(room, kind):
     menu = room._build_shop_menu()
     return next(action for option in menu.options for action in option.actions
                 if isinstance(action, BuyItemAction) and action.shop_item.item_type == kind)
+
+
+def test_shop_panels_refresh_before_next_choice_after_purchase_and_removal(monkeypatch):
+    from tui.handlers.display_handler import DisplayHandler
+
+    app = Mock()
+    monkeypatch.setattr("tui._tui_app", app)
+    item = ShopItem("card", Strike(), 50)
+    room = open_shop(items=[item])
+    player = game_state.player
+    player.gold = 999
+    player.card_manager.piles["deck"] = [Strike()]
+    room.enter()
+    DisplayHandler(app).display_room(room, game_state)
+    balances = []
+    app.update_player_info.side_effect = lambda player, gs: balances.append(player.gold)
+    snapshots = []
+    choices = iter(([1], [0], [0], [0]))
+
+    def choose(request):
+        snapshots.append(app.update_display_content.call_args.args[0])
+        return next(choices)
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", choose)
+    game_state.drive_actions()
+    initial, purchased, _, removed = snapshots
+    assert "999" in initial and "50g" in initial
+    assert "949" in purchased and "50g" not in purchased and "75g" in purchased
+    assert "874" in removed and "75g" not in removed
+    assert balances == [949, 874]
 
 
 @pytest.mark.parametrize("relics, price", [((), 75), (("SmilingMask",), 50), (("TheCourier",), 60)])

@@ -76,11 +76,12 @@ class MadGremlinScratchIntention(Intention):
     
     def __init__(self, enemy: Enemy):
         super().__init__("mad_gremlin_scratch", enemy)
-        self.base_damage = 5
+        from engine.game_state import game_state
+
+        self.base_damage = 5 if game_state.ascension >= 2 else 4
     
     def execute(self) -> None:
         """Deal damage to player."""
-        from engine.game_state import game_state
         from engine.game_state import game_state
         add_actions(
         [

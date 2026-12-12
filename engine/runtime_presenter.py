@@ -21,6 +21,18 @@ def _emit_text(text: str) -> None:
 
 def render_runtime_event(event) -> None:
     """Render a runtime event using the active output backend."""
+    if getattr(event, "kind", None) == "shop_updated":
+        from engine.game_state import game_state
+        from tui import get_app
+
+        app = get_app()
+        room = event.data["room"]
+        if app is not None and room is game_state.current_room:
+            from tui.handlers.display_handler import DisplayHandler
+
+            DisplayHandler(app).display_room(room, game_state)
+        return
+
     text = getattr(event, "text", "")
     if text:
         _emit_text(text)

@@ -29,7 +29,7 @@ class RepulsorAttack(Intention):
         super().__init__("Attack", enemy)
         from engine.game_state import game_state
 
-        self.base_damage = 13 if game_state.ascension >= 17 else 11
+        self.base_damage = 13 if game_state.ascension >= 2 else 11
     
     def execute(self) -> None:
         """Execute Attack intention."""

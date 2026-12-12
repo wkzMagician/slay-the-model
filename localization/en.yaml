@@ -2337,7 +2337,7 @@ potions:
     description: Choose 1 of 3 random Colorless cards to add to your hand. It costs 0 this turn.
   DexterityPotion:
     name: Dexterity Potion
-    description: Gain {magic_number} Dexterity.
+    description: Gain {amount} Dexterity.
   EnergyPotion:
     name: Energy Potion
     description: Gain {energy_gain} Energy.
@@ -2346,13 +2346,13 @@ potions:
     description: Deal {damage} damage to all enemies.
   FearPotion:
     name: Fear Potion
-    description: Apply {magic_number} Vulnerable to all enemies.
+    description: Apply {amount} Vulnerable to an enemy.
   FirePotion:
     name: Fire Potion
     description: Deal {damage} damage.
   FlexPotion:
     name: Flex Potion
-    description: Gain {strength} Strength this turn.
+    description: Gain {amount} Strength this turn.
   PowerPotion:
     name: Power Potion
     description: Choose 1 of 3 random Power cards to add to your hand. It costs 0 this turn.
@@ -2361,10 +2361,10 @@ potions:
     description: Choose 1 of 3 random Skill cards to add to your hand. It costs 0 this turn.
   SpeedPotion:
     name: Speed Potion
-    description: Gain {dexterity} Dexterity this turn.
+    description: Gain {amount} Dexterity this turn.
   StrengthPotion:
     name: Strength Potion
-    description: Gain {magic_number} Strength.
+    description: Gain {amount} Strength.
   SwiftPotion:
     name: Swift Potion
     description: Draw {amount} cards.
@@ -2397,16 +2397,16 @@ potions:
     description: Return a card from your discard pile to your hand.
   RegenPotion:
     name: Regen Potion
-    description: Gain {regeneration} Regeneration.
+    description: Gain {amount} Regeneration.
   SmokeBomb:
     name: Smoke Bomb
     description: Escape from a non-boss combat.
   FairyInABottle:
     name: Fairy in a Bottle
-    description: When you would die, heal to {heal}% HP instead.
+    description: When you would die, heal to {amount}% HP instead.
   FruitJuice:
     name: Fruit Juice
-    description: Gain {max_hp} Max HP.
+    description: Gain {amount} Max HP.
   SneckoOil:
     name: Snecko Oil
     description: "Draw {amount} cards. Randomize the cost of cards in your hand."

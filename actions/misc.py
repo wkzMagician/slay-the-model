@@ -232,9 +232,11 @@ class BuyItemAction(Action):
 
     def _show_follow_up(self) -> None:
         from engine.game_state import game_state
+        from engine.runtime_events import RuntimeEvent, emit_runtime_event
 
         menu = self._build_follow_up_menu(game_state)
         if menu:
+            emit_runtime_event(RuntimeEvent(kind="shop_updated", data={"room": game_state.current_room}))
             add_action(menu)
 
     def _build_follow_up_menu(self, game_state):

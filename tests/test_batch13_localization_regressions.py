@@ -1,4 +1,45 @@
 import localization
+import pytest
+
+from enemies.act1.cultist import Cultist
+from engine.game_state import game_state
+from potions.global_potions import (
+    DexterityPotion, FairyInABottle, FearPotion, FlexPotion, FruitJuice,
+    RegenPotion, SpeedPotion, StrengthPotion,
+)
+from relics.global_relics.boss import SacredBark
+
+
+@pytest.mark.parametrize("language", ["en", "zh"])
+@pytest.mark.parametrize("bark", [False, True])
+@pytest.mark.parametrize("factory,base,power", [
+    (StrengthPotion, 2, "Strength"), (DexterityPotion, 2, "Dexterity"),
+    (FearPotion, 3, "Vulnerable"), (FlexPotion, 5, "Strength"),
+    (SpeedPotion, 5, "Dexterity"), (RegenPotion, 5, "Regeneration"),
+    (FairyInABottle, 30, None), (FruitJuice, 5, None),
+])
+def test_potion_description_matches_applied_potency(monkeypatch, language, bark, factory, base, power):
+    monkeypatch.setattr(localization, "current_language", language)
+    player = game_state.player
+    player.relics = [SacredBark()] if bark else []
+    player.max_hp = 100
+    player.hp = 0 if factory is FairyInABottle else 100
+    target = Cultist() if factory is FearPotion else player
+    potion = factory()
+    expected = base * (2 if bark else 1)
+    description = potion.info().splitlines()[-1]
+    assert "{" not in description and str(expected) in description
+    if factory is FairyInABottle:
+        assert f"{expected}%" in description
+    potion.on_use([target])
+    game_state.drive_actions()
+    if power:
+        applied = target.get_power(power)
+        assert applied is not None and applied.amount == expected
+    elif factory is FruitJuice:
+        assert player.max_hp == 100 + expected
+    else:
+        assert player.hp == expected
 
 
 def test_batch13_missing_ui_and_blessing_keys_exist_in_both_languages():

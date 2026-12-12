@@ -78,9 +78,7 @@ class SneakyGremlin(Enemy):
 class MadGremlin(Enemy):
     """Mad Gremlin - deals small damage, gains Strength when hit.
     
-    Behavior: Always uses Scratch (5 damage). Gains 1 Strength when
-    taking damage from an attack (enraged behavior).
-    HP: 9-12
+    Always uses Scratch (4 damage, 5 at A2+) and gains Strength when hit.
     """
     
     enemy_type = EnemyType.NORMAL
