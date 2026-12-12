@@ -3,6 +3,7 @@
 from enemies.act2.byrd import Byrd
 from enemies.act2.chosen import Chosen
 from enemies.act2.mugger import Mugger
+from enemies.act2.masked_bandits import Bear, Pointy, Romeo
 from enemies.act2.shelled_parasite import ShelledParasite
 from enemies.act2.spheric_guardian import SphericGuardian
 from enemies.act2.centurion import Centurion
@@ -21,6 +22,9 @@ __all__ = [
     "Byrd",
     "Chosen",
     "Mugger",
+    "Bear",
+    "Pointy",
+    "Romeo",
     "ShelledParasite",
     "SphericGuardian",
     "Centurion",

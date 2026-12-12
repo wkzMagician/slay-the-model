@@ -443,16 +443,12 @@ events:
 
       "If you want to pass me, then you must grow."'
   masked_bandits:
-    fight_detail: "Fight the bandits. Victory: obtain Red Mask."
+    fight_detail: "Fight the bandits for gold and {relic}."
     pay_detail: "Lose all {gold} Gold."
     title: Masked Bandits
     pay: Pay
     fight: Fight
-    description: 'Hehehe.. Thanks for the gold!
-
-      Oh, I love gold. It''s so nice.
-
-      shiny shiny chits they are!'
+    description: Three masked bandits block the road and demand all your gold.
   match_and_keep:
     flip_detail: "Flip this card. Match a pair to obtain it."
     face_up_detail: "Already face up; select another card."
@@ -2967,6 +2963,36 @@ relics:
     name: Symbiotic Virus
     description: At the start of each combat, channel 1 Dark.
 enemies:
+  Pointy:
+    name: Pointy
+    intentions:
+      double_stab:
+        name: Double Stab
+        description: Deal {damage} damage {hits} times.
+  Romeo:
+    name: Romeo
+    intentions:
+      mock:
+        name: Mock
+        description: Taunts you.
+      agonizing_slash:
+        name: Agonizing Slash
+        description: Deal {damage} damage and apply {amount} Weak.
+      cross_slash:
+        name: Cross Slash
+        description: Deal {damage} damage.
+  Bear:
+    name: Bear
+    intentions:
+      bear_hug:
+        name: Bear Hug
+        description: Reduce your Dexterity by {amount}.
+      lunge:
+        name: Lunge
+        description: Deal {damage} damage and gain {block} Block.
+      maul:
+        name: Maul
+        description: Deal {damage} damage.
   Cultist:
     name: Cultist
     intentions:

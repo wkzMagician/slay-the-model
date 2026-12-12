@@ -430,16 +430,12 @@ events:
 
       “如果你想要从我这里通过，你就必须有所成长。”'
   masked_bandits:
-    fight_detail: "与强盗战斗。胜利后获得红面具。"
+    fight_detail: "与强盗战斗，胜利后可领取金币和{relic}。"
     pay_detail: "失去全部 {gold} 金币。"
     title: 蒙面强盗
     pay: 付钱
     fight: 战斗
-    description: '嘿嘿嘿……谢谢你的 金币 啦！
-
-      哎呀，我最喜欢 金币 了，那是多好的东西啊。
-
-      闪闪亮的 小可爱们！'
+    description: 三名蒙面强盗拦住去路，要你交出所有金币。
   match_and_keep:
     flip_detail: "翻开此牌。配对成功后获得该牌。"
     face_up_detail: "已经翻开，请选择另一张牌。"
@@ -2934,6 +2930,36 @@ relics:
     name: 共生病毒
     description: 每场战斗开始时，生成 1 个黑暗球。
 enemies:
+  Pointy:
+    name: 尖尖
+    intentions:
+      double_stab:
+        name: 双刺
+        description: 造成 {damage} 点伤害，共 {hits} 次。
+  Romeo:
+    name: 罗密欧
+    intentions:
+      mock:
+        name: 嘲弄
+        description: 嘲弄你。
+      agonizing_slash:
+        name: 痛苦斩击
+        description: 造成 {damage} 点伤害，施加 {amount} 层虚弱。
+      cross_slash:
+        name: 十字斩
+        description: 造成 {damage} 点伤害。
+  Bear:
+    name: 熊
+    intentions:
+      bear_hug:
+        name: 熊抱
+        description: 使你失去 {amount} 点敏捷。
+      lunge:
+        name: 突击
+        description: 造成 {damage} 点伤害，获得 {block} 点格挡。
+      maul:
+        name: 重击
+        description: 造成 {damage} 点伤害。
   Cultist:
     name: 邪教徒
     intentions:
