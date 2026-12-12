@@ -290,6 +290,12 @@ class GameState:
         
         # Remaining floors is floor_in_act
         self.floor_in_act = total
+
+    def set_floor_from_map_row(self, act: int, row: int) -> None:
+        """Keep the room in its own chapter at a shared absolute floor."""
+        self.current_act = act
+        # Act 4 starts before its first map row, the campfire.
+        self.floor_in_act = row + (1 if act == 4 else 0)
     
     def has_key(self, key_type: type) -> bool:
         return self.player is not None and any(isinstance(relic, key_type) for relic in self.player.relics)
@@ -316,7 +322,7 @@ class GameState:
         current_act already identifies the destination act at this point.
         """
         # Check if can enter act 4
-        if self.current_act == 4: # this means act3 finish
+        if self.current_act == 4:
             if not self.has_all_keys:
                 # No keys - game complete after act 3
                 return True
@@ -332,9 +338,6 @@ class GameState:
         amount = (missing_hp * 3 + 2) // 4 if self.ascension >= 5 else self.player.max_hp
         self.action_queue.add_action(HealAction(amount=amount, target=self.player))
         self.drive_actions()
-        
-        # self.current_act += 1
-        # self.floor_in_act = 0
         
         # Reset act-specific counters
         self.normal_encounters_fought = 0

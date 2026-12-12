@@ -123,7 +123,7 @@ def test_normal_terminal_flow_retires_only_its_checkpoint(ending, monkeypatch):
     def prepared_start(state):
         nonlocal path
         if ending in ("act3_win", "act4_win"):
-            state.current_act = 4 if ending == "act3_win" else 5
+            state.current_act = 3 if ending == "act3_win" else 4
             room = VictoryRoom()
         else:
             room = RestRoom()

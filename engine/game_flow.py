@@ -294,10 +294,8 @@ class GameFlow:
         VictoryRoom (Acts 3-4) handles its own completion via the room itself.
         Returns True if game should continue to next act.
         """
-        from rooms.treasure import TreasureRoom
-        
-        # Check if can advance to next act
-        if game_state.current_act == 4: # this means act3 finish!
+        # The departing room has already set the destination chapter.
+        if game_state.current_act == 4:
             if not game_state.has_all_keys:
                 # No keys - game victory after Act 3
                 self._handle_game_won()

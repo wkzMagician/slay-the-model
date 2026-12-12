@@ -103,6 +103,7 @@ def load_checkpoint(state: "GameState", run_id: str) -> str:
     """Restore a game-created local save into the singleton used by actions."""
     from engine.game_state import GameState
     from localization import set_language
+    from rooms.victory import VictoryRoom
 
     if run_id == "latest":
         files = list_checkpoints()
@@ -132,11 +133,10 @@ def load_checkpoint(state: "GameState", run_id: str) -> str:
     if phase == "enter_room" and restored.current_room is None:
         raise CheckpointError("The checkpoint is missing its room.")
 
-    # Older entry checkpoints advanced the chapter before the chest was opened.
+    # Older entry checkpoints advanced the chapter on entering its final room.
     room = restored.current_room
-    if phase == "enter_room" and getattr(room, "is_boss", False):
-        restored.current_act = restored.map_manager.act_id
-        restored.floor_in_act = restored.map_manager.map_data.current_floor
+    if phase == "enter_room" and (getattr(room, "is_boss", False) or isinstance(room, VictoryRoom)):
+        restored.set_floor_from_map_row(restored.map_manager.act_id, restored.map_manager.map_data.current_floor)
 
     # Input mode, language and API credentials belong to this launch.
     restored.config.debug = {**state.config.debug, "god_mode": restored.config.debug.get("god_mode", False)}

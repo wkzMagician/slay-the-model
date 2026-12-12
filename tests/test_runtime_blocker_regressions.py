@@ -79,7 +79,8 @@ def test_empty_boss_is_rejected_before_combat_can_award_victory():
 @pytest.mark.parametrize('ascension', [0, 5, 19, 20])
 def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
     state.ascension = ascension
-    state.current_act = 4  # MoveToMapNodeAction already identifies destination act.
+    state.current_act = 3
+    state.floor_in_act = 18 if ascension >= 20 else 17
     state.player.max_hp = 80
     state.player.hp = 40
     state.player.relics.extend([RedKey(), GreenKey(), BlueKey()])
@@ -133,11 +134,11 @@ def test_keyed_victory_room_advances_flow_and_heals_once(ascension):
         assert (node.floor, node.room_type) == (door_floor + offset, kind)
         destination = manager.move_to_node(node.floor, node.position)
         assert destination.room_type == kind and state.current_floor == node.floor
-        assert state.current_act == (4 if offset < 5 else 5)
+        assert (state.current_act, state.floor_in_act) == (4, offset)
     assert destination.enter() == GameTerminalState.GAME_WIN
 
 
-@pytest.mark.parametrize('act', [4, 5])
+@pytest.mark.parametrize('act', [3, 4])
 def test_victory_without_keys_or_after_heart_remains_terminal(act):
     state.current_act = act
     state.player.relics.clear()

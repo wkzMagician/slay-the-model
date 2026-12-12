@@ -13,6 +13,7 @@ from engine import run_checkpoint as saves
 from engine.game_flow import GameFlow
 from engine.game_state import GameState, game_state
 from engine.input_protocol import InputRequest, InputSubmission
+from relics.global_relics.special import BlueKey, GreenKey, RedKey
 from utils.result_types import GameTerminalState
 
 
@@ -178,6 +179,57 @@ def test_boss_chest_entry_resume_matches_uninterrupted_transition(act, choice, m
     path.write_bytes(pickle.dumps(old))
     assert saves.load_checkpoint(game_state, path.stem) == "enter_room"
     assert finish() == expected
+
+
+@pytest.mark.parametrize("ascension", [0, 20])
+@pytest.mark.parametrize("act,keys", [(3, False), (3, True), (4, True)])
+def test_victory_room_current_and_legacy_checkpoints(act, keys, ascension, monkeypatch, tmp_path):
+    monkeypatch.setattr(saves, "CHECKPOINT_DIR", tmp_path)
+    game_state.current_act = act
+    game_state.ascension = ascension
+    game_state.initialize_map()
+    if keys:
+        game_state.player.relics.extend([RedKey(), GreenKey(), BlueKey()])
+    game_state.player.max_hp = 80
+    game_state.player.hp = 40
+    rows = game_state.map_data.nodes
+    game_state.map_data.set_current_position(len(rows) - 2, 0)
+    node = rows[-1][0]
+    game_state.add_action(MoveToMapNodeAction(node.floor, node.position))
+    game_state.drive_actions()
+    path = saves.checkpoint_path(game_state)
+    saved = path.read_bytes()
+    streams = game_state.random_streams.export_state()
+
+    def finish():
+        flow = GameFlow()
+        flow.current_room = game_state.current_room
+        flow.flow_phase = "enter_room"
+        flow.phase_act = act
+        assert (game_state.current_act, game_state.current_floor) == (act, node.floor)
+        assert game_state.random_streams.export_state() == streams
+        result = flow._execute_next_phase(game_state)
+        assert game_state.player.hp == 40
+        if act == 3 and keys:
+            assert result is None and flow.flow_phase == "complete_act"
+            assert (game_state.current_act, game_state.floor_in_act, game_state.current_floor) == (4, 0, node.floor)
+            for phase in ("complete_act", "init_act", "select_room"):
+                assert flow.flow_phase == phase
+                assert flow._execute_next_phase(game_state) is None
+            assert game_state.current_floor == node.floor + 1
+            assert game_state.player.hp == (70 if ascension == 20 else 80)
+        else:
+            assert result == GameTerminalState.GAME_WIN
+            assert game_state.current_act == act and flow.flow_phase == "finished"
+        return game_state.random_streams.export_state()
+
+    expected = finish()
+    old = pickle.loads(saved)
+    old.current_act, old.floor_in_act = act + 1, 0
+    for data in (saved, pickle.dumps(old)):
+        path.write_bytes(data)
+        assert saves.load_checkpoint(game_state, path.stem) == "enter_room"
+        assert finish() == expected
 
 
 @pytest.mark.parametrize("outcome", ["confirm", "cancel", "delete_error"])
