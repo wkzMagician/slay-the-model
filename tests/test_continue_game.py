@@ -94,7 +94,7 @@ def test_menu_continue_resumes_correct_decision(phase, monkeypatch, tmp_path):
     def select(request):
         startup.append(str(request.title))
         assert request.request_type == "startup"
-        assert len(request.options) == 2
+        assert len(request.options) == 3
         return [1]
     monkeypatch.setattr(game_state.runtime_context, "default_resolve_human_selection", select)
     seen = []
@@ -121,3 +121,78 @@ def test_legacy_automatic_room_save_and_corrupt_input(monkeypatch, tmp_path):
     with pytest.raises(saves.CheckpointError):
         saves.load_checkpoint(game_state, "latest")
     assert game_state.player is original
+
+
+@pytest.mark.parametrize("outcome", ["confirm", "cancel", "delete_error"])
+def test_abandon_from_live_combat_menu(outcome, monkeypatch, tmp_path):
+    monkeypatch.setattr(saves, "CHECKPOINT_DIR", tmp_path)
+    other = saves.save_checkpoint(GameState())
+    other_data = other.read_bytes()
+    current = enter_first_floor()
+    before = current.read_bytes()
+    game_state.config.mode = "human"
+    game_state.config.human["show_menu_option"] = True
+    monkeypatch.setattr("engine.runtime_context.is_stdin_interactive", lambda: True)
+
+    if outcome == "delete_error":
+        unlink = Path.unlink
+        def deny_current(path, **kwargs):
+            if path == current:
+                raise PermissionError("fixture: checkpoint locked")
+            unlink(path, **kwargs)
+        monkeypatch.setattr(Path, "unlink", deny_current)
+
+    choices = ["ui.open_menu", "ui.abandon_run"]
+    choices.append("ui.cancel" if outcome == "cancel" else "ui.abandon_run")
+    if outcome != "confirm":
+        choices.extend(["ui.menu_return", "ui.open_menu", "ui.menu_exit"])
+
+    def select(request):
+        key = choices.pop(0)
+        options = game_state.runtime_context.default_augment_human_options(request)
+        if request.request_type == "confirmation":
+            assert current.stem in str(request.title)
+            assert [option.name.key for option in options] == ["ui.cancel", "ui.abandon_run"]
+        return [next(i for i, option in enumerate(options) if getattr(option.name, "key", None) == key)]
+
+    monkeypatch.setattr(game_state, "_resolve_human_selection", select)
+    flow = GameFlow()
+    flow.current_room = game_state.current_room
+    result = flow._execute_enter_room_phase(game_state)
+    assert not choices
+    if outcome == "confirm":
+        assert result == GameTerminalState.GAME_ABANDONED
+        assert not current.exists()
+    else:
+        assert result == GameTerminalState.GAME_EXIT
+        assert current.read_bytes() == before
+    assert other.read_bytes() == other_data
+
+
+def test_abandon_selected_save_at_startup(monkeypatch, tmp_path):
+    monkeypatch.setattr(saves, "CHECKPOINT_DIR", tmp_path)
+    other = enter_first_floor()
+    other_data = other.read_bytes()
+    target = saves.save_checkpoint(GameState())
+    target.write_bytes(b"unreadable save")
+    game_state.config.mode = "human"
+    steps = iter(["pick", "cancel", "pick", "confirm", "new"])
+
+    def select(request):
+        step = next(steps)
+        if step in ("cancel", "confirm"):
+            assert request.request_type == "confirmation" and target.stem in str(request.title)
+            return [int(step == "confirm")]
+        if step == "new":
+            assert all(target.stem not in str(option.name) for option in request.options)
+            return [0]
+        assert target.exists()
+        return [next(i for i, option in enumerate(request.options)
+                     if option.name.key == "ui.abandon_saved_run" and target.stem in str(option.name))]
+
+    monkeypatch.setattr(game_state.runtime_context, "default_resolve_human_selection", select)
+    flow = GameFlow()
+    monkeypatch.setattr(flow, "start_game", lambda state: None)
+    flow.launch(game_state)
+    assert next(steps, None) is None
+    assert not target.exists() and other.read_bytes() == other_data

@@ -14,7 +14,7 @@ select_overflow: truncate # truncate | reselect
 auto_select: False  # Auto select for all modes (human, ai, debug)
 
 human:
-  show_menu_option: False
+  show_menu_option: True
 
 ai:
   api_key: YOUR_API_KEY

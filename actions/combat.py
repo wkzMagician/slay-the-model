@@ -226,7 +226,7 @@ class StartFightAction(Action):
             add_actions(self.victory_actions)
         elif result == GameTerminalState.COMBAT_ESCAPE:
             add_actions(self.escape_actions)
-        elif result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT):
+        elif result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT, GameTerminalState.GAME_ABANDONED):
             set_terminal_state(result)
 
 

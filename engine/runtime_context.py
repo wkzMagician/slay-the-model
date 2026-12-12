@@ -303,7 +303,7 @@ class RuntimeContext:
     def resolve_input_request(self, request: InputRequest) -> InputSubmission:
         """Resolve one declarative input request based on the configured mode."""
         request = self._augment_noncombat_potion_options(request)
-        if request.request_type != "selection":
+        if request.request_type not in ("selection", "confirmation"):
             return InputSubmission([])
 
         options = list(request.options or [])

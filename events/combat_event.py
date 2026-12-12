@@ -48,7 +48,7 @@ class CombatEvent(Event):
             self._handle_victory()
         # ESCAPE：没有reward
         
-        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT):
+        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT, GameTerminalState.GAME_ABANDONED):
             set_terminal_state(result)
             return
 

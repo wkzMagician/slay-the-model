@@ -106,7 +106,7 @@ class CombatRoom(Room):
             actions.append(LeaveRoomAction(room=self))
         # ESCAPE：没有reward
         
-        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT):
+        if result in (GameTerminalState.GAME_LOSE, GameTerminalState.GAME_EXIT, GameTerminalState.GAME_ABANDONED):
             return result
         if actions:
             add_actions(actions)

@@ -2,6 +2,13 @@ ui:
   choose_run: Start or continue a run
   new_run: Start a new run
   continue_run: "Continue run {run_id}"
+  abandon_run: Abandon run
+  abandon_saved_run: "Abandon run {run_id}"
+  confirm_abandon_run: "Abandon run {run_id}? Confirming will delete its checkpoint."
+  run_abandoned: Run abandoned.
+  abandon_failed: "Could not delete the run checkpoint: {error}"
+  menu_title: Game Menu
+  menu_exit: Exit and keep checkpoint
   loaded_run: "Resumed seed {seed}, floor {floor}."
   load_failed: "Could not continue this run: {error}"
   saved_checkpoint: "Saved the room or map checkpoint to {path}."

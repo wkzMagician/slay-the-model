@@ -9,3 +9,4 @@ class GameTerminalState(str, Enum):
     COMBAT_ESCAPE = "COMBAT_ESCAPE"
     GAME_LOSE = "GAME_LOSE"
     GAME_EXIT = "GAME_EXIT"
+    GAME_ABANDONED = "GAME_ABANDONED"

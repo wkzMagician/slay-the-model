@@ -148,3 +148,18 @@ def load_checkpoint(state: "GameState", run_id: str) -> str:
 
 def retire_checkpoint(state: "GameState") -> None:
     checkpoint_path(state).unlink(missing_ok=True)
+
+
+def abandon_checkpoint(run_id: UUID) -> bool:
+    """Remove only this run. Let the caller continue playing if removal fails."""
+    from engine.runtime_events import emit_text
+    from engine.runtime_presenter import flush_runtime_events
+    from localization import t
+
+    try:
+        (CHECKPOINT_DIR / f"{run_id.hex}.pkl").unlink(missing_ok=True)
+    except OSError as error:
+        emit_text(t("ui.abandon_failed", error=error))
+        flush_runtime_events()
+        return False
+    return True

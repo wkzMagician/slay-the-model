@@ -188,6 +188,8 @@ In human mode, startup lets you start a new run or choose a saved run. Use `pyth
 
 The game saves before Neow's choice, before choosing a map path and on room entry. A manual save inside a room resumes at the entrance to that room. Exiting preserves the checkpoint. Victory or death removes that run's checkpoint.
 
+To permanently end a run, select **Abandon run** in the game menu or choose **Abandon run** with its ID at startup. Confirming deletes only that run's checkpoint. Enable `human.show_menu_option` in the configuration to show the in-game menu.
+
 Every character has access to all eligible unlockable cards and relics from the first run. Each run has its own save. The simulator has no player profiles, career statistics or event log.
 
 ---

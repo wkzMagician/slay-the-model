@@ -55,8 +55,9 @@ class GameFlow:
 
     def launch(self, game_state, load_id: str | None = None):
         """Choose a local run in human mode, or resume the requested run directly."""
-        from engine.input_protocol import InputRequest
-        from engine.run_checkpoint import CheckpointError, list_checkpoints, load_checkpoint
+        from uuid import UUID
+        from engine.input_protocol import InputRequest, abandon_confirmation
+        from engine.run_checkpoint import CheckpointError, abandon_checkpoint, list_checkpoints, load_checkpoint
         from utils.option import Option
 
         if load_id is None and game_state.config.mode == "human":
@@ -65,12 +66,21 @@ class GameFlow:
             while show_menu:
                 options = [Option(LocalStr("ui.new_run"), [])]
                 options.extend(Option(LocalStr("ui.continue_run", run_id=path.stem), []) for path in files)
+                options.extend(Option(LocalStr("ui.abandon_saved_run", run_id=path.stem), []) for path in files)
                 request = InputRequest(title=LocalStr("ui.choose_run"), options=options,
                                        request_type="startup", allow_menu=False)
                 index, = game_state.runtime_context.default_resolve_human_selection(request)
                 if not index:
                     break
-                selected = files.pop(index - 1)
+                if index > len(files):
+                    selected = files[index - len(files) - 1]
+                    confirm = abandon_confirmation(selected.stem, cancel_actions=[], confirm_actions=[])
+                    choice, = game_state.runtime_context.default_resolve_human_selection(confirm)
+                    if choice == 1 and abandon_checkpoint(UUID(selected.stem)):
+                        self._handle_terminal_result(GameTerminalState.GAME_ABANDONED)
+                        files = list_checkpoints()
+                    continue
+                selected = files[index - 1]
                 try:
                     self.flow_phase = load_checkpoint(game_state, selected.stem)
                 except CheckpointError as error:
@@ -397,7 +407,10 @@ class GameFlow:
         flush_runtime_events()
 
     def _handle_terminal_result(self, result: GameTerminalState) -> None:
-        if result == GameTerminalState.GAME_EXIT:
+        if result == GameTerminalState.GAME_ABANDONED:
+            tui_print(t("ui.run_abandoned"))
+            flush_runtime_events()
+        elif result == GameTerminalState.GAME_EXIT:
             self._handle_game_exit()
         elif result == GameTerminalState.GAME_LOSE:
             self._handle_game_over()

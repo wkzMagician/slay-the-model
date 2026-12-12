@@ -2,6 +2,13 @@ ui:
   choose_run: 开始或继续对局
   new_run: 开始新对局
   continue_run: "继续对局 {run_id}"
+  abandon_run: 放弃对局
+  abandon_saved_run: "放弃对局 {run_id}"
+  confirm_abandon_run: "确认放弃对局 {run_id}？确认后将删除本局存档。"
+  run_abandoned: 已放弃对局。
+  abandon_failed: "无法删除本局存档：{error}"
+  menu_title: 游戏菜单
+  menu_exit: 退出并保留存档
   loaded_run: "已读取种子 {seed} 的对局，当前第 {floor} 层。"
   load_failed: "无法继续此对局：{error}"
   saved_checkpoint: "已保存房间入口或地图检查点至 {path}。"
