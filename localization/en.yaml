@@ -1,4 +1,10 @@
 ui:
+  choose_run: Start or continue a run
+  new_run: Start a new run
+  continue_run: "Continue run {run_id}"
+  loaded_run: "Resumed seed {seed}, floor {floor}."
+  load_failed: "Could not continue this run: {error}"
+  saved_checkpoint: "Saved the room or map checkpoint to {path}."
   cancel: Cancel
   gambling_chip_choose: Choose any cards to discard and redraw, or skip.
   selection_locked: "Locked: {name}"

@@ -1,8 +1,8 @@
 """Run-owned normal-mode card pools, independent of Python import order.
 
 The fixed source/JDK catalog supplies IDs, pool metadata and library iteration.
-Card effects still belong to the existing Python definitions. Locked profiles
-and deferred special modes have separate implementation/acceptance scopes.
+Card effects belong to the Python definitions. Normal runs use the full
+unlocked catalog for each character.
 """
 from dataclasses import dataclass
 from functools import lru_cache

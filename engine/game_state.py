@@ -58,9 +58,6 @@ class GameState:
         # Ascension from config
         self.ascension = self.config.ascension
 
-        # Run history for Neo blessings
-        self.run_history = {"reached_exordium_boss": False}
-
         # Track obtained relics (global, even if removed later)
         self.obtained_relics: set = set()
         
@@ -105,6 +102,8 @@ class GameState:
         self.current_room: Optional[Room] = None
         self.checkpoint_id = uuid4()
         self.room_checkpoint_pending = False
+        self._checkpoint_bytes: bytes | None = None
+        self.checkpoint_phase: str | None = None
         
         # Global action queue - shared across all rooms and events
         from actions.base import ActionQueue
@@ -148,7 +147,7 @@ class GameState:
         transient = {
             "action_queue", "active_card_plays", "pending_card_plays", "pending_turn_end_cards",
             "pending_turn_start_actions", "pending_input_request", "terminal_state", "event_stack",
-            "decision_engine", "message_bus", "runtime_context", "room_checkpoint_pending",
+            "decision_engine", "message_bus", "runtime_context", "room_checkpoint_pending", "_checkpoint_bytes",
         }
         snapshot = {
             key: value for key, value in vars(self).items()
@@ -163,9 +162,11 @@ class GameState:
         from actions.base import ActionQueue
 
         vars(self).update(snapshot)
+        vars(self).pop("run_history", None)
         if "checkpoint_id" not in snapshot:
             self.checkpoint_id = uuid4()
         self.room_checkpoint_pending = False
+        self._checkpoint_bytes = None
         self.action_queue = ActionQueue()
         self.active_card_plays = []
         self.pending_card_plays = []
@@ -190,6 +191,8 @@ class GameState:
         self.event_pool_state.reset(self.config.seed)
         self.checkpoint_id = uuid4()
         self.room_checkpoint_pending = False
+        self._checkpoint_bytes = None
+        self.checkpoint_phase = None
 
     def publish_message(self, message, *, followups: list["Action"] | None = None) -> None:
         """Publish a runtime message and append its actions to the chosen queue."""
@@ -432,15 +435,10 @@ class GameState:
                     if any(hook() for hook in hooks if callable(hook)):
                         continue
                 if self.room_checkpoint_pending:
-                    import pickle
-                    from engine.run_checkpoint import save_checkpoint
-                    from engine.runtime_events import emit_text
+                    from engine.run_checkpoint import save_boundary
 
                     self.room_checkpoint_pending = False
-                    try:
-                        save_checkpoint(self)
-                    except (OSError, pickle.PickleError, AttributeError, TypeError) as error:
-                        emit_text(f"Could not save the room checkpoint: {error}")
+                    save_boundary(self, "enter_room")
                 return None
 
             self.action_queue.execute_next()

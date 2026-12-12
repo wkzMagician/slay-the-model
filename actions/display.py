@@ -204,7 +204,7 @@ class MenuAction(Action):
         from engine.run_checkpoint import save_checkpoint
 
         saved = save_checkpoint(gs)
-        self._emit_lines([f"Game saved. {saved}"])
+        self._emit_lines([t("ui.saved_checkpoint", path=saved)])
 
     def _exit_game(self):
         from engine.game_state import game_state

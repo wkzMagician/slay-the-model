@@ -456,8 +456,9 @@ class SlayTheModelApp(App):
         ("d", "toggle_dark", "Toggle Dark"),
     ]
     
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, load_id=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self._load_id = load_id
         self._is_ai_mode = False  # Track if running in AI mode
     
     def on_mount(self):
@@ -487,6 +488,7 @@ class SlayTheModelApp(App):
     def _run_game(self):
         """Run blocking game flow in worker thread."""
         from engine.game_flow import GameFlow
+        from engine.run_checkpoint import CheckpointError
         from engine.game_state import game_state
         import cards.ironclad  # noqa: F401
         import potions  # noqa: F401
@@ -494,8 +496,11 @@ class SlayTheModelApp(App):
         import relics  # noqa: F401
 
         try:
-            GameFlow().start_game(game_state)
+            GameFlow().launch(game_state, self._load_id)
             self._show_game_over_message()
+        except CheckpointError as error:
+            from localization import t
+            self.update_display_content(t("ui.load_failed", error=error))
         finally:
             # Don't auto-exit - let user close window manually
             pass

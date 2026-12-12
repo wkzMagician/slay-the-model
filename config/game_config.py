@@ -13,6 +13,7 @@ class GameConfig:
             "ascension": 0,
             "daily_run": False,
             "secret_portal_enabled": True,
+            "neow_four_choices": True,
             "seen_bosses": None,
             "select_overflow": "truncate",
             "auto_select": False,  # Auto select for all modes (human, ai, debug)
@@ -65,6 +66,7 @@ class GameConfig:
         self.ascension = defaults["ascension"]
         self.daily_run = bool(defaults["daily_run"])
         self.secret_portal_enabled = bool(defaults["secret_portal_enabled"])
+        self.neow_four_choices = bool(defaults["neow_four_choices"])
         # Older configurations use the fully seen encounter profile.
         seen_bosses = defaults["seen_bosses"]
         if seen_bosses is not None and (

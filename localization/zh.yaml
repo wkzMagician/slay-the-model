@@ -1,4 +1,10 @@
 ui:
+  choose_run: 开始或继续对局
+  new_run: 开始新对局
+  continue_run: "继续对局 {run_id}"
+  loaded_run: "已读取种子 {seed} 的对局，当前第 {floor} 层。"
+  load_failed: "无法继续此对局：{error}"
+  saved_checkpoint: "已保存房间入口或地图检查点至 {path}。"
   cancel: 取消
   gambling_chip_choose: 选择任意数量的手牌弃掉并补抽，也可以不换牌。
   selection_locked: "已锁定：{name}"

@@ -51,7 +51,46 @@ class GameFlow:
         self._display_welcome()
         self.flow_phase = "init_act"
         self.phase_act = None
+        self._run_phases(game_state)
 
+    def launch(self, game_state, load_id: str | None = None):
+        """Choose a local run in human mode, or resume the requested run directly."""
+        from engine.input_protocol import InputRequest
+        from engine.run_checkpoint import CheckpointError, list_checkpoints, load_checkpoint
+        from utils.option import Option
+
+        if load_id is None and game_state.config.mode == "human":
+            files = list_checkpoints()
+            show_menu = bool(files)
+            while show_menu:
+                options = [Option(LocalStr("ui.new_run"), [])]
+                options.extend(Option(LocalStr("ui.continue_run", run_id=path.stem), []) for path in files)
+                request = InputRequest(title=LocalStr("ui.choose_run"), options=options,
+                                       request_type="startup", allow_menu=False)
+                index, = game_state.runtime_context.default_resolve_human_selection(request)
+                if not index:
+                    break
+                selected = files.pop(index - 1)
+                try:
+                    self.flow_phase = load_checkpoint(game_state, selected.stem)
+                except CheckpointError as error:
+                    tui_print(t("ui.load_failed", error=error))
+                    flush_runtime_events()
+                    continue
+                load_id = selected.stem
+                break
+        elif load_id is not None:
+            self.flow_phase = load_checkpoint(game_state, load_id)
+        if load_id is None:
+            self.start_game(game_state)
+            return
+        self.current_room = game_state.current_room if self.flow_phase == "enter_room" else None
+        self.phase_act = getattr(getattr(game_state, "map_manager", None), "act_id", None)
+        tui_print(t("ui.loaded_run", floor=game_state.current_floor, seed=game_state.config.seed_code))
+        flush_runtime_events()
+        self._run_phases(game_state)
+
+    def _run_phases(self, game_state):
         while self.flow_phase != "finished":
             result = self._execute_next_phase(game_state)
             if isinstance(result, GameTerminalState):
@@ -88,6 +127,8 @@ class GameFlow:
 
     def _execute_neo_room_phase(self, game_state):
         """Run the special Neo room once at the start of act 1."""
+        from engine.run_checkpoint import save_boundary
+        save_boundary(game_state, "neo_room")
         result = self._start_neo_room()
         if isinstance(result, GameTerminalState):
             self.flow_phase = "finished"
@@ -104,6 +145,8 @@ class GameFlow:
             self.flow_phase = "complete_act"
             return None
 
+        from engine.run_checkpoint import save_boundary
+        save_boundary(game_state, "select_room")
         cur_room = self._select_next_room(game_state)
         if isinstance(cur_room, GameTerminalState):
             self.flow_phase = "finished"

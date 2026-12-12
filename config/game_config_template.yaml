@@ -9,6 +9,7 @@ character: Ironclad
 ascension: 0  # 0-20, 0 = no ascension
 daily_run: false
 secret_portal_enabled: true  # Allow the Secret Portal to appear in Act 3.
+neow_four_choices: true  # Offer four opening choices; false selects the basic two.
 select_overflow: truncate # truncate | reselect
 auto_select: False  # Auto select for all modes (human, ai, debug)
 
