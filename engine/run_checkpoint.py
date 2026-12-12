@@ -132,6 +132,12 @@ def load_checkpoint(state: "GameState", run_id: str) -> str:
     if phase == "enter_room" and restored.current_room is None:
         raise CheckpointError("The checkpoint is missing its room.")
 
+    # Older entry checkpoints advanced the chapter before the chest was opened.
+    room = restored.current_room
+    if phase == "enter_room" and getattr(room, "is_boss", False):
+        restored.current_act = restored.map_manager.act_id
+        restored.floor_in_act = restored.map_manager.map_data.current_floor
+
     # Input mode, language and API credentials belong to this launch.
     restored.config.debug = {**state.config.debug, "god_mode": restored.config.debug.get("god_mode", False)}
     for key in ("mode", "language", "ai", "human", "auto_select", "select_overflow"):

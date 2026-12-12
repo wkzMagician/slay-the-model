@@ -50,14 +50,18 @@ def test_target_floor_creates_boss_chest_after_boss_node(state, act):
     state.current_act = act
     state.floor_in_act = 16
     start = manager._get_act_start_floor(act)
+    state.boss_relic_pool.remaining = ['BlackStar', 'Sozu', 'RunicDome', 'CursedKey']
     MoveToMapNodeAction(start + 17, 0).execute()
+    state.drive_actions()
     room = state.current_room
     assert isinstance(room, TreasureRoom)
+    assert [relic.idstr for relic in room._boss_relic_choices] == ['BlackStar', 'Sozu', 'RunicDome']
+    assert state.boss_relic_pool.remaining == ['CursedKey']
+    assert (state.current_act, state.floor_in_act, state.current_floor) == (act, 17, start + 17)
     room.init()
     assert room.is_boss
     assert room.chest_type == 'boss'
     assert manager.map_data.current_floor == 17
-    state.boss_relic_pool.remaining = ['BlackStar', 'Sozu', 'RunicDome']
     OpenChestAction(room).execute()
     # Run the selection composer without resolving an input request.
     chooser = state.action_queue.queue[-1]

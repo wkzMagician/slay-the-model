@@ -123,6 +123,63 @@ def test_legacy_automatic_room_save_and_corrupt_input(monkeypatch, tmp_path):
     assert game_state.player is original
 
 
+@pytest.mark.parametrize("act", [1, 2])
+@pytest.mark.parametrize("choice", [0, 3], ids=["take", "skip"])
+def test_boss_chest_entry_resume_matches_uninterrupted_transition(act, choice, monkeypatch, tmp_path):
+    monkeypatch.setattr(saves, "CHECKPOINT_DIR", tmp_path)
+    game_state.current_act = act
+    game_state.initialize_map()
+    game_state.map_data.set_current_position(16, 0)
+    game_state.boss_relic_pool.remaining = ["BlackStar", "Sozu", "RunicDome", "CursedKey"]
+    floor = act * 17
+    game_state.add_action(MoveToMapNodeAction(floor, 0))
+    game_state.drive_actions()
+    path = saves.checkpoint_path(game_state)
+    checkpoint = path.read_bytes()
+
+    def finish():
+        flow = GameFlow()
+        flow.phase_act = act
+        flow.flow_phase = "enter_room"
+        flow.current_room = game_state.current_room
+        assert (game_state.current_act, game_state.current_floor) == (act, floor)
+        menus = []
+        def select(req):
+            if getattr(req.title, "key", "") == "ui.choose_boss_relic":
+                menus.append([str(option.name) for option in req.options])
+                return [choice]
+            return [0]
+        with monkeypatch.context() as patch:
+            patch.setattr(game_state, "_resolve_debug_selection", select)
+            flow._execute_next_phase(game_state)
+        assert (game_state.current_act, game_state.floor_in_act, game_state.current_floor) == (act + 1, 0, floor)
+        flow._execute_next_phase(game_state)
+        flow._execute_next_phase(game_state)
+        flow._execute_next_phase(game_state)
+        assert game_state.map_manager.act_id == act + 1
+        assert game_state.boss_relic_pool.remaining == ["CursedKey"]
+        relics = [getattr(r, "idstr") for r in game_state.player.relics]
+        assert len(menus) == 1 and len(menus[0]) == 4
+        assert ("BlackStar" in relics) == (choice == 0)
+        encounters = game_state.map_manager.encounter_pool
+        return (menus, relics, game_state.random_streams.export_state(), encounters.normal_queue,
+                encounters.elite_queue, encounters.boss_queue, game_state.player.hp)
+
+    expected = finish()
+    path.write_bytes(checkpoint)
+    assert saves.load_checkpoint(game_state, path.stem) == "enter_room"
+    assert finish() == expected
+
+    # Older entry checkpoints stored the destination chapter and an unspent pool.
+    old = pickle.loads(checkpoint)
+    old.current_act, old.floor_in_act = act + 1, 0
+    old.current_room._boss_relic_choices = None
+    old.boss_relic_pool.remaining = ["BlackStar", "Sozu", "RunicDome", "CursedKey"]
+    path.write_bytes(pickle.dumps(old))
+    assert saves.load_checkpoint(game_state, path.stem) == "enter_room"
+    assert finish() == expected
+
+
 @pytest.mark.parametrize("outcome", ["confirm", "cancel", "delete_error"])
 def test_abandon_from_live_combat_menu(outcome, monkeypatch, tmp_path):
     monkeypatch.setattr(saves, "CHECKPOINT_DIR", tmp_path)

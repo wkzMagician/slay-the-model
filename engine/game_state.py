@@ -438,6 +438,10 @@ class GameState:
                     from engine.run_checkpoint import save_boundary
 
                     self.room_checkpoint_pending = False
+                    room = self.current_room
+                    if room is not None and getattr(room, "is_boss", False):
+                        # Floor-climb effects finish before the chest reserves its rewards.
+                        room.init()
                     save_boundary(self, "enter_room")
                 return None
 

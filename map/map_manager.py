@@ -262,7 +262,12 @@ class MapManager:
         self.random_streams.enter_room(floor)
         from engine.game_state import game_state
         if getattr(game_state, "map_manager", None) is self:
-            game_state.current_floor = floor
+            if self.act_id in (1, 2):
+                # The last room and the next chapter's start share an absolute floor.
+                game_state.current_act = self.act_id
+                game_state.floor_in_act = floor_in_act
+            else:
+                game_state.current_floor = floor
         
         # Create room instance based on room type
         with using_streams(self.random_streams):

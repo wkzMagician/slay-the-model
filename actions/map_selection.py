@@ -50,7 +50,6 @@ class MoveToMapNodeAction(Action):
         
         # Update game state
         game_state.current_room = new_room
-        game_state.current_floor = self.floor
         game_state.room_checkpoint_pending = True
         if game_state.player is not None:
             from engine.messages import FloorClimbedMessage
