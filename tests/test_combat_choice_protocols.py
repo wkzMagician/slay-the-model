@@ -10,6 +10,7 @@ from cards.base import Card
 from cards.colorless.discovery import Discovery
 from cards.colorless.enlightenment import Enlightenment
 from cards.colorless.madness import Madness
+from cards.colorless.purify import Purify
 from cards.ironclad.defend import Defend
 from cards.ironclad.entrench import Entrench
 from cards.silent.bullet_time import BulletTime
@@ -46,6 +47,33 @@ def play(card):
 
 def random_state(name):
     return cast(StreamRandom, get_rng(name)).export_state()
+
+
+@pytest.mark.parametrize("upgraded,hand_size,selected", [
+    (False, 0, []), (False, 1, []), (False, 2, [1]), (False, 4, [0, 1, 3]),
+    (True, 2, []), (True, 6, [0, 1, 2, 4, 5]),
+])
+def test_purity_exhausts_only_selected_cards(upgraded, hand_size, selected, monkeypatch):
+    player, _ = prepare()
+    purity = Purify()
+    if upgraded:
+        purity.upgrade()
+    hand = [Defend() for _ in range(hand_size)]
+    player.card_manager.piles["hand"] = [purity, *hand]
+    requests = []
+
+    def choose(request):
+        requests.append(request)
+        assert not request.must_select
+        assert request.max_select == (5 if upgraded else 3)
+        assert len(request.options) == hand_size
+        return selected
+
+    monkeypatch.setattr(game_state, "_resolve_debug_selection", choose)
+    play(purity)
+    assert len(requests) == int(hand_size > 0)
+    assert player.card_manager.get_pile("hand") == [c for i, c in enumerate(hand) if i not in selected]
+    assert set(player.card_manager.get_pile("exhaust_pile")) == {purity, *(hand[i] for i in selected)}
 
 
 @pytest.mark.parametrize("role", ["ironclad", "silent", "defect", "watcher"])

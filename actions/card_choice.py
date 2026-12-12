@@ -263,18 +263,12 @@ class ChooseUpgradeCardAction(Action):
 
 @register("action")     
 class ChooseExhaustCardAction(Action):
-    """Choose a card to upgrade
-    
-    Required:
-        pile (str): Card location ('deck' or 'hand')
-        amount (int): Amount of cards to upgrade (-1 to upgrade all)
-        
-    Optional:
-        None
-    """
-    def __init__(self, pile: str = 'hand', amount: int = 1):
+    """Choose exactly or up to the given number of cards to exhaust."""
+
+    def __init__(self, pile: str = 'hand', amount: int = 1, *, must_select: bool = True):
         self.pile = pile
         self.amount = amount
+        self.must_select = must_select
     
     def execute(self) -> None:
         from engine.game_state import game_state
@@ -305,7 +299,7 @@ class ChooseExhaustCardAction(Action):
             title = LocalStr("ui.choose_cards_to_exhaust"),
             options = options,
             max_select = amount,
-            must_select = True
+            must_select = self.must_select
         )
         add_action(select_action, to_front=True)
 
